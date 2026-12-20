@@ -1,0 +1,19 @@
+{
+  "archive": "modules/ssl/ssl-1.0.0.tar.gz",
+  "category": "Security",
+  "conflicts": [],
+  "description": "Puts a certificate from the secret store on the machine and reloads the services that use it.",
+  "homepage": "",
+  "icon": "shield",
+  "min_proxer": "0.13.0",
+  "name": "TLS certificate",
+  "os": [
+    "ubuntu",
+    "debian"
+  ],
+  "requires": [],
+  "sha256": "edf38a057b5bf715745db714a301bf7681e2738b5991baf38b4e2c98accd2a57",
+  "size": 2202,
+  "tree": "acfe5144c12a042af24883ced79e93cbc4bdc8c9dc7ef5687c640ac52562ec0d",
+  "version": "1.0.0"
+}

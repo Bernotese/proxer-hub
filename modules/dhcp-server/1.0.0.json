@@ -1,0 +1,19 @@
+{
+  "archive": "modules/dhcp-server/dhcp-server-1.0.0.tar.gz",
+  "category": "Network",
+  "conflicts": [],
+  "description": "Hands out addresses, gateway and DNS servers on one network of the machine (dnsmasq), e.g. the LAN of a router.",
+  "homepage": "",
+  "icon": "network",
+  "min_proxer": "0.13.0",
+  "name": "DHCP server",
+  "os": [
+    "ubuntu",
+    "debian"
+  ],
+  "requires": [],
+  "sha256": "823c2143a08f77e8dbc8cfdfd6e092bfd318387ef4ef6bafb13f559dd14abb8c",
+  "size": 2648,
+  "tree": "1f11424657a285ee3784f6c77b250e65978030af0ff58957b3b43087a06b3c47",
+  "version": "1.0.0"
+}

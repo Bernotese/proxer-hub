@@ -1,0 +1,21 @@
+{
+  "archive": "modules/router-firewall/router-firewall-1.0.0.tar.gz",
+  "category": "Network",
+  "conflicts": [],
+  "description": "Firewall of a router. Forwarding is dropped except LAN to WAN and replies, and the router's own ports are limited.",
+  "homepage": "",
+  "icon": "shield",
+  "min_proxer": "0.13.0",
+  "name": "Router firewall",
+  "os": [
+    "ubuntu",
+    "debian"
+  ],
+  "requires": [
+    "router"
+  ],
+  "sha256": "b16abe653440e7f75220de037c6044f16b05e322e406ac429f01897a61ce17af",
+  "size": 2217,
+  "tree": "31ae10b2867e73f6fb46f3890b1982f2937062c1f3e4835d6004ef6526ae5771",
+  "version": "1.0.0"
+}

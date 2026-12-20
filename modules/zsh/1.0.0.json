@@ -1,0 +1,19 @@
+{
+  "archive": "modules/zsh/zsh-1.0.0.tar.gz",
+  "category": "System",
+  "conflicts": [],
+  "description": "Zsh with autosuggestions, syntax highlighting, a fast git-aware prompt and sane defaults for every user.",
+  "homepage": "",
+  "icon": "terminal",
+  "min_proxer": "0.13.0",
+  "name": "Zsh",
+  "os": [
+    "ubuntu",
+    "debian"
+  ],
+  "requires": [],
+  "sha256": "d59a8840a5da16f8a109ecd88c35dbaaad581b66ed8892e673670f2548ecd131",
+  "size": 3684,
+  "tree": "a8b961ae518a9d94b4862c2d66445b649ff97cd4ab164da1f7a8ac1a822beeb8",
+  "version": "1.0.0"
+}

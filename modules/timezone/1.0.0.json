@@ -1,0 +1,19 @@
+{
+  "archive": "modules/timezone/timezone-1.0.0.tar.gz",
+  "category": "System",
+  "conflicts": [],
+  "description": "Sets the machine's timezone.",
+  "homepage": "",
+  "icon": "server",
+  "min_proxer": "0.13.0",
+  "name": "Timezone",
+  "os": [
+    "ubuntu",
+    "debian"
+  ],
+  "requires": [],
+  "sha256": "e6acf5a55e7700fc7cb3a152ca6ec01e08290537805d6d634a116c1df46b062b",
+  "size": 706,
+  "tree": "2760c3f064757227d95073e3c8aa22eeaef236948c4978708fac8629ce34724e",
+  "version": "1.0.0"
+}

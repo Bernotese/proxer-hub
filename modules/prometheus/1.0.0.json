@@ -1,0 +1,19 @@
+{
+  "archive": "modules/prometheus/prometheus-1.0.0.tar.gz",
+  "category": "Monitoring",
+  "conflicts": [],
+  "description": "Prometheus server that collects metrics from node exporters and other targets and keeps them for a set time.",
+  "homepage": "https://prometheus.io",
+  "icon": "activity",
+  "min_proxer": "0.13.0",
+  "name": "Prometheus",
+  "os": [
+    "ubuntu",
+    "debian"
+  ],
+  "requires": [],
+  "sha256": "7fa30371be50446a8b39cd529bf854f11a0bb9f05b256fb3f03de1cc9e513f59",
+  "size": 2747,
+  "tree": "eea4d69ecf518e4ef0addee28d7e2e8e189792abe0a7d4ea115567b89ad4a996",
+  "version": "1.0.0"
+}

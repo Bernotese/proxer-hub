@@ -1,0 +1,19 @@
+{
+  "archive": "modules/node-exporter/node-exporter-1.0.0.tar.gz",
+  "category": "Monitoring",
+  "conflicts": [],
+  "description": "Prometheus node exporter for host metrics (CPU, memory, disks, network) on port 9100.",
+  "homepage": "https://github.com/prometheus/node_exporter",
+  "icon": "activity",
+  "min_proxer": "0.13.0",
+  "name": "Node exporter",
+  "os": [
+    "ubuntu",
+    "debian"
+  ],
+  "requires": [],
+  "sha256": "0fa2d39f288d8d5fc86e9bc5e62ee4e68ba3dde1311d2820df7c31b9fdd7c721",
+  "size": 1481,
+  "tree": "b1a0aa51efea04408f6e906e2a5af2386af84ab526b5d5256ef39a02963c4fcf",
+  "version": "1.0.0"
+}

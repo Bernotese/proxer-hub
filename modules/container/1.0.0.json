@@ -1,0 +1,21 @@
+{
+  "archive": "modules/container/container-1.0.0.tar.gz",
+  "category": "Containers",
+  "conflicts": [],
+  "description": "Runs one container with docker run, without a compose file. Needs the docker module.",
+  "homepage": "",
+  "icon": "box",
+  "min_proxer": "0.13.0",
+  "name": "Docker container",
+  "os": [
+    "ubuntu",
+    "debian"
+  ],
+  "requires": [
+    "docker"
+  ],
+  "sha256": "0aa3bfb314f521566c659fd4a61d07390a2e5330f161699350239c5e4c133c1d",
+  "size": 1674,
+  "tree": "1f850c0e98466f6c6892c2948485b2cf2ee4b0a158f6660d16cc7ed3854d251c",
+  "version": "1.0.0"
+}

@@ -1,0 +1,21 @@
+{
+  "archive": "modules/nginx/nginx-1.0.0.tar.gz",
+  "category": "Web",
+  "conflicts": [
+    "apache"
+  ],
+  "description": "Nginx web server with a static site or a reverse proxy.",
+  "homepage": "",
+  "icon": "globe",
+  "min_proxer": "0.13.0",
+  "name": "Nginx",
+  "os": [
+    "ubuntu",
+    "debian"
+  ],
+  "requires": [],
+  "sha256": "f23ba3eb586b4102f118609814190c297c0b99090e3ee9ff33f582550c4ba8c8",
+  "size": 1415,
+  "tree": "637e1723054675f94c6dc1ca47c878911eb0b35e12c59691aef053219b3d0e17",
+  "version": "1.0.0"
+}

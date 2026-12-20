@@ -1,0 +1,19 @@
+{
+  "archive": "modules/journald/journald-1.0.0.tar.gz",
+  "category": "System",
+  "conflicts": [],
+  "description": "Limits how much disk space and time the systemd journal keeps.",
+  "homepage": "https://www.freedesktop.org/software/systemd/man/latest/journald.conf.html",
+  "icon": "activity",
+  "min_proxer": "0.13.0",
+  "name": "Journal (journald)",
+  "os": [
+    "ubuntu",
+    "debian"
+  ],
+  "requires": [],
+  "sha256": "dadce0f28dd76161200a380e682bb9161681cdb03eef23f045ddfc4a67a416bf",
+  "size": 1610,
+  "tree": "9809b3c79a1fd70302b67803a5e11ee130666fb2fa0cae23b652fc7d2949c56a",
+  "version": "1.0.0"
+}

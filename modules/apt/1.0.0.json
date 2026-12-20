@@ -1,0 +1,19 @@
+{
+  "archive": "modules/apt/apt-1.0.0.tar.gz",
+  "category": "System",
+  "conflicts": [],
+  "description": "Packages every machine should have, package sources, an APT proxy and optional upgrades on every run.",
+  "homepage": "",
+  "icon": "box",
+  "min_proxer": "0.13.0",
+  "name": "APT packages",
+  "os": [
+    "ubuntu",
+    "debian"
+  ],
+  "requires": [],
+  "sha256": "3425eb1672c8016252eab8f364dcecc90ef19ae7018653a6e4b8f5d10222c15d",
+  "size": 1882,
+  "tree": "69693b4c4ca5ae914fa19b5743d3759bbd43ab4e52867e8e601094b0d9895bb6",
+  "version": "1.0.0"
+}

@@ -1,0 +1,19 @@
+{
+  "archive": "modules/logrotate/logrotate-1.0.0.tar.gz",
+  "category": "System",
+  "conflicts": [],
+  "description": "How often log files are rotated, how many are kept, and rotation for your own log files.",
+  "homepage": "https://github.com/logrotate/logrotate",
+  "icon": "activity",
+  "min_proxer": "0.13.0",
+  "name": "Log rotation (logrotate)",
+  "os": [
+    "ubuntu",
+    "debian"
+  ],
+  "requires": [],
+  "sha256": "6e2a21ca2b4e7b24e19a21f186c07d37b16a574aef622aa18114990272c2430c",
+  "size": 1945,
+  "tree": "20835cf74563e7e7c7e2c2421940b43323260a3b4e60c649551defe2dd26b13c",
+  "version": "1.0.0"
+}
