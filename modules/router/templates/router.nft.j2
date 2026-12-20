@@ -1,0 +1,15 @@
+#!/usr/sbin/nft -f
+# Managed by Proxer (module router). Loaded by proxer-router.service.
+# Only this table is replaced (create, delete, define in one transaction): ufw and other tables stay.
+{%- set wan = nic(inputs.wan) %}
+table inet proxer_router
+delete table inet proxer_router
+
+table inet proxer_router {
+{%- if inputs.nat %}
+	chain postrouting {
+		type nat hook postrouting priority srcnat; policy accept;
+		oifname "{{ wan }}" masquerade
+	}
+{%- endif %}
+}

@@ -1,0 +1,8 @@
+id: ubuntu-26.04
+name: Ubuntu 26.04 LTS (Resolute)
+description: The official Ubuntu Server cloud image, amd64. Supported by Canonical until 2031.
+version: 1.0.0
+min_proxer: 0.13.0
+os: ubuntu
+url: https://cloud-images.ubuntu.com/resolute/current/resolute-server-cloudimg-amd64.img
+checksum_url: https://cloud-images.ubuntu.com/resolute/current/SHA256SUMS

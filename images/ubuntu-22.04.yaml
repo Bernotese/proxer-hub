@@ -1,0 +1,8 @@
+id: ubuntu-22.04
+name: Ubuntu 22.04 LTS (Jammy)
+description: The official Ubuntu Server cloud image, amd64. Supported by Canonical until 2027.
+version: 1.0.0
+min_proxer: 0.13.0
+os: ubuntu
+url: https://cloud-images.ubuntu.com/jammy/current/jammy-server-cloudimg-amd64.img
+checksum_url: https://cloud-images.ubuntu.com/jammy/current/SHA256SUMS

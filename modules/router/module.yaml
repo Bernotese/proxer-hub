@@ -1,0 +1,102 @@
+id: router
+name: Router (forwarding and NAT)
+description: Turns the machine into a small router between two networks, e.g. an internal Proxmox bridge and your home network.
+notes: |
+  The machine needs two network cards (Network tab of the machine). Card 0 is the WAN side, for
+  example on vmbr0 (your home network) with DHCP or a static address and the default gateway.
+  Card 1 is the LAN side on an internal bridge or SDN VNet (e.g. vmbr1 without physical ports)
+  with a static address and no gateway, e.g. 10.10.0.1/24. The address comes from cloud-init, so
+  set it in the machine's networks; this module does not edit netplan or ifupdown. Other machines
+  on the internal bridge use the router's LAN address (10.10.0.1) as their gateway, either set
+  statically on their card or handed out by the DHCP server module.
+
+  This module does the routing itself: IPv4 forwarding (/etc/sysctl.d/90-proxer-router.conf) and,
+  unless turned off, NAT (masquerade) from the LAN out of the WAN interface. The rule lives in its
+  own nftables table `inet proxer_router` in /etc/proxer/router.nft, loaded by
+  proxer-router.service. Only that table is replaced, so existing ufw or nftables rules are left
+  alone; Debian's nftables.service (which flushes the whole ruleset) is not used.
+
+  Everything else a router does is in its own module, added to the same machine as needed: DHCP
+  server (dhcp-server), DNS forwarder (dns-forwarder), Router firewall (router-firewall) and Port
+  forwards (port-forward). Each has its own configuration file, so one can be changed or left out
+  without touching the others.
+
+  With the firewall module (ufw) on the same machine, ufw also filters forwarded traffic (its
+  default forward policy is drop). The router then adds `ufw route allow in on <lan> out on <wan>`.
+
+  Proxer reaches the LAN machines only when your network knows the way: add a static route for the
+  LAN network (e.g. 10.10.0.0/24) via the router's WAN address on your home router or in the Proxer
+  container, and with the router firewall on, list Proxer's address under "Allowed from the WAN".
+  Interfaces: "0" and "1" are card numbers of the machine (matched by MAC address on the guest),
+  or give interface names such as ens18.
+category: Network
+icon: network
+version: 1.0.0
+min_proxer: 0.13.0
+order: 20
+inputs:
+  wan: {type: string, default: "0", label: WAN interface, help: "Card number (0 = net0) or interface name",
+        pattern: "[0-7]|[A-Za-z][A-Za-z0-9_.-]{0,14}"}
+  lan: {type: string, default: "1", label: LAN interface, help: "Card number (1 = net1) or interface name",
+        pattern: "[0-7]|[A-Za-z][A-Za-z0-9_.-]{0,14}"}
+  nat: {type: bool, default: true, label: NAT (masquerade) from the LAN to the WAN}
+steps:
+  - name: WAN and LAN are different interfaces
+    when: nic(inputs.wan) == nic(inputs.lan)
+    command:
+      cmd: echo "WAN and LAN are both {{ nic(inputs.wan) }}; the router needs two network cards" >&2; exit 1
+      onlyif: "true"
+  - name: LAN interface has an IPv4 address
+    command:
+      cmd: |
+        echo "LAN interface {{ nic(inputs.lan) }} has no IPv4 address. Give the LAN card a static address in the machine's networks (e.g. 10.10.0.1/24, no gateway), apply and reboot the machine." >&2
+        exit 1
+      unless: ip -4 -o addr show dev {{ nic(inputs.lan) | quote }} | grep -q inet
+  - name: Install nftables
+    package: {name: nftables}
+  - name: IPv4 forwarding at boot
+    file:
+      dest: /etc/sysctl.d/90-proxer-router.conf
+      content: |
+        # Managed by Proxer (module router)
+        net.ipv4.ip_forward = 1
+  - name: IPv4 forwarding now
+    command:
+      cmd: sysctl -q -w net.ipv4.ip_forward=1
+      unless: '[ "$(sysctl -n net.ipv4.ip_forward)" = 1 ]'
+  - name: NAT rules
+    template: {src: router.nft.j2, dest: /etc/proxer/router.nft}
+    notify: nft
+  - name: Rules service
+    file:
+      dest: /etc/systemd/system/proxer-router.service
+      content: |
+        # Managed by Proxer (module router)
+        [Unit]
+        Description=Proxer router: NAT (nftables table inet proxer_router)
+        Wants=network-pre.target
+        Before=network-pre.target shutdown.target
+        Conflicts=shutdown.target
+        DefaultDependencies=no
+
+        [Service]
+        Type=oneshot
+        RemainAfterExit=yes
+        ExecStart=/usr/sbin/nft -f /etc/proxer/router.nft
+        ExecReload=/usr/sbin/nft -f /etc/proxer/router.nft
+        ExecStop=-/usr/sbin/nft delete table inet proxer_router
+
+        [Install]
+        WantedBy=sysinit.target
+    notify: units
+  - name: Rules loaded
+    service: {name: proxer-router, state: started, enabled: true, daemon_reload: true}
+  - name: ufw allows routing from the LAN to the WAN (only when ufw is installed)
+    command:
+      cmd: ufw route allow in on {{ nic(inputs.lan) | quote }} out on {{ nic(inputs.wan) | quote }}
+      unless: "! command -v ufw >/dev/null 2>&1 || ufw show added | grep -qxF {{ ('ufw route allow in on ' ~ nic(inputs.lan) ~ ' out on ' ~ nic(inputs.wan)) | quote }}"
+handlers:
+  units:
+    command: {cmd: systemctl daemon-reload}
+  nft:
+    command: {cmd: nft -c -f /etc/proxer/router.nft && systemctl daemon-reload && systemctl reload-or-restart proxer-router}

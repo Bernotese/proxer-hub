@@ -1,0 +1,54 @@
+id: compose-app
+name: Docker Compose app
+description: Runs one Docker Compose stack from a compose file you paste in. Needs the docker module.
+notes: |
+  The stack lives in /opt/stacks/<stack name>/ (compose.yaml and .env). When either file changes,
+  Proxer validates the file, pulls the images and recreates the changed containers. On every run it
+  checks that all services of the stack are running and starts the ones that are not.
+category: Containers
+icon: layers
+version: 1.0.0
+min_proxer: 0.13.0
+requires: [docker]
+inputs:
+  name: {type: string, default: app, label: Stack name, help: Folder and compose project name,
+         pattern: "[a-z0-9][a-z0-9_-]*", max: 63}
+  compose:
+    type: text
+    label: compose.yaml
+    default: |
+      services:
+        whoami:
+          image: traefik/whoami
+          ports: ["8080:80"]
+          restart: unless-stopped
+  env: {type: text, default: "", label: ".env file (optional)",
+        help: "Stored in git like the other inputs: put passwords into a vault entry and name it below"}
+  env_secret: {type: string, default: "", label: ".env from the secret store",
+               help: "Name of a vault entry (kind text) whose value is the whole .env file; replaces the field above",
+               pattern: "[a-z0-9][a-z0-9._/-]*", max: 128}
+steps:
+  - name: Stack folder
+    directory: {path: "/opt/stacks/{{ inputs.name }}", mode: "0750"}
+  - name: compose.yaml
+    file: {dest: "/opt/stacks/{{ inputs.name }}/compose.yaml", content: "{{ inputs.compose }}", mode: "0640"}
+    notify: up
+  - name: .env
+    file:
+      dest: "/opt/stacks/{{ inputs.name }}/.env"
+      content: "{{ secret(inputs.env_secret) if inputs.env_secret else inputs.env }}"
+      mode: "0600"
+      sensitive: true
+    notify: up
+  - name: All services running
+    command:
+      cmd: docker compose up -d --remove-orphans
+      chdir: "/opt/stacks/{{ inputs.name }}"
+      unless: >-
+        test -n "$(docker compose config --services)" &&
+        [ "$(docker compose ps --services --status running | sort)" = "$(docker compose config --services | sort)" ]
+handlers:
+  up:
+    command:
+      cmd: docker compose config -q && docker compose pull -q && docker compose up -d --remove-orphans
+      chdir: "/opt/stacks/{{ inputs.name }}"

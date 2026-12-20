@@ -1,0 +1,71 @@
+# Proxer Hub CI: validate and test every module on pull requests and on main; on main, publish the index
+# and the archives of new module versions to the branch gh-pages.
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+env:
+  PYTHON_VERSION: "3.12"
+  # modules are validated and tested with the code that runs them
+  PROXER: "proxer @ git+https://github.com/Bernotese/proxer@main#subdirectory=backend"
+
+jobs:
+  check:
+    name: hub:check
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      # what is published so far: a changed module needs a higher version than the one in there
+      - uses: actions/checkout@v4
+        with:
+          ref: gh-pages
+          path: site
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ env.PYTHON_VERSION }}
+      - run: pip install -q "$PROXER" pytest ruff
+      - run: sudo apt-get install -y -q zsh shellcheck > /dev/null
+      - run: ruff check .
+      - name: hub:validate
+        run: python tools/hub.py validate
+      - name: hub:versions
+        run: python tools/hub.py check --site site
+      - name: hub:test
+        run: pytest -q
+
+  publish:
+    name: hub:publish
+    if: github.event_name == 'push'
+    needs: check
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    concurrency:
+      group: publish
+      cancel-in-progress: false
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/checkout@v4
+        with:
+          ref: gh-pages
+          path: site
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ env.PYTHON_VERSION }}
+      - run: pip install -q "$PROXER"
+      - run: python tools/hub.py build --site site
+      - name: Push the published hub
+        working-directory: site
+        run: |
+          git config user.name "Proxer Hub CI"
+          git config user.email "ci@proxer.local"
+          git add -A
+          if git diff --cached --quiet; then echo "nothing new to publish"; exit 0; fi
+          git commit -q -m "Publish ${GITHUB_SHA::7}"
+          git push -q origin gh-pages

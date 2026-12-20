@@ -1,0 +1,8 @@
+id: debian-12
+name: Debian 12 (Bookworm)
+description: The official Debian generic cloud image, amd64.
+version: 1.0.0
+min_proxer: 0.13.0
+os: debian
+url: https://cloud.debian.org/images/cloud/bookworm/latest/debian-12-genericcloud-amd64.qcow2
+checksum_url: https://cloud.debian.org/images/cloud/bookworm/latest/SHA512SUMS

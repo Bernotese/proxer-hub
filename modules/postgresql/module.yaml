@@ -1,0 +1,57 @@
+id: postgresql
+name: PostgreSQL
+description: PostgreSQL from the distribution with one database and its owner.
+notes: |
+  Creates a login role and a database it owns. Listening on all interfaces writes conf.d/60-proxer.conf
+  and allows the given network in pg_hba.conf (scram-sha-256). Turning it off again switches back to
+  localhost. The password is a secret, stored outside git, and set when the role is created.
+category: Databases
+icon: database
+version: 1.0.0
+min_proxer: 0.13.0
+ports:
+  - {port: 5432, label: PostgreSQL}
+inputs:
+  db_name: {type: string, default: app, label: Database, pattern: "[a-z_][a-z0-9_]{0,62}"}
+  db_user: {type: string, default: app, label: User, pattern: "[a-z_][a-z0-9_]{0,62}"}
+  db_password: {type: secret, default: "", label: Password}
+  listen_all: {type: bool, default: false, label: Listen on all interfaces}
+  allow_from: {type: string, default: "0.0.0.0/0", label: Allowed clients (CIDR) when listening on all,
+               pattern: "[0-9]{1,3}(\\.[0-9]{1,3}){3}/[0-9]{1,2}"}
+steps:
+  - name: Install PostgreSQL
+    package: {name: postgresql}
+  - name: PostgreSQL running
+    service: {name: postgresql, state: started, enabled: true}
+  - name: Listen address
+    command:
+      cmd: |
+        for d in /etc/postgresql/*/main/conf.d; do
+          printf '%s\n' '# Managed by Proxer (module postgresql)' {{ ("listen_addresses = '" ~ ('*' if inputs.listen_all else 'localhost') ~ "'") | quote }} > "$d/60-proxer.conf"
+        done
+      unless: >-
+        for d in /etc/postgresql/*/main/conf.d; do
+        grep -qxF {{ ("listen_addresses = '" ~ ('*' if inputs.listen_all else 'localhost') ~ "'") | quote }} "$d/60-proxer.conf" || exit 1; done
+    notify: restart
+  - name: Allow remote clients
+    when: inputs.listen_all
+    command:
+      cmd: |
+        for f in /etc/postgresql/*/main/pg_hba.conf; do
+          echo {{ ('host all all ' ~ inputs.allow_from ~ ' scram-sha-256') | quote }} >> "$f"; done
+      unless: grep -qF {{ ('host all all ' ~ inputs.allow_from ~ ' scram-sha-256') | quote }} /etc/postgresql/*/main/pg_hba.conf
+    notify: restart
+  - name: Database user
+    command:
+      cmd: >-
+        runuser -u postgres -- psql -v ON_ERROR_STOP=1 -c
+        {{ ('CREATE ROLE ' ~ (inputs.db_user | sql_ident('pg')) ~ ' LOGIN' ~ (' PASSWORD ' ~ (inputs.db_password | sql) if inputs.db_password else '')) | quote }}
+      unless: >-
+        runuser -u postgres -- psql -tAc {{ ("SELECT 1 FROM pg_roles WHERE rolname=" ~ (inputs.db_user | sql)) | quote }} | grep -q 1
+  - name: Database
+    command:
+      cmd: runuser -u postgres -- createdb -O {{ inputs.db_user | quote }} {{ inputs.db_name | quote }}
+      unless: >-
+        runuser -u postgres -- psql -tAc {{ ("SELECT 1 FROM pg_database WHERE datname=" ~ (inputs.db_name | sql)) | quote }} | grep -q 1
+handlers:
+  restart: {service: {name: postgresql, state: restarted}}

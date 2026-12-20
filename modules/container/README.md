@@ -1,0 +1,31 @@
+# Docker container
+
+Runs one container with docker run, without a compose file. Needs the docker module.
+
+The container is called like the "Container name" input. Its settings are kept in
+/etc/proxer-containers/<name>.spec and .env on the guest and stamped on the container as the
+label proxer.spec. When an input changes, Proxer pulls the image and recreates the container;
+on every run it starts the container again if it is not running. For several containers that
+belong together use the Docker Compose app module instead.
+
+- **Category:** Containers
+- **Runs on:** ubuntu, debian
+- **Needs:** [docker](../docker)
+
+## Inputs
+
+| Input | Key | Type | Default | Notes |
+|---|---|---|---|---|
+| Container name | `name` | string | `"web"` |  |
+| Image | `image` | string | `"nginx:stable"` | e.g. nginx:stable or ghcr.io/owner/app:1.2 |
+| Ports | `ports` | list | `["80:80"]` | host:container, e.g. 8080:80 or 53:53/udp |
+| Volumes | `volumes` | list |  | host path or volume name : container path[:ro] |
+| Environment (KEY=value per line) | `env` | text |  | Stored in git like the other inputs |
+| Restart policy | `restart` | choice: unless-stopped, always, on-failure, no | `"unless-stopped"` |  |
+
+## What it does on the machine
+
+1. Settings folder
+2. Container settings
+3. Container environment
+4. Container running with these settings

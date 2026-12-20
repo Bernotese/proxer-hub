@@ -1,0 +1,4 @@
+id: router
+name: Router
+description: Turns a machine with two network cards into a router - NAT, a firewall, port forwarding, DHCP and DNS for the network behind it.
+modules: [router, router-firewall, port-forward, dhcp-server, dns-forwarder]

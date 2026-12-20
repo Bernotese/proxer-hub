@@ -1,0 +1,29 @@
+# Docker
+
+Docker Engine and the compose plugin from the official Docker repository, with log rotation.
+
+Installs Docker CE from download.docker.com for the guest's distribution and release.
+Log rotation keeps container logs from filling the disk (json-file driver, size and count below);
+changing it restarts Docker, containers with a restart policy come back by themselves.
+
+- **Category:** Containers
+- **Runs on:** ubuntu, debian
+- **More:** https://docs.docker.com/engine/install/
+
+## Inputs
+
+| Input | Key | Type | Default | Notes |
+|---|---|---|---|---|
+| Users in the docker group | `users` | list |  | Empty = the machine's user |
+| Rotate container logs | `log_rotation` | bool | `true` |  |
+| Log file size | `log_max_size` | string | `"10m"` |  |
+| Log files kept | `log_max_files` | int | `3` |  |
+
+## What it does on the machine
+
+1. Prerequisites
+2. Docker repository
+3. Docker Engine
+4. Log rotation
+5. Docker running
+6. Users in the docker group

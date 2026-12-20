@@ -1,0 +1,8 @@
+id: debian-13
+name: Debian 13 (Trixie)
+description: The official Debian generic cloud image, amd64.
+version: 1.0.0
+min_proxer: 0.13.0
+os: debian
+url: https://cloud.debian.org/images/cloud/trixie/latest/debian-13-genericcloud-amd64.qcow2
+checksum_url: https://cloud.debian.org/images/cloud/trixie/latest/SHA512SUMS
