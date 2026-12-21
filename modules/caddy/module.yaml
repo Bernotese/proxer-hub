@@ -1,0 +1,123 @@
+id: caddy
+name: Caddy
+description: Caddy web server and reverse proxy that gets its HTTPS certificates by itself.
+notes: |
+  Installs Caddy from its official repository and writes /etc/caddy/Caddyfile. "Sites" has one site
+  per line, `name = target`. A target is an address (http://10.0.0.5:3000, or 10.0.0.5:3000 for the
+  same) that Caddy passes requests on to, or a folder on the machine (/srv/www) that it serves.
+  Several names share a target with commas, a bare port (:8080) is a site for every name on that
+  port, always over plain HTTP. Without any site Caddy shows its welcome page on port 80.
+
+  HTTPS, for all named sites:
+  "public" gets certificates from Let's Encrypt or ZeroSSL and renews them. The names must be public
+  and ports 80 and 443 reachable from the internet; wildcards do not work this way.
+  "internal" issues them from Caddy's own certificate authority, for names like app.lab. Browsers
+  accept it once they trust /var/lib/caddy/.local/share/caddy/pki/authorities/local/root.crt.
+  "files" uses a certificate that is on the machine already, by default the one the TLS certificate
+  module (ssl) writes, which may be a wildcard. Put caddy under "Services to reload" there, so a
+  renewed certificate is used. The private key may stay readable by root only: Caddy gets a copy in
+  /run/caddy-tls at every start and reload.
+  "off" serves plain HTTP.
+  With HTTPS, requests to port 80 are redirected.
+
+  The new file is checked with `caddy validate` before it is used: when Caddy rejects it, the step
+  fails with the message and the running Caddy keeps its old configuration. A change is a reload
+  without interruption. With the firewall module (ufw), allow
+  80/tcp, 443/tcp and 443/udp (HTTP/3) there.
+category: Web
+icon: globe
+homepage: https://caddyserver.com
+version: 1.0.0
+min_proxer: 0.13.0
+conflicts: [nginx, apache]
+ports:
+  - {port: 80, label: HTTP}
+  - {port: 443, label: HTTPS}
+  - {port: 443, proto: udp, label: HTTP/3}
+inputs:
+  sites:
+    type: text
+    default: ""
+    label: Sites
+    placeholder: "app.example.org = http://10.0.0.5:3000"
+    help: "One per line: name = target. A target is http(s)://host:port, host:port or a folder like /srv/www"
+    pattern: "\\s*(((\\*\\.)?[A-Za-z0-9]([A-Za-z0-9.-]*[A-Za-z0-9])?)?(:[0-9]{1,5})?)(\\s*,\\s*((\\*\\.)?[A-Za-z0-9]([A-Za-z0-9.-]*[A-Za-z0-9])?)?(:[0-9]{1,5})?)*\\s*=\\s*((https?://)?[A-Za-z0-9]([A-Za-z0-9.-]*[A-Za-z0-9])?(:[0-9]{1,5})?|(/[A-Za-z0-9._@+-]+)+/?)\\s*"
+  https: {type: choice, options: [public, internal, files, "off"], default: public, label: HTTPS certificates,
+          help: "public = Let's Encrypt, internal = Caddy's own authority, files = a certificate on the machine, off = plain HTTP"}
+  email: {type: string, default: "", label: E-mail for Let's Encrypt (optional), placeholder: admin@example.org,
+          help: "Contact address of the ACME account", pattern: "([A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+)?"}
+  cert_path: {type: string, default: /etc/ssl/proxer/fullchain.pem, label: Certificate file (HTTPS = files),
+              help: "Certificate followed by its chain", pattern: "(/[A-Za-z0-9._@+-]+)+"}
+  key_path: {type: string, default: /etc/ssl/proxer/privkey.pem, label: Private key file (HTTPS = files),
+             pattern: "(/[A-Za-z0-9._@+-]+)+"}
+  insecure_targets: {type: bool, default: false, label: Accept self-signed certificates of https targets,
+                     help: "e.g. for the web UI of Proxmox"}
+  compress: {type: bool, default: true, label: Compress responses}
+  extra: {type: text, default: "", label: Extra Caddyfile blocks, help: "Added at the end of the Caddyfile as it is"}
+steps:
+  - name: Prerequisites
+    package: {name: [ca-certificates, curl]}
+  - name: Caddy repository
+    apt_repo:
+      name: caddy
+      key_url: https://dl.cloudsmith.io/public/caddy/stable/gpg.key
+      uri: https://dl.cloudsmith.io/public/caddy/stable/deb/debian
+      suites: any-version
+      components: [main]
+  - name: Install Caddy
+    package: {name: caddy}
+  - name: New configuration
+    template: {src: Caddyfile.j2, dest: /etc/caddy/Caddyfile.proxer}
+  - name: Configuration checked and in place
+    command:
+      # Checked as the user caddy in a throw-away home: as root, Caddy would leave files of root in its folders.
+      cmd: |
+        new=/etc/caddy/Caddyfile.proxer
+        tmp=$(mktemp -d); trap 'rm -rf "$tmp"' EXIT
+        {% if inputs.https == 'files' %}
+        for f in {{ inputs.cert_path | quote }} {{ inputs.key_path | quote }}; do
+          [ -s "$f" ] || { echo "$f is missing: put the certificate there first (module ssl)" >&2; exit 1; }
+        done
+        cp {{ inputs.cert_path | quote }} "$tmp/cert.pem"
+        cp {{ inputs.key_path | quote }} "$tmp/key.pem"
+        {% endif %}
+        sed "s#/run/caddy-tls/#$tmp/#g" "$new" > "$tmp/Caddyfile"
+        chown -R caddy: "$tmp"
+        if ! out=$(cd / && runuser -u caddy -- env HOME="$tmp" XDG_DATA_HOME="$tmp" XDG_CONFIG_HOME="$tmp" \
+            caddy validate --config "$tmp/Caddyfile" --adapter caddyfile 2>&1); then
+          echo "Caddy rejected the new configuration, the old one stays: $(printf '%s\n' "$out" | tail -n 3)" >&2
+          exit 1
+        fi
+        install -m 0644 "$new" /etc/caddy/Caddyfile
+      unless: cmp -s /etc/caddy/Caddyfile.proxer /etc/caddy/Caddyfile
+    notify: apply
+  - name: Service settings folder
+    directory: {path: /etc/systemd/system/caddy.service.d}
+  - name: Certificate for the service
+    file:
+      dest: /etc/systemd/system/caddy.service.d/10-proxer-certificate.conf
+      state: "{{ 'present' if inputs.https == 'files' else 'absent' }}"
+      content: |
+        # Managed by Proxer (module caddy): Caddy gets its own copy, so the key can stay with root
+        [Service]
+        ExecStartPre=+/usr/bin/install -d -o caddy -g caddy -m 0700 /run/caddy-tls
+        ExecStartPre=+/usr/bin/install -o caddy -g caddy -m 0400 {{ inputs.cert_path }} /run/caddy-tls/cert.pem
+        ExecStartPre=+/usr/bin/install -o caddy -g caddy -m 0400 {{ inputs.key_path }} /run/caddy-tls/key.pem
+        ExecReload=
+        ExecReload=+/usr/bin/install -d -o caddy -g caddy -m 0700 /run/caddy-tls
+        ExecReload=+/usr/bin/install -o caddy -g caddy -m 0400 {{ inputs.cert_path }} /run/caddy-tls/cert.pem
+        ExecReload=+/usr/bin/install -o caddy -g caddy -m 0400 {{ inputs.key_path }} /run/caddy-tls/key.pem
+        ExecReload=/usr/bin/caddy reload --config /etc/caddy/Caddyfile --force
+    notify: apply
+  - name: Caddy running
+    service: {name: caddy, state: started, enabled: true, daemon_reload: true}
+handlers:
+  apply:
+    command:
+      # Caddy reports itself as started before it has loaded its configuration: look again
+      cmd: |
+        systemctl daemon-reload && systemctl reload-or-restart caddy || exit 1
+        sleep 1
+        systemctl is-active --quiet caddy && exit 0
+        journalctl -u caddy -n 3 --no-pager -o cat >&2
+        exit 1
