@@ -1,0 +1,98 @@
+id: remove-snap
+name: Remove Snap
+description: Removes snapd from Ubuntu and keeps APT from installing it again.
+notes: |
+  Purges the package snapd, which every Ubuntu cloud image carries, and blocks it with an APT rule
+  (/etc/apt/preferences.d/proxer-no-snapd.pref): nothing can pull it in again as a dependency. That
+  makes one service less to run and update and frees about 80 MB of disk space; it does not make the
+  machine noticeably faster.
+
+  Installed snaps are protected. When the machine has any, or saved snapshots of removed ones, the
+  module stops with their names and changes nothing, until "Delete installed snaps and their data" is
+  on. That deletes them with everything in /var/snap and cannot be undone. Ubuntu 22.04 comes with the
+  LXD snap, so the option is needed there; look first whether LXD is in use (`lxc list`).
+
+  It also stops when another package needs snapd, for example Ubuntu's Firefox or Chromium package,
+  and names it. Ubuntu's own metapackages (such as ubuntu-server-minimal) do not count: they contain
+  nothing themselves.
+
+  While the block is on, those packages cannot be installed from Ubuntu's sources. With it off, the
+  rule is removed again. Taking the module off a machine does not bring snapd back: delete the rule and
+  run `apt install snapd`. An upgrade to the next Ubuntu release may bring snapd back; the next run
+  removes it.
+
+  For VMs with Ubuntu only: it is skipped on Debian and does nothing on a physical host.
+category: System
+icon: package
+homepage: https://snapcraft.io/docs/installing-snap-on-ubuntu
+version: 1.0.0
+min_proxer: 0.13.0
+os: [ubuntu]
+order: 2
+inputs:
+  remove_installed: {type: bool, default: false, label: Delete installed snaps and their data,
+                     help: "Off: the module stops when the machine has snaps. On: they are deleted for good. Needed on Ubuntu 22.04 (LXD snap)."}
+  block: {type: bool, default: true, label: Keep APT from installing snapd again}
+steps:
+  - name: No snaps in use
+    # Reads the files, not `snap list`: that fails when the daemon is stopped, and must not pass for "none".
+    when: vm.kind == 'vm' and not inputs.remove_installed
+    command:
+      cmd: |
+        echo "This machine has snaps, nothing was changed:" >&2
+        for f in /var/lib/snapd/snaps/*.snap /var/lib/snapd/snapshots/*.zip; do
+          case "${f##*/}" in
+            snapd_*|bare_*|core_*|core[0-9][0-9]_*|"*.snap"|"*.zip") ;;
+            *) echo "  ${f##*/}" >&2 ;;
+          esac
+        done
+        echo "Turn on 'Delete installed snaps and their data' to remove them for good." >&2
+        exit 1
+      unless: |
+        if command -v snap >/dev/null 2>&1; then timeout 120 snap wait system seed.loaded >/dev/null 2>&1; fi
+        for f in /var/lib/snapd/snaps/*.snap /var/lib/snapd/snapshots/*.zip; do
+          case "${f##*/}" in
+            snapd_*|bare_*|core_*|core[0-9][0-9]_*|"*.snap"|"*.zip") ;;
+            *) exit 1 ;;
+          esac
+        done
+  - name: snapd removed
+    when: vm.kind == 'vm'
+    command:
+      cmd: |
+        export DEBIAN_FRONTEND=noninteractive NEEDRESTART_MODE=a
+        plan=$(apt-get -s purge snapd)
+        others=$(awk '($1 == "Purg" || $1 == "Remv") &&
+          $2 !~ /^(snapd|ubuntu-(minimal|standard|server|server-minimal|desktop|desktop-minimal))$/ {print $2}' <<<"$plan")
+        if [ -n "$others" ]; then
+          echo "These packages need snapd, nothing was changed:" $others >&2
+          exit 1
+        fi
+        # Applications before the bases they run on; what is left goes with the package.
+        if systemctl is-active -q snapd.socket; then
+          timeout 120 snap wait system seed.loaded || true
+          for kind in app base; do
+            for f in /var/lib/snapd/snaps/*.snap; do
+              [ -e "$f" ] || continue
+              name=${f##*/}; name=${name%_*}
+              case "$name" in
+                snapd) continue ;;
+                bare|core|core[0-9][0-9]) [ "$kind" = base ] || continue ;;
+                *) [ "$kind" = app ] || continue ;;
+              esac
+              timeout 600 snap remove --purge "$name" || echo "snap remove $name failed, purging it with the package"
+            done
+          done
+        fi
+        apt-get -y -q -o DPkg::Lock::Timeout=600 purge snapd
+      onlyif: dpkg-query -W -f '${db:Status-Status}\n' snapd 2>/dev/null | grep -qvx not-installed
+  - name: snapd blocked in APT
+    when: vm.kind == 'vm'
+    file:
+      dest: /etc/apt/preferences.d/proxer-no-snapd.pref
+      state: "{{ 'present' if inputs.block else 'absent' }}"
+      content: |
+        # Managed by Proxer (module remove-snap)
+        Package: snapd
+        Pin: release a=*
+        Pin-Priority: -10
