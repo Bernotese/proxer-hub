@@ -10,12 +10,13 @@ notes: |
   Only a file that changed triggers the reload, so the module can run as often as you like; after a
   renewal the next run replaces the files and reloads once. Services in "reload" get
   systemctl try-reload-or-restart, those in "restart" systemctl try-restart (both leave a stopped
-  service stopped); a command of your own runs last. The private key is readable by its owner only
+  service stopped). A service that is not installed yet, as on the first run of a new machine, is
+  skipped with a message. A command of your own runs last. The private key is readable by its owner only
   (0600); pick 0640 and a group when a service that does not run as root reads it. Owner and group
   must exist on the machine. Missing folders are created (root, 0755); existing ones are left alone.
 category: Security
 icon: shield
-version: 1.0.0
+version: 1.0.1
 min_proxer: 0.13.0
 order: 40
 inputs:
@@ -97,6 +98,7 @@ handlers:
     command:
       cmd: |
         set -e
-        {% for s in inputs.reload %}systemctl try-reload-or-restart {{ s | quote }}
-        {% endfor %}{% for s in inputs.restart %}systemctl try-restart {{ s | quote }}
+        installed() { systemctl cat "$1" >/dev/null 2>&1 || { echo "$1 is not installed (yet), skipped"; return 1; }; }
+        {% for s in inputs.reload %}if installed {{ s | quote }}; then systemctl try-reload-or-restart {{ s | quote }}; fi
+        {% endfor %}{% for s in inputs.restart %}if installed {{ s | quote }}; then systemctl try-restart {{ s | quote }}; fi
         {% endfor %}{{ inputs.command }}

@@ -1,0 +1,26 @@
+# Managed by Proxer (module chrony). Checked with chronyd before it is put in place.
+{%- for s in inputs.sources %}
+{%- set address = ':' in s or s | replace('.', '') | int(-1) >= 0 %}
+{{ 'server' if address else 'pool' }} {{ s }} iburst{{ '' if address else ' maxsources 4' }}{{ ' nts' if inputs.nts else '' }}
+{%- endfor %}
+{%- if inputs.dhcp_sources %}
+sourcedir /run/chrony-dhcp
+{%- endif %}
+{%- if inputs.allow %}
+
+# Who may ask this server
+{%- for net in inputs.allow %}
+allow {{ net }}
+{%- endfor %}
+{%- if inputs.serve_offline %}
+local stratum 10
+{%- endif %}
+{%- endif %}
+
+keyfile /etc/chrony/chrony.keys
+driftfile /var/lib/chrony/chrony.drift
+ntsdumpdir /var/lib/chrony
+logdir /var/log/chrony
+maxupdateskew 100.0
+rtcsync
+makestep 1 3

@@ -1,0 +1,20 @@
+# Managed by Proxer (module cadvisor)
+{%- set bind = (inputs.listen_address ~ ':') if inputs.listen_address else '' %}
+name: cadvisor
+services:
+  cadvisor:
+    image: ghcr.io/google/cadvisor:{{ inputs.version }}
+    command:
+      - --docker_only=true
+      - --disable_root_cgroup_stats=true
+      - --housekeeping_interval={{ inputs.interval }}s
+      - --store_container_labels=false
+      - --whitelisted_container_labels=com.docker.compose.project,com.docker.compose.service
+    ports:
+      - "{{ bind }}{{ inputs.port }}:8080"
+    volumes:
+      - /:/rootfs:ro
+      - /var/run:/var/run:ro
+      - /sys:/sys:ro
+      - /var/lib/docker:/var/lib/docker:ro
+    restart: unless-stopped

@@ -1,0 +1,47 @@
+id: cadvisor
+name: Container exporter (cAdvisor)
+description: Prometheus metrics of every Docker container (CPU, memory, network, disk) on port 9338. Needs the docker module.
+notes: |
+  Runs Google's cAdvisor as a Compose stack in /opt/cadvisor. In the Prometheus module add the
+  machine under "Further scrape jobs": containers=<machine>:9338. The metrics carry the container's
+  name, its image, its Compose project and service as labels. Metrics of the machine itself come
+  from the Node exporter module.
+
+  cAdvisor gets the machine's file system (read-only) and Docker's socket, and its page shows what
+  runs here without a login. Keep the port inside your network: "Listen address" limits
+  it to one address of the machine. Docker publishes ports past ufw, so the firewall module does not
+  protect it.
+
+  "Version" is a fixed image tag, so an update happens when you change it. When an input changes,
+  Proxer pulls the image and recreates the container.
+category: Monitoring
+icon: activity
+homepage: https://github.com/google/cadvisor
+version: 1.0.0
+min_proxer: 0.13.0
+requires: [docker]
+order: 60
+ports:
+  - {port: 9338, label: Metrics and web UI}
+inputs:
+  port: {type: int, default: 9338, min: 1, max: 65535, label: Port, help: "cAdvisor's usual 8080 is often taken"}
+  listen_address: {type: string, default: "", label: Listen address, help: "Empty = every address of the machine",
+                   pattern: "([0-9]{1,3}(\\.[0-9]{1,3}){3})?"}
+  version: {type: string, default: v0.61.1, label: Version, help: "A tag of ghcr.io/google/cadvisor",
+            pattern: "[A-Za-z0-9][A-Za-z0-9._-]*"}
+  interval: {type: int, default: 15, min: 1, max: 300, label: Measure every (seconds),
+             help: "Lower is more exact and costs more CPU"}
+steps:
+  - name: Stack folder
+    directory: {path: /opt/cadvisor, mode: "0750"}
+  - name: compose.yaml
+    template: {src: compose.yaml.j2, dest: /opt/cadvisor/compose.yaml, mode: "0640"}
+    notify: up
+  - name: Running
+    command:
+      cmd: docker compose up -d
+      chdir: /opt/cadvisor
+      unless: test -n "$(docker compose ps -q --status running)"
+handlers:
+  up:
+    command: {cmd: docker compose pull -q && docker compose up -d --remove-orphans, chdir: /opt/cadvisor}

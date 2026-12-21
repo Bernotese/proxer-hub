@@ -10,7 +10,8 @@ ${secret:certs/web#private_key} for the key and ${secret:certs/web#chain} for th
 Only a file that changed triggers the reload, so the module can run as often as you like; after a
 renewal the next run replaces the files and reloads once. Services in "reload" get
 systemctl try-reload-or-restart, those in "restart" systemctl try-restart (both leave a stopped
-service stopped); a command of your own runs last. The private key is readable by its owner only
+service stopped). A service that is not installed yet, as on the first run of a new machine, is
+skipped with a message. A command of your own runs last. The private key is readable by its owner only
 (0600); pick 0640 and a group when a service that does not run as root reads it. Owner and group
 must exist on the machine. Missing folders are created (root, 0755); existing ones are left alone.
 

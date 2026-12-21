@@ -1,0 +1,62 @@
+id: postgres-exporter
+name: PostgreSQL exporter
+description: Prometheus metrics of the PostgreSQL server on the same machine, on port 9187.
+notes: |
+  Installs prometheus-postgres-exporter from the distribution, next to a PostgreSQL on the same
+  machine (module postgresql). It connects over the local socket as the database role prometheus,
+  which the module creates without a password. The role is a member of pg_monitor: it reads
+  statistics, not the contents of your tables.
+
+  In the Prometheus module add the machine under "Further scrape jobs": postgres=<machine>:9187.
+  The metric pg_up is 1 while the database answers.
+
+  The metrics have no login. "Listen address" limits the exporter to one address of the machine;
+  empty listens on all of them. With the firewall module (ufw), allow the port there. The settings
+  are written to /etc/default/prometheus-postgres-exporter; the service restarts when they change.
+category: Monitoring
+icon: activity
+homepage: https://github.com/prometheus-community/postgres_exporter
+version: 1.0.0
+min_proxer: 0.13.0
+requires: [postgresql]
+order: 60
+ports:
+  - {port: 9187, label: Metrics}
+inputs:
+  port: {type: int, default: 9187, min: 1, max: 65535, label: Port}
+  listen_address: {type: string, default: "", label: Listen address, help: "Empty = every address of the machine",
+                   pattern: "([0-9]{1,3}(\\.[0-9]{1,3}){3})?"}
+  extra_args: {type: string, default: "", label: Further arguments,
+               help: "Passed to postgres_exporter as they are, e.g. --collector.long_running_transactions",
+               pattern: "[A-Za-z0-9 _.,:=/^|()\\[\\]*+?-]*"}
+steps:
+  - name: Install PostgreSQL exporter
+    package: {name: prometheus-postgres-exporter}
+  - name: Database role for the exporter
+    command:
+      cmd: |
+        cd /
+        runuser -u postgres -- psql -v ON_ERROR_STOP=1 -q <<'SQL'
+        DO $$ BEGIN
+          IF NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'prometheus') THEN CREATE ROLE prometheus; END IF;
+        END $$;
+        ALTER ROLE prometheus LOGIN;
+        GRANT pg_monitor TO prometheus;
+        SQL
+      unless: >-
+        cd / && runuser -u postgres -- psql -tAc "SELECT 1 FROM pg_roles WHERE rolname = 'prometheus' AND rolcanlogin
+        AND pg_has_role(oid, 'pg_monitor', 'member')" | grep -q 1
+    notify: restart
+  - name: Settings
+    file:
+      dest: /etc/default/prometheus-postgres-exporter
+      content: |
+        # Managed by Proxer (module postgres-exporter)
+        DATA_SOURCE_NAME="user=prometheus host=/run/postgresql dbname=postgres"
+        ARGS="--web.listen-address={{ inputs.listen_address }}:{{ inputs.port }}{% if inputs.extra_args %} {{ inputs.extra_args }}{% endif %}"
+    notify: restart
+  - name: PostgreSQL exporter running
+    service: {name: prometheus-postgres-exporter, state: started, enabled: true}
+handlers:
+  restart:
+    service: {name: prometheus-postgres-exporter, state: restarted}

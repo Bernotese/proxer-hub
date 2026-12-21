@@ -1,0 +1,55 @@
+# Managed by Proxer (module caddy). Checked with `caddy validate` before it is put in place.
+{
+	skip_install_trust
+{%- if inputs.email %}
+	email {{ inputs.email }}
+{%- endif %}
+}
+{%- set sites = inputs.sites | lines %}
+{%- for line in sites %}
+{%- set names = line.split('=')[0].split(',') | map('trim') | select | list %}
+{%- set target = line.split('=')[1] | trim %}
+{#- A site without a host name has nothing to put in a certificate: plain HTTP #}
+{%- for plain in [false, true] %}
+{%- set mine = namespace(list=[]) %}
+{%- for n in names if (inputs.https == 'off' or n.startswith(':')) == plain %}
+{%- set mine.list = mine.list + [('http://' if plain else '') ~ n] %}
+{%- endfor %}
+{%- if mine.list %}
+
+{{ mine.list | join(', ') }} {
+{%- if not plain and inputs.https == 'internal' %}
+	tls internal
+{%- elif not plain and inputs.https == 'files' %}
+	tls /run/caddy-tls/cert.pem /run/caddy-tls/key.pem
+{%- endif %}
+{%- if inputs.compress %}
+	encode zstd gzip
+{%- endif %}
+{%- if target.startswith('/') %}
+	root * {{ target }}
+	file_server
+{%- elif target.startswith('https://') and inputs.insecure_targets %}
+	reverse_proxy {{ target }} {
+		transport http {
+			tls_insecure_skip_verify
+		}
+	}
+{%- else %}
+	reverse_proxy {{ target }}
+{%- endif %}
+}
+{%- endif %}
+{%- endfor %}
+{%- endfor %}
+{%- if not sites and not inputs.extra | trim %}
+
+:80 {
+	root * /usr/share/caddy
+	file_server
+}
+{%- endif %}
+{%- if inputs.extra | trim %}
+
+{{ inputs.extra | trim }}
+{%- endif %}
