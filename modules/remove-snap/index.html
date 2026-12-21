@@ -1,0 +1,146 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self'; script-src 'self'; font-src 'self'; img-src 'self'; base-uri 'none'; form-action 'none'">
+<title>Remove Snap - Proxer Hub</title>
+<meta name="description" content="Removes snapd from Ubuntu and keeps APT from installing it again.">
+<meta property="og:title" content="Remove Snap - Proxer Hub">
+<meta property="og:description" content="Removes snapd from Ubuntu and keeps APT from installing it again.">
+<meta property="og:type" content="website">
+<link rel="canonical" href="https://bernotese.github.io/proxer-hub/modules/remove-snap/">
+<meta property="og:url" content="https://bernotese.github.io/proxer-hub/modules/remove-snap/">
+<link rel="icon" href="../../assets/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../../assets/site.css?v=156ef6b383">
+<script src="../../assets/site.js?v=156ef6b383"></script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="top wide">
+  <a class="brand" href="../../"><span class="orb"></span>Proxer Hub</a>
+  <nav aria-label="Main">
+    <a href="../../#modules">Modules</a>
+    <a href="../../#sets">Sets</a>
+    <a href="../../#images">Images</a>
+    <a href="https://github.com/Bernotese/proxer-hub">GitHub</a>
+  </nav>
+  <button id="theme" type="button" aria-label="Switch between light and dark"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z"/></svg></button>
+</header>
+<main id="main" class="wide">
+<p class="crumbs"><a href="../../#modules">Modules</a> / System</p>
+<div class="head">
+  <span class="badge c-blue"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 3 7.5v9L12 21l9-4.5v-9z"/><path d="m7.5 5.3 9 4.5"/><path d="M3 7.5 12 12l9-4.5"/><path d="M12 12v9"/></svg></span>
+  <div>
+    <h1>Remove Snap</h1>
+    <p>Removes snapd from Ubuntu and keeps APT from installing it again.</p>
+  </div>
+</div>
+<div class="module">
+  <article>
+    <section>
+      <h2>Good to know</h2>
+      <div class="text"><p>Purges the package snapd, which every Ubuntu cloud image carries, and blocks it with an APT rule (/etc/apt/preferences.d/proxer-no-snapd.pref): nothing can pull it in again as a dependency. That makes one service less to run and update and frees about 80 MB of disk space; it does not make the machine noticeably faster.</p>
+<p>Installed snaps are protected. When the machine has any, or saved snapshots of removed ones, the module stops with their names and changes nothing, until &#34;Delete installed snaps and their data&#34; is on. That deletes them with everything in /var/snap and cannot be undone. Ubuntu 22.04 comes with the LXD snap, so the option is needed there; look first whether LXD is in use (<code>lxc list</code>).</p>
+<p>It also stops when another package needs snapd, for example Ubuntu&#39;s Firefox or Chromium package, and names it. Ubuntu&#39;s own metapackages (such as ubuntu-server-minimal) do not count: they contain nothing themselves.</p>
+<p>While the block is on, those packages cannot be installed from Ubuntu&#39;s sources. With it off, the rule is removed again. Taking the module off a machine does not bring snapd back: delete the rule and run <code>apt install snapd</code>. An upgrade to the next Ubuntu release may bring snapd back; the next run removes it.</p>
+<p>For VMs with Ubuntu only: it is skipped on Debian and does nothing on a physical host.</p></div>
+    </section>
+    <section>
+      <h2>Settings</h2>
+      <div class="glass">
+        <div class="input">
+          <div class="line"><h3>Delete installed snaps and their data</h3><code>remove_installed</code><span>bool</span></div>
+<p>Off: the module stops when the machine has snaps. On: they are deleted for good. Needed on Ubuntu 22.04 (LXD snap).</p><p>Default: <code>false</code></p>        </div>
+        <div class="input">
+          <div class="line"><h3>Keep APT from installing snapd again</h3><code>block</code><span>bool</span></div>
+<p>Default: <code>true</code></p>        </div>
+      </div>
+    </section>
+    <section>
+      <h2>What it does on the machine</h2>
+      <p class="hint">The steps run in this order. Open one to see exactly what it does.</p>
+      <ol class="steps glass">
+<li><details><summary>No snaps in use<span>command</span></summary><pre tabindex="0">when: vm.kind == &#39;vm&#39; and not inputs.remove_installed
+command:
+  cmd: |
+    echo &#34;This machine has snaps, nothing was changed:&#34; &gt;&amp;2
+    for f in /var/lib/snapd/snaps/*.snap /var/lib/snapd/snapshots/*.zip; do
+      case &#34;${f##*/}&#34; in
+        snapd_*|bare_*|core_*|core[0-9][0-9]_*|&#34;*.snap&#34;|&#34;*.zip&#34;) ;;
+        *) echo &#34;  ${f##*/}&#34; &gt;&amp;2 ;;
+      esac
+    done
+    echo &#34;Turn on &#39;Delete installed snaps and their data&#39; to remove them for good.&#34; &gt;&amp;2
+    exit 1
+  unless: |
+    if command -v snap &gt;/dev/null 2&gt;&amp;1; then timeout 120 snap wait system seed.loaded &gt;/dev/null 2&gt;&amp;1; fi
+    for f in /var/lib/snapd/snaps/*.snap /var/lib/snapd/snapshots/*.zip; do
+      case &#34;${f##*/}&#34; in
+        snapd_*|bare_*|core_*|core[0-9][0-9]_*|&#34;*.snap&#34;|&#34;*.zip&#34;) ;;
+        *) exit 1 ;;
+      esac
+    done</pre></details></li>
+<li><details><summary>snapd removed<span>command</span></summary><pre tabindex="0">when: vm.kind == &#39;vm&#39;
+command:
+  cmd: |
+    export DEBIAN_FRONTEND=noninteractive NEEDRESTART_MODE=a
+    plan=$(apt-get -s purge snapd)
+    others=$(awk &#39;($1 == &#34;Purg&#34; || $1 == &#34;Remv&#34;) &amp;&amp;
+      $2 !~ /^(snapd|ubuntu-(minimal|standard|server|server-minimal|desktop|desktop-minimal))$/ {print $2}&#39; &lt;&lt;&lt;&#34;$plan&#34;)
+    if [ -n &#34;$others&#34; ]; then
+      echo &#34;These packages need snapd, nothing was changed:&#34; $others &gt;&amp;2
+      exit 1
+    fi
+    # Applications before the bases they run on; what is left goes with the package.
+    if systemctl is-active -q snapd.socket; then
+      timeout 120 snap wait system seed.loaded || true
+      for kind in app base; do
+        for f in /var/lib/snapd/snaps/*.snap; do
+          [ -e &#34;$f&#34; ] || continue
+          name=${f##*/}; name=${name%_*}
+          case &#34;$name&#34; in
+            snapd) continue ;;
+            bare|core|core[0-9][0-9]) [ &#34;$kind&#34; = base ] || continue ;;
+            *) [ &#34;$kind&#34; = app ] || continue ;;
+          esac
+          timeout 600 snap remove --purge &#34;$name&#34; || echo &#34;snap remove $name failed, purging it with the package&#34;
+        done
+      done
+    fi
+    apt-get -y -q -o DPkg::Lock::Timeout=600 purge snapd
+  onlyif: dpkg-query -W -f &#39;${db:Status-Status}\n&#39; snapd 2&gt;/dev/null | grep -qvx not-installed</pre></details></li>
+<li><details><summary>snapd blocked in APT<span>file</span></summary><pre tabindex="0">when: vm.kind == &#39;vm&#39;
+file:
+  dest: /etc/apt/preferences.d/proxer-no-snapd.pref
+  state: &#39;{{ &#39;&#39;present&#39;&#39; if inputs.block else &#39;&#39;absent&#39;&#39; }}&#39;
+  content: |
+    # Managed by Proxer (module remove-snap)
+    Package: snapd
+    Pin: release a=*
+    Pin-Priority: -10</pre></details></li>
+      </ol>
+    </section>
+  </article>
+  <aside class="side glass">
+    <h3>Install</h3>
+    <div class="cmd"><code>proxer hub install remove-snap</code><button type="button" data-copy="proxer hub install remove-snap">Copy</button></div>
+    <p>Or in Proxer under Modules, Hub.</p>
+    <dl class="facts">
+      <dt>Runs on</dt><dd>Ubuntu</dd>
+      <dt>Needs</dt><dd>Proxer 0.13.0 or newer</dd>
+      <dt>Versions</dt>
+      <dd><div><a href="../../modules/remove-snap/remove-snap-1.0.0.tar.gz">1.0.0</a><small>SHA-256 db58ac00cc2b516adc91f4070360c8fde254e8656ef41d45c405bb6e6663bda6</small></div></dd>
+      <dt>More</dt>
+      <dd><a href="https://github.com/Bernotese/proxer-hub/tree/main/modules/remove-snap">Source on GitHub</a><br><a href="https://snapcraft.io/docs/installing-snap-on-ubuntu">Documentation of the software</a></dd>
+    </dl>
+  </aside>
+</div>
+</main>
+<footer class="foot wide">
+  Everything here is open source under the Apache License 2.0.
+  <a href="https://github.com/Bernotese/proxer-hub#contributing-a-module">Contribute a module</a> or
+  <a href="https://github.com/Bernotese/proxer">get Proxer</a>.
+</footer>
+</body>
+</html>
