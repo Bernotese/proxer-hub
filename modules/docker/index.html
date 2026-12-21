@@ -1,0 +1,126 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self'; script-src 'self'; font-src 'self'; img-src 'self'; base-uri 'none'; form-action 'none'">
+<title>Docker - Proxer Hub</title>
+<meta name="description" content="Docker Engine and the compose plugin from the official Docker repository, with log rotation.">
+<meta property="og:title" content="Docker - Proxer Hub">
+<meta property="og:description" content="Docker Engine and the compose plugin from the official Docker repository, with log rotation.">
+<meta property="og:type" content="website">
+<link rel="canonical" href="https://bernotese.github.io/proxer-hub/modules/docker/">
+<meta property="og:url" content="https://bernotese.github.io/proxer-hub/modules/docker/">
+<link rel="icon" href="../../assets/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../../assets/site.css?v=156ef6b383">
+<script src="../../assets/site.js?v=156ef6b383"></script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="top wide">
+  <a class="brand" href="../../"><span class="orb"></span>Proxer Hub</a>
+  <nav aria-label="Main">
+    <a href="../../#modules">Modules</a>
+    <a href="../../#sets">Sets</a>
+    <a href="../../#images">Images</a>
+    <a href="https://github.com/Bernotese/proxer-hub">GitHub</a>
+  </nav>
+  <button id="theme" type="button" aria-label="Switch between light and dark"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z"/></svg></button>
+</header>
+<main id="main" class="wide">
+<p class="crumbs"><a href="../../#modules">Modules</a> / Containers</p>
+<div class="head">
+  <span class="badge c-teal"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 3 7.5v9L12 21l9-4.5v-9z"/><path d="M3 7.5 12 12l9-4.5"/><path d="M12 12v9"/></svg></span>
+  <div>
+    <h1>Docker</h1>
+    <p>Docker Engine and the compose plugin from the official Docker repository, with log rotation.</p>
+  </div>
+</div>
+<div class="module">
+  <article>
+    <section>
+      <h2>Good to know</h2>
+      <div class="text"><p>Installs Docker CE from download.docker.com for the guest&#39;s distribution and release. Log rotation keeps container logs from filling the disk (json-file driver, size and count below); changing it restarts Docker, containers with a restart policy come back by themselves.</p></div>
+    </section>
+    <section>
+      <h2>Settings</h2>
+      <div class="glass">
+        <div class="input">
+          <div class="line"><h3>Users in the docker group</h3><code>users</code><span>list</span></div>
+<p>Empty = the machine&#39;s user</p>        </div>
+        <div class="input">
+          <div class="line"><h3>Rotate container logs</h3><code>log_rotation</code><span>bool</span></div>
+<p>Default: <code>true</code></p>        </div>
+        <div class="input">
+          <div class="line"><h3>Log file size</h3><code>log_max_size</code><span>string</span></div>
+<p>Default: <code>10m</code></p>        </div>
+        <div class="input">
+          <div class="line"><h3>Log files kept</h3><code>log_max_files</code><span>int</span></div>
+<p>Default: <code>3</code></p>        </div>
+      </div>
+    </section>
+    <section>
+      <h2>What it does on the machine</h2>
+      <p class="hint">The steps run in this order. Open one to see exactly what it does.</p>
+      <ol class="steps glass">
+<li><details><summary>Prerequisites<span>package</span></summary><pre tabindex="0">package:
+  name:
+  - ca-certificates
+  - curl</pre></details></li>
+<li><details><summary>Docker repository<span>apt_repo</span></summary><pre tabindex="0">apt_repo:
+  name: docker
+  key_url: https://download.docker.com/linux/{{ facts.os_id }}/gpg
+  uri: https://download.docker.com/linux/{{ facts.os_id }}
+  suites: &#39;{{ facts.codename }}&#39;
+  components:
+  - stable</pre></details></li>
+<li><details><summary>Docker Engine<span>package</span></summary><pre tabindex="0">package:
+  name:
+  - docker-ce
+  - docker-ce-cli
+  - containerd.io
+  - docker-buildx-plugin
+  - docker-compose-plugin</pre></details></li>
+<li><details><summary>Log rotation<span>file</span></summary><pre tabindex="0">when: inputs.log_rotation
+file:
+  dest: /etc/docker/daemon.json
+  content: |
+    {
+      &#34;log-driver&#34;: &#34;json-file&#34;,
+      &#34;log-opts&#34;: {&#34;max-size&#34;: &#34;{{ inputs.log_max_size }}&#34;, &#34;max-file&#34;: &#34;{{ inputs.log_max_files }}&#34;}
+    }
+notify: restart</pre></details></li>
+<li><details><summary>Docker running<span>service</span></summary><pre tabindex="0">service:
+  name: docker
+  state: started
+  enabled: true</pre></details></li>
+<li><details><summary>Users in the docker group<span>user</span></summary><pre tabindex="0">loop: &#39;{{ inputs.users or [vm.user] }}&#39;
+user:
+  name: &#39;{{ item }}&#39;
+  groups:
+  - docker</pre></details></li>
+      </ol>
+    </section>
+  </article>
+  <aside class="side glass">
+    <h3>Install</h3>
+    <div class="cmd"><code>proxer hub install docker</code><button type="button" data-copy="proxer hub install docker">Copy</button></div>
+    <p>Or in Proxer under Modules, Hub.</p>
+    <dl class="facts">
+      <dt>Runs on</dt><dd>Ubuntu, Debian</dd>
+      <dt>Needs</dt><dd>Proxer 0.13.0 or newer</dd>
+      <dt>Versions</dt>
+      <dd><div><a href="../../modules/docker/docker-1.0.0.tar.gz">1.0.0</a><small>SHA-256 39594b8ddf76739bc8b87b6e53ea56bf2e9f5057d15390aff554935a27f59c5c</small></div></dd>
+      <dt>More</dt>
+      <dd><a href="https://github.com/Bernotese/proxer-hub/tree/main/modules/docker">Source on GitHub</a><br><a href="https://docs.docker.com/engine/install/">Documentation of the software</a></dd>
+    </dl>
+  </aside>
+</div>
+</main>
+<footer class="foot wide">
+  Everything here is open source under the Apache License 2.0.
+  <a href="https://github.com/Bernotese/proxer-hub#contributing-a-module">Contribute a module</a> or
+  <a href="https://github.com/Bernotese/proxer">get Proxer</a>.
+</footer>
+</body>
+</html>

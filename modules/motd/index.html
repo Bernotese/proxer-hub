@@ -1,0 +1,145 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self'; script-src 'self'; font-src 'self'; img-src 'self'; base-uri 'none'; form-action 'none'">
+<title>Login message (MOTD) - Proxer Hub</title>
+<meta name="description" content="Replaces the distribution&#39;s login message with a fast, colourful status screen for the machine.">
+<meta property="og:title" content="Login message (MOTD) - Proxer Hub">
+<meta property="og:description" content="Replaces the distribution&#39;s login message with a fast, colourful status screen for the machine.">
+<meta property="og:type" content="website">
+<link rel="canonical" href="https://bernotese.github.io/proxer-hub/modules/motd/">
+<meta property="og:url" content="https://bernotese.github.io/proxer-hub/modules/motd/">
+<link rel="icon" href="../../assets/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../../assets/site.css?v=156ef6b383">
+<script src="../../assets/site.js?v=156ef6b383"></script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="top wide">
+  <a class="brand" href="../../"><span class="orb"></span>Proxer Hub</a>
+  <nav aria-label="Main">
+    <a href="../../#modules">Modules</a>
+    <a href="../../#sets">Sets</a>
+    <a href="../../#images">Images</a>
+    <a href="https://github.com/Bernotese/proxer-hub">GitHub</a>
+  </nav>
+  <button id="theme" type="button" aria-label="Switch between light and dark"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z"/></svg></button>
+</header>
+<main id="main" class="wide">
+<p class="crumbs"><a href="../../#modules">Modules</a> / System</p>
+<div class="head">
+  <span class="badge c-blue"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m5 7 5 5-5 5"/><path d="M12 18h7"/></svg></span>
+  <div>
+    <h1>Login message (MOTD)</h1>
+    <p>Replaces the distribution&#39;s login message with a fast, colourful status screen for the machine.</p>
+  </div>
+</div>
+<div class="module">
+  <article>
+    <section>
+      <h2>Good to know</h2>
+      <div class="text"><p>Turns off the vendor message (Ubuntu&#39;s news, help, Landscape, ESM and upgrade notices in /etc/update-motd.d and the motd-news timer; Debian&#39;s uname line and the license text in /etc/motd) and installs /etc/update-motd.d/00-proxer, which pam_motd runs at every login on Ubuntu and Debian. Vendor scripts are made non-executable, not deleted; a package update that brings them back shows up as drift and is fixed on the next run.</p>
+<p>The screen is plain bash with no network calls and no heavy tools (it reads /proc, <code>df -l</code>, <code>ip</code>, <code>last</code> and, if installed, <code>docker ps</code>), so it takes well under 200 ms. Pending updates come from a small counter that apt runs after every <code>apt-get update</code> and package change (/etc/apt/apt.conf.d/99proxer-motd), so no apt work happens at login. Network file systems are left out of the storage list (a hanging NFS server cannot block logins).</p>
+<p>Colours: 256 colours work in every current terminal, truecolor gives smooth gradients; <code>none</code> prints plain text. Run <code>sudo /etc/update-motd.d/00-proxer</code> to see it, with NO_COLOR=1 for plain text or PROXER_MOTD_COMPACT=1 for the two-line version.</p>
+<p>Sample (plain text):</p>
+<p>╦═╗╔═╗╦ ╦╔╦╗╔═╗╦═╗╔═╗ ╗ ╠╦╝║ ║║ ║ ║ ║╣ ╠╦╝║ ║ ║ ╩╚═╚═╝╚═╝ ╩ ╚═╝╩╚═╚═╝ ╩ ▸ router01 · vm 105 · managed by Proxer</p>
+<p>┌─ system ─────────────────────────────────────────────── │ os       Ubuntu 24.04.1 LTS · kernel 6.8.0-49-generic │ uptime   3d 4h 12m · load 0.08 0.03 0.01 · 2× AMD EPYC 7302 16-Core │ memory   ██████░░░░░░░░░░░░░░ 612M / 1.9G 31% ├─ storage ────────────────────────────────────────────── │ /        █████░░░░░░░░░░░░░░░ 7.1G / 31G 23% ├─ network ────────────────────────────────────────────── │ ens18    192.168.1.50/24 │ ens19    10.10.0.1/24 ├─ status ─────────────────────────────────────────────── │ updates  12 pending (3 security) │ docker   5 of 6 containers running │ login    alice from 192.168.1.10 · Sat Dec 13 10:02 └─ proxer  apt, journald, router, ssh, motd, zsh</p></div>
+    </section>
+    <section>
+      <h2>Settings</h2>
+      <div class="glass">
+        <div class="input">
+          <div class="line"><h3>Banner</h3><code>banner</code><span>choice</span></div>
+<p>builtin = box-drawing letters (no package needed), figlet = installs figlet</p><p>One of <code>builtin</code>, <code>figlet</code>, <code>none</code></p><p>Default: <code>builtin</code></p>        </div>
+        <div class="input">
+          <div class="line"><h3>Banner text</h3><code>banner_text</code><span>string</span></div>
+<p>Empty = the machine&#39;s name (letters, digits, -)</p>        </div>
+        <div class="input">
+          <div class="line"><h3>Colours</h3><code>colors</code><span>choice</span></div>
+<p>One of <code>256</code>, <code>truecolor</code>, <code>none</code></p><p>Default: <code>256</code></p>        </div>
+        <div class="input">
+          <div class="line"><h3>Accent colour</h3><code>accent</code><span>choice</span></div>
+<p>One of <code>cyan</code>, <code>green</code>, <code>amber</code>, <code>purple</code>, <code>red</code>, <code>blue</code>, <code>mono</code></p><p>Default: <code>cyan</code></p>        </div>
+        <div class="input">
+          <div class="line"><h3>Compact (two lines instead of the full screen)</h3><code>compact</code><span>bool</span></div>
+<p>Default: <code>false</code></p>        </div>
+        <div class="input">
+          <div class="line"><h3>Custom message</h3><code>message</code><span>text</span></div>
+<p>Shown under the banner, e.g. who owns the machine</p>        </div>
+        <div class="input">
+          <div class="line"><h3>Show Docker containers (when Docker is installed)</h3><code>show_docker</code><span>bool</span></div>
+<p>Default: <code>true</code></p>        </div>
+        <div class="input">
+          <div class="line"><h3>Turn off the distribution&#39;s login messages</h3><code>disable_vendor</code><span>bool</span></div>
+<p>Default: <code>true</code></p>        </div>
+      </div>
+    </section>
+    <section>
+      <h2>What it does on the machine</h2>
+      <p class="hint">The steps run in this order. Open one to see exactly what it does.</p>
+      <ol class="steps glass">
+<li><details><summary>Ubuntu motd-news off<span>line</span></summary><pre tabindex="0">when: inputs.disable_vendor and facts.os_id == &#39;ubuntu&#39;
+line:
+  path: /etc/default/motd-news
+  line: ENABLED=0
+  regexp: ^ENABLED=</pre></details></li>
+<li><details><summary>Ubuntu motd-news timer off<span>service</span></summary><pre tabindex="0">when: inputs.disable_vendor and facts.os_id == &#39;ubuntu&#39;
+service:
+  name: motd-news.timer
+  state: stopped
+  enabled: false</pre></details></li>
+<li><details><summary>Vendor login scripts off<span>command</span></summary><pre tabindex="0">when: inputs.disable_vendor
+command:
+  cmd: find /etc/update-motd.d -maxdepth 1 -type f -perm /111 ! -name 00-proxer -exec chmod a-x {} +
+  unless: test -z &#34;$(find /etc/update-motd.d -maxdepth 1 -type f -perm /111 ! -name 00-proxer 2&gt;/dev/null)&#34;</pre></details></li>
+<li><details><summary>Static /etc/motd emptied<span>file</span></summary><pre tabindex="0">when: inputs.disable_vendor
+file:
+  dest: /etc/motd
+  content: &#39;&#39;</pre></details></li>
+<li><details><summary>figlet<span>package</span></summary><pre tabindex="0">when: inputs.banner == &#39;figlet&#39;
+package:
+  name: figlet</pre></details></li>
+<li><details><summary>Update counter<span>file</span></summary><pre tabindex="0">file:
+  dest: /usr/local/lib/proxer-motd/update-count
+  src: update-count
+  mode: &#39;0755&#39;</pre></details></li>
+<li><details><summary>Update counter after apt runs<span>file</span></summary><pre tabindex="0">file:
+  dest: /etc/apt/apt.conf.d/99proxer-motd
+  content: |
+    // Managed by Proxer (module motd): refresh the pending update count for the login message.
+    APT::Update::Post-Invoke-Success { &#34;[ ! -x /usr/local/lib/proxer-motd/update-count ] || /usr/local/lib/proxer-motd/update-count &gt;/dev/null 2&gt;&amp;1 || true&#34;; };
+    DPkg::Post-Invoke { &#34;[ ! -x /usr/local/lib/proxer-motd/update-count ] || /usr/local/lib/proxer-motd/update-count &gt;/dev/null 2&gt;&amp;1 || true&#34;; };</pre></details></li>
+<li><details><summary>First update count<span>command</span></summary><pre tabindex="0">command:
+  cmd: /usr/local/lib/proxer-motd/update-count
+  creates: /var/lib/proxer-motd/updates</pre></details></li>
+<li><details><summary>Login message<span>template</span></summary><pre tabindex="0">template:
+  src: motd.sh.j2
+  dest: /etc/update-motd.d/00-proxer
+  mode: &#39;0755&#39;</pre></details></li>
+      </ol>
+    </section>
+  </article>
+  <aside class="side glass">
+    <h3>Install</h3>
+    <div class="cmd"><code>proxer hub install motd</code><button type="button" data-copy="proxer hub install motd">Copy</button></div>
+    <p>Or in Proxer under Modules, Hub.</p>
+    <dl class="facts">
+      <dt>Runs on</dt><dd>Ubuntu, Debian</dd>
+      <dt>Needs</dt><dd>Proxer 0.13.0 or newer</dd>
+      <dt>Versions</dt>
+      <dd><div><a href="../../modules/motd/motd-1.0.0.tar.gz">1.0.0</a><small>SHA-256 e7bfbfebdc0661e2c7a3063821d6ad2ccd5bce70eda2d2b8987a91088d79ae43</small></div></dd>
+      <dt>More</dt>
+      <dd><a href="https://github.com/Bernotese/proxer-hub/tree/main/modules/motd">Source on GitHub</a></dd>
+    </dl>
+  </aside>
+</div>
+</main>
+<footer class="foot wide">
+  Everything here is open source under the Apache License 2.0.
+  <a href="https://github.com/Bernotese/proxer-hub#contributing-a-module">Contribute a module</a> or
+  <a href="https://github.com/Bernotese/proxer">get Proxer</a>.
+</footer>
+</body>
+</html>

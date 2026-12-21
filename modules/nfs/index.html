@@ -1,0 +1,138 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self'; script-src 'self'; font-src 'self'; img-src 'self'; base-uri 'none'; form-action 'none'">
+<title>NFS mounts - Proxer Hub</title>
+<meta name="description" content="Mounts NFS shares (e.g. from a NAS) through /etc/fstab, optionally as systemd automounts.">
+<meta property="og:title" content="NFS mounts - Proxer Hub">
+<meta property="og:description" content="Mounts NFS shares (e.g. from a NAS) through /etc/fstab, optionally as systemd automounts.">
+<meta property="og:type" content="website">
+<link rel="canonical" href="https://bernotese.github.io/proxer-hub/modules/nfs/">
+<meta property="og:url" content="https://bernotese.github.io/proxer-hub/modules/nfs/">
+<link rel="icon" href="../../assets/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../../assets/site.css?v=156ef6b383">
+<script src="../../assets/site.js?v=156ef6b383"></script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="top wide">
+  <a class="brand" href="../../"><span class="orb"></span>Proxer Hub</a>
+  <nav aria-label="Main">
+    <a href="../../#modules">Modules</a>
+    <a href="../../#sets">Sets</a>
+    <a href="../../#images">Images</a>
+    <a href="https://github.com/Bernotese/proxer-hub">GitHub</a>
+  </nav>
+  <button id="theme" type="button" aria-label="Switch between light and dark"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z"/></svg></button>
+</header>
+<main id="main" class="wide">
+<p class="crumbs"><a href="../../#modules">Modules</a> / Storage</p>
+<div class="head">
+  <span class="badge c-gray"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6c0-1.7 3.6-3 8-3s8 1.3 8 3-3.6 3-8 3-8-1.3-8-3z"/><path d="M4 6v12c0 1.7 3.6 3 8 3s8-1.3 8-3V6"/><path d="M4 12c0 1.7 3.6 3 8 3s8-1.3 8-3"/></svg></span>
+  <div>
+    <h1>NFS mounts</h1>
+    <p>Mounts NFS shares (e.g. from a NAS) through /etc/fstab, optionally as systemd automounts.</p>
+  </div>
+</div>
+<div class="module">
+  <article>
+    <section>
+      <h2>Good to know</h2>
+      <div class="text"><p>Installs nfs-common and adds one /etc/fstab line per share, creates the mount point and mounts it right away. A line is <code>server:/export /mount/point</code> with optional mount options as a third column; without them the options below are used (plus <code>vers=</code> when a version is chosen).</p>
+<p>Automount adds <code>noauto,x-systemd.automount</code>: the share is mounted on first access and unmounted after the idle time, so a NAS that is off does not delay booting. Changed options take effect at the next mount (reboot, or <code>umount</code> and <code>mount</code> the share).</p>
+<p>To take a share away, list its mount point under &#34;Remove&#34;: it is unmounted and its fstab line is deleted. Taking it out of the list alone leaves it mounted. The NFS server must allow the machine&#39;s address (the export&#39;s client list); with root_squash, root on this machine cannot write files it does not own on the share.</p></div>
+    </section>
+    <section>
+      <h2>Settings</h2>
+      <div class="glass">
+        <div class="input">
+          <div class="line"><h3>Shares</h3><code>mounts</code><span>text</span></div>
+<p>One per line: server:/export /mount/point [options]; # starts a comment</p>        </div>
+        <div class="input">
+          <div class="line"><h3>Mount options</h3><code>options</code><span>string</span></div>
+<p>Used for lines without options</p><p>Default: <code>defaults,_netdev</code></p>        </div>
+        <div class="input">
+          <div class="line"><h3>NFS version</h3><code>version</code><span>choice</span></div>
+<p>Empty = negotiate (newest the server offers)</p><p>One of <code></code>, <code>4.2</code>, <code>4.1</code>, <code>4</code>, <code>3</code></p>        </div>
+        <div class="input">
+          <div class="line"><h3>Automount on access (systemd)</h3><code>automount</code><span>bool</span></div>
+<p>Default: <code>false</code></p>        </div>
+        <div class="input">
+          <div class="line"><h3>Automount idle time (seconds)</h3><code>idle_timeout</code><span>int</span></div>
+<p>0 = stay mounted</p><p>Default: <code>600</code></p>        </div>
+        <div class="input">
+          <div class="line"><h3>Remove (mount points)</h3><code>remove</code><span>list</span></div>
+<p>Unmounted and taken out of /etc/fstab</p>        </div>
+      </div>
+    </section>
+    <section>
+      <h2>What it does on the machine</h2>
+      <p class="hint">The steps run in this order. Open one to see exactly what it does.</p>
+      <ol class="steps glass">
+<li><details><summary>Install the NFS client<span>package</span></summary><pre tabindex="0">package:
+  name: nfs-common</pre></details></li>
+<li><details><summary>Mount point<span>command</span></summary><pre tabindex="0">loop: &#39;{{ inputs.mounts | lines | map(&#39;&#39;words&#39;&#39;) | list }}&#39;
+command:
+  cmd: install -d -m 0755 {{ item[1] | quote }}
+  creates: &#39;{{ item[1] }}&#39;</pre></details></li>
+<li><details><summary>fstab entry<span>line</span></summary><pre tabindex="0">loop: &#39;{{ inputs.mounts | lines | map(&#39;&#39;words&#39;&#39;) | list }}&#39;
+line:
+  path: /etc/fstab
+  regexp: ^[^#]\S*\s+{{ item[1] | regex_escape }}\s
+  line: |-
+    {{ item[0] }} {{ item[1] }} nfs {{ item[2] if item | length &gt; 2 else (inputs.options ~ (&#39;,vers=&#39; ~ inputs.version if inputs.version else &#39;&#39;) ~ (&#39;,noauto,x-systemd.automount&#39; ~ (&#39;,x-systemd.idle-timeout=&#39; ~ inputs.idle_timeout if inputs.idle_timeout else &#39;&#39;)
+       if inputs.automount else &#39;&#39;)) }} 0 0
+notify: reload</pre></details></li>
+<li><details><summary>Mounted<span>command</span></summary><pre tabindex="0">when: not inputs.automount
+loop: &#39;{{ inputs.mounts | lines | map(&#39;&#39;words&#39;&#39;) | list }}&#39;
+command:
+  cmd: systemctl daemon-reload &amp;&amp; mount {{ item[1] | quote }}
+  unless: mountpoint -q {{ item[1] | quote }}</pre></details></li>
+<li><details><summary>Automount active<span>command</span></summary><pre tabindex="0">when: inputs.automount
+loop: &#39;{{ inputs.mounts | lines | map(&#39;&#39;words&#39;&#39;) | list }}&#39;
+command:
+  cmd: systemctl daemon-reload &amp;&amp; systemctl start &#34;$(systemd-escape -p --suffix=automount {{ item[1] |
+    quote }})&#34;
+  unless: mountpoint -q {{ item[1] | quote }} || systemctl is-active --quiet &#34;$(systemd-escape -p --suffix=automount
+    {{ item[1] | quote }})&#34;</pre></details></li>
+<li><details><summary>Unmount removed shares<span>command</span></summary><pre tabindex="0">loop: &#39;{{ inputs.remove }}&#39;
+command:
+  cmd: |
+    systemctl stop &#34;$(systemd-escape -p --suffix=automount {{ item | quote }})&#34; 2&gt;/dev/null || true
+    if mountpoint -q {{ item | quote }}; then umount {{ item | quote }} || umount -l {{ item | quote }}; fi
+  onlyif: mountpoint -q {{ item | quote }} || systemctl is-active --quiet &#34;$(systemd-escape -p --suffix=automount
+    {{ item | quote }})&#34;</pre></details></li>
+<li><details><summary>fstab entry removed<span>line</span></summary><pre tabindex="0">loop: &#39;{{ inputs.remove }}&#39;
+line:
+  path: /etc/fstab
+  regexp: ^[^#]\S*\s+{{ item | regex_escape }}\s
+  line: &#39;# (removed by Proxer) {{ item }}&#39;
+  state: absent
+notify: reload</pre></details></li>
+      </ol>
+    </section>
+  </article>
+  <aside class="side glass">
+    <h3>Install</h3>
+    <div class="cmd"><code>proxer hub install nfs</code><button type="button" data-copy="proxer hub install nfs">Copy</button></div>
+    <p>Or in Proxer under Modules, Hub.</p>
+    <dl class="facts">
+      <dt>Runs on</dt><dd>Ubuntu, Debian</dd>
+      <dt>Needs</dt><dd>Proxer 0.13.0 or newer</dd>
+      <dt>Versions</dt>
+      <dd><div><a href="../../modules/nfs/nfs-1.0.0.tar.gz">1.0.0</a><small>SHA-256 acebcf92403c8cbb118cc09abef9516ba0bd8dda6d147748ea3582d42e1a14bf</small></div></dd>
+      <dt>More</dt>
+      <dd><a href="https://github.com/Bernotese/proxer-hub/tree/main/modules/nfs">Source on GitHub</a></dd>
+    </dl>
+  </aside>
+</div>
+</main>
+<footer class="foot wide">
+  Everything here is open source under the Apache License 2.0.
+  <a href="https://github.com/Bernotese/proxer-hub#contributing-a-module">Contribute a module</a> or
+  <a href="https://github.com/Bernotese/proxer">get Proxer</a>.
+</footer>
+</body>
+</html>

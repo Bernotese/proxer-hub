@@ -1,0 +1,151 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self'; script-src 'self'; font-src 'self'; img-src 'self'; base-uri 'none'; form-action 'none'">
+<title>Proxer Hub</title>
+<meta name="description" content="Modules, sets and OS images for Proxer, the web interface for the machines of a Proxmox homelab.">
+<meta property="og:title" content="Proxer Hub">
+<meta property="og:description" content="Modules, sets and OS images for Proxer, the web interface for the machines of a Proxmox homelab.">
+<meta property="og:type" content="website">
+<link rel="canonical" href="https://bernotese.github.io/proxer-hub/">
+<meta property="og:url" content="https://bernotese.github.io/proxer-hub/">
+<link rel="icon" href="./assets/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="./assets/site.css?v=156ef6b383">
+<script src="./assets/site.js?v=156ef6b383"></script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="top wide">
+  <a class="brand" href="./"><span class="orb"></span>Proxer Hub</a>
+  <nav aria-label="Main">
+    <a href="./#modules">Modules</a>
+    <a href="./#sets">Sets</a>
+    <a href="./#images">Images</a>
+    <a href="https://github.com/Bernotese/proxer-hub">GitHub</a>
+  </nav>
+  <button id="theme" type="button" aria-label="Switch between light and dark"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z"/></svg></button>
+</header>
+<main id="main" class="wide">
+<div class="intro">
+  <h1>Software and systems for your Proxmox machines</h1>
+  <p><a class="link" href="https://github.com/Bernotese/proxer">Proxer</a> manages the machines of a Proxmox homelab from one web
+    interface. It installs what you find here: open the hub in Proxer, or run the command on a module's page.</p>
+  <div class="find">
+    <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M11 4a7 7 0 1 0 0 14 7 7 0 0 0 0-14z"/><path d="m20 20-4-4"/></svg>
+    <input id="search" type="search" placeholder="Search, for example docker or firewall" aria-label="Search the hub" autocomplete="off">
+    <span id="found" role="status"></span>
+  </div>
+</div>
+<div class="browse">
+  <div class="cats" role="group" aria-label="Filter by category">
+    <button type="button" data-filter="" aria-pressed="true">Everything</button>
+<button type="button" class="c-teal" data-filter="Containers" aria-pressed="false"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 3 7.5v9L12 21l9-4.5v-9z"/><path d="M3 7.5 12 12l9-4.5"/><path d="M12 12v9"/></svg>Containers<span>4</span></button>
+<button type="button" class="c-purple" data-filter="Databases" aria-pressed="false"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6c0-1.7 3.6-3 8-3s8 1.3 8 3-3.6 3-8 3-8-1.3-8-3z"/><path d="M4 6v12c0 1.7 3.6 3 8 3s8-1.3 8-3V6"/><path d="M4 12c0 1.7 3.6 3 8 3s8-1.3 8-3"/></svg>Databases<span>2</span></button>
+<button type="button" class="c-green" data-filter="Monitoring" aria-pressed="false"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12h4l3-8 4 16 3-8h4"/></svg>Monitoring<span>3</span></button>
+<button type="button" class="c-teal" data-filter="Network" aria-pressed="false"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 3h6v5H9z"/><path d="M3 16h6v5H3z"/><path d="M15 16h6v5h-6z"/><path d="M12 8v4"/><path d="M6 16v-4h12v4"/></svg>Network<span>5</span></button>
+<button type="button" class="c-red" data-filter="Security" aria-pressed="false"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 4 6v6c0 4.5 3.4 8.3 8 9 4.6-.7 8-4.5 8-9V6z"/><path d="m9 12 2 2 4-4"/></svg>Security<span>5</span></button>
+<button type="button" class="c-gray" data-filter="Storage" aria-pressed="false"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 4h4v2a2 2 0 1 0 4 0V4h3v6h-2a2 2 0 1 0 0 4h2v6h-6v-2a2 2 0 1 0-4 0v2H4v-6h2a2 2 0 1 0 0-4H4V4z"/></svg>Storage<span>1</span></button>
+<button type="button" class="c-blue" data-filter="System" aria-pressed="false"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h16v6H4z"/><path d="M4 14h16v6H4z"/><path d="M8 7h.01"/><path d="M8 17h.01"/></svg>System<span>10</span></button>
+<button type="button" class="c-amber" data-filter="Web" aria-pressed="false"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18z"/><path d="M3 12h18"/><path d="M12 3c2.5 2.6 3.8 5.6 3.8 9s-1.3 6.4-3.8 9c-2.5-2.6-3.8-5.6-3.8-9S9.5 5.6 12 3z"/></svg>Web<span>2</span></button>
+  </div>
+  <div class="results">
+    <p id="nothing" hidden>Nothing in the hub matches. <button type="button" id="reset">Show everything</button></p>
+    <section id="modules" data-group>
+      <h2>Modules</h2>
+      <p>Each one installs and configures software on a machine. It checks first and changes only what differs.</p>
+      <div class="group glass" data-group>
+        <h3 class="c-teal"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 3 7.5v9L12 21l9-4.5v-9z"/><path d="M3 7.5 12 12l9-4.5"/><path d="M12 12v9"/></svg>Containers</h3>
+<a class="row" href="modules/docker/" data-category="Containers" data-search="docker docker docker engine and the compose plugin from the official docker repository, with log rotation. containers"><b>Docker</b><p>Docker Engine and the compose plugin from the official Docker repository, with log rotation.</p><span class="ver">1.0.0</span></a>
+<a class="row" href="modules/compose-app/" data-category="Containers" data-search="compose-app docker compose app runs one docker compose stack from a compose file you paste in. needs the docker module. containers"><b>Docker Compose app</b><p>Runs one Docker Compose stack from a compose file you paste in. Needs the docker module.</p><span class="ver">1.0.0</span></a>
+<a class="row" href="modules/container/" data-category="Containers" data-search="container docker container runs one container with docker run, without a compose file. needs the docker module. containers"><b>Docker container</b><p>Runs one container with docker run, without a compose file. Needs the docker module.</p><span class="ver">1.0.0</span></a>
+<a class="row" href="modules/portainer/" data-category="Containers" data-search="portainer portainer portainer web ui for docker, or the portainer agent for a machine that another portainer manages. needs the docker module. containers"><b>Portainer</b><p>Portainer web UI for Docker, or the Portainer agent for a machine that another Portainer manages. Needs the docker module.</p><span class="ver">1.0.0</span></a>
+      </div>
+      <div class="group glass" data-group>
+        <h3 class="c-purple"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6c0-1.7 3.6-3 8-3s8 1.3 8 3-3.6 3-8 3-8-1.3-8-3z"/><path d="M4 6v12c0 1.7 3.6 3 8 3s8-1.3 8-3V6"/><path d="M4 12c0 1.7 3.6 3 8 3s8-1.3 8-3"/></svg>Databases</h3>
+<a class="row" href="modules/mariadb/" data-category="Databases" data-search="mariadb mariadb (mysql) mariadb server from the distribution with one database and user. databases"><b>MariaDB (MySQL)</b><p>MariaDB server from the distribution with one database and user.</p><span class="ver">1.0.0</span></a>
+<a class="row" href="modules/postgresql/" data-category="Databases" data-search="postgresql postgresql postgresql from the distribution with one database and its owner. databases"><b>PostgreSQL</b><p>PostgreSQL from the distribution with one database and its owner.</p><span class="ver">1.0.0</span></a>
+      </div>
+      <div class="group glass" data-group>
+        <h3 class="c-green"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12h4l3-8 4 16 3-8h4"/></svg>Monitoring</h3>
+<a class="row" href="modules/grafana/" data-category="Monitoring" data-search="grafana grafana grafana dashboards from the official grafana repository, with an optional prometheus data source. monitoring"><b>Grafana</b><p>Grafana dashboards from the official Grafana repository, with an optional Prometheus data source.</p><span class="ver">1.0.0</span></a>
+<a class="row" href="modules/node-exporter/" data-category="Monitoring" data-search="node-exporter node exporter prometheus node exporter for host metrics (cpu, memory, disks, network) on port 9100. monitoring"><b>Node exporter</b><p>Prometheus node exporter for host metrics (CPU, memory, disks, network) on port 9100.</p><span class="ver">1.0.0</span></a>
+<a class="row" href="modules/prometheus/" data-category="Monitoring" data-search="prometheus prometheus prometheus server that collects metrics from node exporters and other targets and keeps them for a set time. monitoring"><b>Prometheus</b><p>Prometheus server that collects metrics from node exporters and other targets and keeps them for a set time.</p><span class="ver">1.0.0</span></a>
+      </div>
+      <div class="group glass" data-group>
+        <h3 class="c-teal"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 3h6v5H9z"/><path d="M3 16h6v5H3z"/><path d="M15 16h6v5h-6z"/><path d="M12 8v4"/><path d="M6 16v-4h12v4"/></svg>Network</h3>
+<a class="row" href="modules/dhcp-server/" data-category="Network" data-search="dhcp-server dhcp server hands out addresses, gateway and dns servers on one network of the machine (dnsmasq), e.g. the lan of a router. network"><b>DHCP server</b><p>Hands out addresses, gateway and DNS servers on one network of the machine (dnsmasq), e.g. the LAN of a router.</p><span class="ver">1.0.0</span></a>
+<a class="row" href="modules/dns-forwarder/" data-category="Network" data-search="dns-forwarder dns forwarder answers dns queries on one network of the machine and forwards them upstream (dnsmasq), e.g. for the lan of a router. network"><b>DNS forwarder</b><p>Answers DNS queries on one network of the machine and forwards them upstream (dnsmasq), e.g. for the LAN of a router.</p><span class="ver">1.0.0</span></a>
+<a class="row" href="modules/port-forward/" data-category="Network" data-search="port-forward port forwards forwards ports that arrive on the wan interface of a router to machines in the lan. network"><b>Port forwards</b><p>Forwards ports that arrive on the WAN interface of a router to machines in the LAN.</p><span class="ver">1.0.0</span></a>
+<a class="row" href="modules/router/" data-category="Network" data-search="router router (forwarding and nat) turns the machine into a small router between two networks, e.g. an internal proxmox bridge and your home network. network"><b>Router (forwarding and NAT)</b><p>Turns the machine into a small router between two networks, e.g. an internal Proxmox bridge and your home network.</p><span class="ver">1.0.0</span></a>
+<a class="row" href="modules/router-firewall/" data-category="Network" data-search="router-firewall router firewall firewall of a router. forwarding is dropped except lan to wan and replies, and the router&#39;s own ports are limited. network"><b>Router firewall</b><p>Firewall of a router. Forwarding is dropped except LAN to WAN and replies, and the router&#39;s own ports are limited.</p><span class="ver">1.0.0</span></a>
+      </div>
+      <div class="group glass" data-group>
+        <h3 class="c-red"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 4 6v6c0 4.5 3.4 8.3 8 9 4.6-.7 8-4.5 8-9V6z"/><path d="m9 12 2 2 4-4"/></svg>Security</h3>
+<a class="row" href="modules/firewall/" data-category="Security" data-search="firewall firewall (ufw) blocks incoming traffic except ssh and the ports you list. security"><b>Firewall (ufw)</b><p>Blocks incoming traffic except SSH and the ports you list.</p><span class="ver">1.0.0</span></a>
+<a class="row" href="modules/ssh-hardening/" data-category="Security" data-search="ssh-hardening ssh hardening ssh logins with keys only and no root password login. security"><b>SSH hardening</b><p>SSH logins with keys only and no root password login.</p><span class="ver">1.0.0</span></a>
+<a class="row" href="modules/ssh/" data-category="Security" data-search="ssh ssh server configures the openssh server (port, logins, forwarding, modern crypto, banner, extra keys) without locking proxer out. security"><b>SSH server</b><p>Configures the OpenSSH server (port, logins, forwarding, modern crypto, banner, extra keys) without locking Proxer out.</p><span class="ver">1.0.0</span></a>
+<a class="row" href="modules/sudo/" data-category="Security" data-search="sudo sudo who may use sudo, with or without a password, plus your own sudoers rules and sudo&#39;s defaults. security"><b>sudo</b><p>Who may use sudo, with or without a password, plus your own sudoers rules and sudo&#39;s defaults.</p><span class="ver">1.0.0</span></a>
+<a class="row" href="modules/ssl/" data-category="Security" data-search="ssl tls certificate puts a certificate from the secret store on the machine and reloads the services that use it. security"><b>TLS certificate</b><p>Puts a certificate from the secret store on the machine and reloads the services that use it.</p><span class="ver">1.0.0</span></a>
+      </div>
+      <div class="group glass" data-group>
+        <h3 class="c-gray"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 4h4v2a2 2 0 1 0 4 0V4h3v6h-2a2 2 0 1 0 0 4h2v6h-6v-2a2 2 0 1 0-4 0v2H4v-6h2a2 2 0 1 0 0-4H4V4z"/></svg>Storage</h3>
+<a class="row" href="modules/nfs/" data-category="Storage" data-search="nfs nfs mounts mounts nfs shares (e.g. from a nas) through /etc/fstab, optionally as systemd automounts. storage"><b>NFS mounts</b><p>Mounts NFS shares (e.g. from a NAS) through /etc/fstab, optionally as systemd automounts.</p><span class="ver">1.0.0</span></a>
+      </div>
+      <div class="group glass" data-group>
+        <h3 class="c-blue"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h16v6H4z"/><path d="M4 14h16v6H4z"/><path d="M8 7h.01"/><path d="M8 17h.01"/></svg>System</h3>
+<a class="row" href="modules/apt/" data-category="System" data-search="apt apt packages packages every machine should have, package sources, an apt proxy and optional upgrades on every run. system"><b>APT packages</b><p>Packages every machine should have, package sources, an APT proxy and optional upgrades on every run.</p><span class="ver">1.0.0</span></a>
+<a class="row" href="modules/disks/" data-category="System" data-search="disks disks and file systems partitions, formats and mounts the data disks of a vm as its disk layout says (hardware tab of the machine). system"><b>Disks and file systems</b><p>Partitions, formats and mounts the data disks of a VM as its disk layout says (Hardware tab of the machine).</p><span class="ver">1.0.0</span></a>
+<a class="row" href="modules/journald/" data-category="System" data-search="journald journal (journald) limits how much disk space and time the systemd journal keeps. system"><b>Journal (journald)</b><p>Limits how much disk space and time the systemd journal keeps.</p><span class="ver">1.0.0</span></a>
+<a class="row" href="modules/logrotate/" data-category="System" data-search="logrotate log rotation (logrotate) how often log files are rotated, how many are kept, and rotation for your own log files. system"><b>Log rotation (logrotate)</b><p>How often log files are rotated, how many are kept, and rotation for your own log files.</p><span class="ver">1.0.0</span></a>
+<a class="row" href="modules/motd/" data-category="System" data-search="motd login message (motd) replaces the distribution&#39;s login message with a fast, colourful status screen for the machine. system"><b>Login message (MOTD)</b><p>Replaces the distribution&#39;s login message with a fast, colourful status screen for the machine.</p><span class="ver">1.0.0</span></a>
+<a class="row" href="modules/qemu-guest-agent/" data-category="System" data-search="qemu-guest-agent qemu guest agent the guest agent proxmox uses to read addresses and shut the machine down cleanly. system"><b>QEMU guest agent</b><p>The guest agent Proxmox uses to read addresses and shut the machine down cleanly.</p><span class="ver">1.0.0</span></a>
+<a class="row" href="modules/timezone/" data-category="System" data-search="timezone timezone sets the machine&#39;s timezone. system"><b>Timezone</b><p>Sets the machine&#39;s timezone.</p><span class="ver">1.0.0</span></a>
+<a class="row" href="modules/unattended-upgrades/" data-category="System" data-search="unattended-upgrades unattended upgrades installs security updates automatically every day, with an optional reboot when one needs it. system"><b>Unattended upgrades</b><p>Installs security updates automatically every day, with an optional reboot when one needs it.</p><span class="ver">1.0.0</span></a>
+<a class="row" href="modules/users/" data-category="System" data-search="users users login users with their ssh keys and, if wanted, sudo. removes the ones you list as gone. system"><b>Users</b><p>Login users with their SSH keys and, if wanted, sudo. Removes the ones you list as gone.</p><span class="ver">1.0.0</span></a>
+<a class="row" href="modules/zsh/" data-category="System" data-search="zsh zsh zsh with autosuggestions, syntax highlighting, a fast git-aware prompt and sane defaults for every user. system"><b>Zsh</b><p>Zsh with autosuggestions, syntax highlighting, a fast git-aware prompt and sane defaults for every user.</p><span class="ver">1.0.0</span></a>
+      </div>
+      <div class="group glass" data-group>
+        <h3 class="c-amber"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18z"/><path d="M3 12h18"/><path d="M12 3c2.5 2.6 3.8 5.6 3.8 9s-1.3 6.4-3.8 9c-2.5-2.6-3.8-5.6-3.8-9S9.5 5.6 12 3z"/></svg>Web</h3>
+<a class="row" href="modules/apache/" data-category="Web" data-search="apache apache apache http server with a static site or a reverse proxy. web"><b>Apache</b><p>Apache HTTP server with a static site or a reverse proxy.</p><span class="ver">1.0.0</span></a>
+<a class="row" href="modules/nginx/" data-category="Web" data-search="nginx nginx nginx web server with a static site or a reverse proxy. web"><b>Nginx</b><p>Nginx web server with a static site or a reverse proxy.</p><span class="ver">1.0.0</span></a>
+      </div>
+    </section>
+    <section id="sets" data-group>
+      <h2>Sets</h2>
+      <p>Modules that belong together, installed in one go.</p>
+      <div class="group glass set" data-search="base base setup what every machine should have - disks, guest agent, time zone, package sources, security updates, ssh hardening and a bounded journal. a good baseline. disks qemu-guest-agent timezone apt unattended-upgrades ssh-hardening journald ">
+        <h3>Base setup</h3>
+        <p>What every machine should have - disks, guest agent, time zone, package sources, security updates, SSH hardening and a bounded journal. A good baseline.</p>
+        <div class="chips"><a href="modules/disks/">Disks and file systems</a><a href="modules/qemu-guest-agent/">QEMU guest agent</a><a href="modules/timezone/">Timezone</a><a href="modules/apt/">APT packages</a><a href="modules/unattended-upgrades/">Unattended upgrades</a><a href="modules/ssh-hardening/">SSH hardening</a><a href="modules/journald/">Journal (journald)</a></div>
+        <div class="cmd"><code>proxer hub install --set base</code><button type="button" data-copy="proxer hub install --set base">Copy</button></div>
+      </div>
+      <div class="group glass set" data-search="router router turns a machine with two network cards into a router - nat, a firewall, port forwarding, dhcp and dns for the network behind it. router router-firewall port-forward dhcp-server dns-forwarder ">
+        <h3>Router</h3>
+        <p>Turns a machine with two network cards into a router - NAT, a firewall, port forwarding, DHCP and DNS for the network behind it.</p>
+        <div class="chips"><a href="modules/router/">Router (forwarding and NAT)</a><a href="modules/router-firewall/">Router firewall</a><a href="modules/port-forward/">Port forwards</a><a href="modules/dhcp-server/">DHCP server</a><a href="modules/dns-forwarder/">DNS forwarder</a></div>
+        <div class="cmd"><code>proxer hub install --set router</code><button type="button" data-copy="proxer hub install --set router">Copy</button></div>
+      </div>
+    </section>
+    <section id="images" data-group>
+      <h2>Images</h2>
+      <p>Cloud images of operating systems. Proxer turns them into Proxmox templates. Add them in Proxer under Images.</p>
+      <div class="group glass">
+<a class="row" href="https://github.com/Bernotese/proxer-hub/blob/main/images/debian-12.yaml" data-search="debian-12 debian 12 (bookworm) the official debian generic cloud image, amd64. debian"><b>Debian 12 (Bookworm)</b><p>The official Debian generic cloud image, amd64.</p><span class="ver">1.0.0</span></a>
+<a class="row" href="https://github.com/Bernotese/proxer-hub/blob/main/images/debian-13.yaml" data-search="debian-13 debian 13 (trixie) the official debian generic cloud image, amd64. debian"><b>Debian 13 (Trixie)</b><p>The official Debian generic cloud image, amd64.</p><span class="ver">1.0.0</span></a>
+<a class="row" href="https://github.com/Bernotese/proxer-hub/blob/main/images/ubuntu-22.04.yaml" data-search="ubuntu-22.04 ubuntu 22.04 lts (jammy) the official ubuntu server cloud image, amd64. supported by canonical until 2027. ubuntu"><b>Ubuntu 22.04 LTS (Jammy)</b><p>The official Ubuntu Server cloud image, amd64. Supported by Canonical until 2027.</p><span class="ver">1.0.0</span></a>
+<a class="row" href="https://github.com/Bernotese/proxer-hub/blob/main/images/ubuntu-24.04.yaml" data-search="ubuntu-24.04 ubuntu 24.04 lts (noble) the official ubuntu server cloud image, amd64. supported by canonical until 2029. ubuntu"><b>Ubuntu 24.04 LTS (Noble)</b><p>The official Ubuntu Server cloud image, amd64. Supported by Canonical until 2029.</p><span class="ver">1.0.0</span></a>
+<a class="row" href="https://github.com/Bernotese/proxer-hub/blob/main/images/ubuntu-26.04.yaml" data-search="ubuntu-26.04 ubuntu 26.04 lts (resolute) the official ubuntu server cloud image, amd64. supported by canonical until 2031. ubuntu"><b>Ubuntu 26.04 LTS (Resolute)</b><p>The official Ubuntu Server cloud image, amd64. Supported by Canonical until 2031.</p><span class="ver">1.0.0</span></a>
+      </div>
+    </section>
+  </div>
+</div>
+</main>
+<footer class="foot wide">
+  Everything here is open source under the Apache License 2.0.
+  <a href="https://github.com/Bernotese/proxer-hub#contributing-a-module">Contribute a module</a> or
+  <a href="https://github.com/Bernotese/proxer">get Proxer</a>.
+</footer>
+</body>
+</html>

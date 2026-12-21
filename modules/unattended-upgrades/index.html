@@ -1,0 +1,126 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self'; script-src 'self'; font-src 'self'; img-src 'self'; base-uri 'none'; form-action 'none'">
+<title>Unattended upgrades - Proxer Hub</title>
+<meta name="description" content="Installs security updates automatically every day, with an optional reboot when one needs it.">
+<meta property="og:title" content="Unattended upgrades - Proxer Hub">
+<meta property="og:description" content="Installs security updates automatically every day, with an optional reboot when one needs it.">
+<meta property="og:type" content="website">
+<link rel="canonical" href="https://bernotese.github.io/proxer-hub/modules/unattended-upgrades/">
+<meta property="og:url" content="https://bernotese.github.io/proxer-hub/modules/unattended-upgrades/">
+<link rel="icon" href="../../assets/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../../assets/site.css?v=156ef6b383">
+<script src="../../assets/site.js?v=156ef6b383"></script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="top wide">
+  <a class="brand" href="../../"><span class="orb"></span>Proxer Hub</a>
+  <nav aria-label="Main">
+    <a href="../../#modules">Modules</a>
+    <a href="../../#sets">Sets</a>
+    <a href="../../#images">Images</a>
+    <a href="https://github.com/Bernotese/proxer-hub">GitHub</a>
+  </nav>
+  <button id="theme" type="button" aria-label="Switch between light and dark"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z"/></svg></button>
+</header>
+<main id="main" class="wide">
+<p class="crumbs"><a href="../../#modules">Modules</a> / System</p>
+<div class="head">
+  <span class="badge c-blue"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 4 6v6c0 4.5 3.4 8.3 8 9 4.6-.7 8-4.5 8-9V6z"/><path d="m9 12 2 2 4-4"/></svg></span>
+  <div>
+    <h1>Unattended upgrades</h1>
+    <p>Installs security updates automatically every day, with an optional reboot when one needs it.</p>
+  </div>
+</div>
+<div class="module">
+  <article>
+    <section>
+      <h2>Good to know</h2>
+      <div class="text"><p>Installs unattended-upgrades and switches on the daily run (/etc/apt/apt.conf.d/20auto-upgrades). Its own settings are in /etc/apt/apt.conf.d/52proxer-unattended-upgrades, so the file of the distribution stays as it is.</p>
+<p>By default only security updates are installed. &#34;All updates&#34; adds every package source the machine has, also third-party ones such as Docker&#39;s. Packages under &#34;Never upgraded&#34; are held back (the names are regular expressions, as unattended-upgrades reads them).</p>
+<p>With automatic reboot on, the machine restarts at the given time (its local time, see the timezone module) when an update needs it. Without it, a pending reboot shows on the Updates page.</p>
+<p>Switching &#34;Enabled&#34; off removes the package and both files again. It is in the baseline by default (Modules → Baseline).</p></div>
+    </section>
+    <section>
+      <h2>Settings</h2>
+      <div class="glass">
+        <div class="input">
+          <div class="line"><h3>Enabled</h3><code>enabled</code><span>bool</span></div>
+<p>Off removes unattended-upgrades and its settings</p><p>Default: <code>true</code></p>        </div>
+        <div class="input">
+          <div class="line"><h3>All updates, not only security updates</h3><code>all_updates</code><span>bool</span></div>
+<p>Default: <code>false</code></p>        </div>
+        <div class="input">
+          <div class="line"><h3>Reboot automatically when an update needs it</h3><code>auto_reboot</code><span>bool</span></div>
+<p>Default: <code>false</code></p>        </div>
+        <div class="input">
+          <div class="line"><h3>Reboot time</h3><code>reboot_time</code><span>string</span></div>
+<p>HH:MM, local time</p><p>Default: <code>04:00</code></p>        </div>
+        <div class="input">
+          <div class="line"><h3>Remove kernels that are no longer used</h3><code>remove_unused_kernels</code><span>bool</span></div>
+<p>Default: <code>true</code></p>        </div>
+        <div class="input">
+          <div class="line"><h3>Remove dependencies that are no longer needed (autoremove)</h3><code>remove_unused_dependencies</code><span>bool</span></div>
+<p>Default: <code>false</code></p>        </div>
+        <div class="input">
+          <div class="line"><h3>Never upgraded</h3><code>blacklist</code><span>list</span></div>
+<p>Package names (regular expressions), e.g. docker-ce, linux-</p>        </div>
+        <div class="input">
+          <div class="line"><h3>Report by mail to</h3><code>mail</code><span>string</span></div>
+<p>Needs a working mail setup on the machine; empty = no mail</p>        </div>
+        <div class="input">
+          <div class="line"><h3>Mail only when something failed</h3><code>mail_only_on_error</code><span>bool</span></div>
+<p>Default: <code>true</code></p>        </div>
+      </div>
+    </section>
+    <section>
+      <h2>What it does on the machine</h2>
+      <p class="hint">The steps run in this order. Open one to see exactly what it does.</p>
+      <ol class="steps glass">
+<li><details><summary>Unattended upgrades<span>package</span></summary><pre tabindex="0">package:
+  name: unattended-upgrades
+  state: &#39;{{ &#39;&#39;present&#39;&#39; if inputs.enabled else &#39;&#39;absent&#39;&#39; }}&#39;</pre></details></li>
+<li><details><summary>Daily update schedule<span>file</span></summary><pre tabindex="0">file:
+  dest: /etc/apt/apt.conf.d/20auto-upgrades
+  state: &#39;{{ &#39;&#39;present&#39;&#39; if inputs.enabled else &#39;&#39;absent&#39;&#39; }}&#39;
+  content: |
+    // Managed by Proxer (module unattended-upgrades)
+    APT::Periodic::Update-Package-Lists &#34;1&#34;;
+    APT::Periodic::Unattended-Upgrade &#34;1&#34;;</pre></details></li>
+<li><details><summary>Upgrade settings<span>template</span></summary><pre tabindex="0">template:
+  src: 52proxer-unattended-upgrades.j2
+  dest: /etc/apt/apt.conf.d/52proxer-unattended-upgrades
+when: inputs.enabled</pre></details></li>
+<li><details><summary>Upgrade settings removed<span>file</span></summary><pre tabindex="0">when: not inputs.enabled
+file:
+  dest: /etc/apt/apt.conf.d/52proxer-unattended-upgrades
+  state: absent</pre></details></li>
+      </ol>
+    </section>
+  </article>
+  <aside class="side glass">
+    <h3>Install</h3>
+    <div class="cmd"><code>proxer hub install unattended-upgrades</code><button type="button" data-copy="proxer hub install unattended-upgrades">Copy</button></div>
+    <p>Or in Proxer under Modules, Hub.</p>
+    <dl class="facts">
+<dt>Part of the set</dt><dd><a href="../../#sets">Base setup</a></dd>      <dt>Runs on</dt><dd>Ubuntu, Debian</dd>
+      <dt>Needs</dt><dd>Proxer 0.13.0 or newer</dd>
+      <dt>Versions</dt>
+      <dd><div><a href="../../modules/unattended-upgrades/unattended-upgrades-1.0.0.tar.gz">1.0.0</a><small>SHA-256 6406a5bb1c0a23ca247553e034107c21927b77703c059b9b2e0ef7c28d1f54ef</small></div></dd>
+      <dt>More</dt>
+      <dd><a href="https://github.com/Bernotese/proxer-hub/tree/main/modules/unattended-upgrades">Source on GitHub</a><br><a href="https://wiki.debian.org/UnattendedUpgrades">Documentation of the software</a></dd>
+    </dl>
+  </aside>
+</div>
+</main>
+<footer class="foot wide">
+  Everything here is open source under the Apache License 2.0.
+  <a href="https://github.com/Bernotese/proxer-hub#contributing-a-module">Contribute a module</a> or
+  <a href="https://github.com/Bernotese/proxer">get Proxer</a>.
+</footer>
+</body>
+</html>

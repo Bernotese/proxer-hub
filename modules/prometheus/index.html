@@ -1,0 +1,142 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self'; script-src 'self'; font-src 'self'; img-src 'self'; base-uri 'none'; form-action 'none'">
+<title>Prometheus - Proxer Hub</title>
+<meta name="description" content="Prometheus server that collects metrics from node exporters and other targets and keeps them for a set time.">
+<meta property="og:title" content="Prometheus - Proxer Hub">
+<meta property="og:description" content="Prometheus server that collects metrics from node exporters and other targets and keeps them for a set time.">
+<meta property="og:type" content="website">
+<link rel="canonical" href="https://bernotese.github.io/proxer-hub/modules/prometheus/">
+<meta property="og:url" content="https://bernotese.github.io/proxer-hub/modules/prometheus/">
+<link rel="icon" href="../../assets/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../../assets/site.css?v=156ef6b383">
+<script src="../../assets/site.js?v=156ef6b383"></script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="top wide">
+  <a class="brand" href="../../"><span class="orb"></span>Proxer Hub</a>
+  <nav aria-label="Main">
+    <a href="../../#modules">Modules</a>
+    <a href="../../#sets">Sets</a>
+    <a href="../../#images">Images</a>
+    <a href="https://github.com/Bernotese/proxer-hub">GitHub</a>
+  </nav>
+  <button id="theme" type="button" aria-label="Switch between light and dark"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z"/></svg></button>
+</header>
+<main id="main" class="wide">
+<p class="crumbs"><a href="../../#modules">Modules</a> / Monitoring</p>
+<div class="head">
+  <span class="badge c-green"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12h4l3-8 4 16 3-8h4"/></svg></span>
+  <div>
+    <h1>Prometheus</h1>
+    <p>Prometheus server that collects metrics from node exporters and other targets and keeps them for a set time.</p>
+  </div>
+</div>
+<div class="module">
+  <article>
+    <section>
+      <h2>Good to know</h2>
+      <div class="text"><p>Installs Prometheus from the distribution and writes /etc/prometheus/prometheus.yml. The new file is checked with <code>promtool check config</code> before Prometheus is restarted: when promtool rejects it, the step fails with its message and the running Prometheus keeps its old configuration.</p>
+<p>&#34;Node exporter targets&#34; are machines with the Node exporter module: host or host:port (9100 when left out), e.g. web01.lab, 192.168.1.20:9100. &#34;Further scrape jobs&#34; takes one job per line as <code>name=host:port,host:port</code>, optionally with a metrics path: <code>name=/path=host:port</code>. Anything more special goes into &#34;Extra scrape configs&#34; as YAML, added to <code>scrape_configs</code> as it is.</p>
+<p>The web UI and API have no login. Keep the port inside your network (firewall module, &#34;Listen address&#34;) or put a reverse proxy with authentication in front. Data is in /var/lib/prometheus; &#34;Keep data for&#34; and &#34;Maximum size&#34; limit it (whichever is reached first).</p>
+<p>Grafana on the same or another machine: give the Grafana module this server&#39;s URL as &#34;Prometheus URL&#34;.</p></div>
+    </section>
+    <section>
+      <h2>Settings</h2>
+      <div class="glass">
+        <div class="input">
+          <div class="line"><h3>Port</h3><code>port</code><span>int</span></div>
+<p>Default: <code>9090</code></p>        </div>
+        <div class="input">
+          <div class="line"><h3>Listen address</h3><code>listen_address</code><span>string</span></div>
+<p>Empty = every address of the machine</p>        </div>
+        <div class="input">
+          <div class="line"><h3>External URL</h3><code>external_url</code><span>string</span></div>
+<p>How people reach it, when it is behind a reverse proxy</p>        </div>
+        <div class="input">
+          <div class="line"><h3>Keep data for</h3><code>retention</code><span>string</span></div>
+<p>e.g. 15d, 12w, 1y</p><p>Default: <code>15d</code></p>        </div>
+        <div class="input">
+          <div class="line"><h3>Maximum size</h3><code>retention_size</code><span>string</span></div>
+<p>e.g. 10GB; empty = no size limit</p>        </div>
+        <div class="input">
+          <div class="line"><h3>Scrape interval</h3><code>scrape_interval</code><span>string</span></div>
+<p>Default: <code>15s</code></p>        </div>
+        <div class="input">
+          <div class="line"><h3>Collect Prometheus&#39; own metrics</h3><code>scrape_self</code><span>bool</span></div>
+<p>Default: <code>true</code></p>        </div>
+        <div class="input">
+          <div class="line"><h3>Node exporter targets</h3><code>node_targets</code><span>list</span></div>
+<p>host or host:port, e.g. web01.lab, 192.168.1.20:9100</p>        </div>
+        <div class="input">
+          <div class="line"><h3>Further scrape jobs</h3><code>jobs</code><span>text</span></div>
+<p>One per line: name=host:port,host:port (or name=/metrics/path=host:port)</p>        </div>
+        <div class="input">
+          <div class="line"><h3>Alertmanagers</h3><code>alertmanagers</code><span>list</span></div>
+<p>host:port, e.g. 127.0.0.1:9093</p>        </div>
+        <div class="input">
+          <div class="line"><h3>Rule files</h3><code>rule_files</code><span>list</span></div>
+<p>Paths on the machine, e.g. /etc/prometheus/rules/*.yml</p>        </div>
+        <div class="input">
+          <div class="line"><h3>Extra scrape configs (YAML)</h3><code>extra_scrape_configs</code><span>text</span></div>
+<p>A YAML list of scrape configs, added as it is</p>        </div>
+      </div>
+    </section>
+    <section>
+      <h2>What it does on the machine</h2>
+      <p class="hint">The steps run in this order. Open one to see exactly what it does.</p>
+      <ol class="steps glass">
+<li><details><summary>Install Prometheus<span>package</span></summary><pre tabindex="0">package:
+  name: prometheus</pre></details></li>
+<li><details><summary>Start options<span>file</span></summary><pre tabindex="0">file:
+  dest: /etc/default/prometheus
+  content: |
+    # Managed by Proxer (module prometheus)
+    ARGS=&#34;--web.listen-address={{ inputs.listen_address }}:{{ inputs.port }} --storage.tsdb.retention.time={{ inputs.retention }}{% if inputs.retention_size %} --storage.tsdb.retention.size={{ inputs.retention_size }}{% endif %}{% if inputs.external_url %} --web.external-url={{ inputs.external_url }}{% endif %}&#34;
+notify: restart</pre></details></li>
+<li><details><summary>New configuration<span>template</span></summary><pre tabindex="0">template:
+  src: prometheus.yml.j2
+  dest: /etc/prometheus/prometheus.yml.proxer</pre></details></li>
+<li><details><summary>Configuration checked and in place<span>command</span></summary><pre tabindex="0">command:
+  cmd: |
+    new=/etc/prometheus/prometheus.yml.proxer
+    if ! out=$(promtool check config &#34;$new&#34; 2&gt;&amp;1); then
+      echo &#34;promtool rejected the new configuration, the old one stays: $out&#34; &gt;&amp;2
+      exit 1
+    fi
+    install -m 0644 &#34;$new&#34; /etc/prometheus/prometheus.yml
+  unless: cmp -s /etc/prometheus/prometheus.yml.proxer /etc/prometheus/prometheus.yml
+notify: restart</pre></details></li>
+<li><details><summary>Prometheus running<span>service</span></summary><pre tabindex="0">service:
+  name: prometheus
+  state: started
+  enabled: true</pre></details></li>
+      </ol>
+    </section>
+  </article>
+  <aside class="side glass">
+    <h3>Install</h3>
+    <div class="cmd"><code>proxer hub install prometheus</code><button type="button" data-copy="proxer hub install prometheus">Copy</button></div>
+    <p>Or in Proxer under Modules, Hub.</p>
+    <dl class="facts">
+<dt>Ports</dt><dd><div>9090/tcp Web UI and API</div></dd>      <dt>Runs on</dt><dd>Ubuntu, Debian</dd>
+      <dt>Needs</dt><dd>Proxer 0.13.0 or newer</dd>
+      <dt>Versions</dt>
+      <dd><div><a href="../../modules/prometheus/prometheus-1.0.0.tar.gz">1.0.0</a><small>SHA-256 7fa30371be50446a8b39cd529bf854f11a0bb9f05b256fb3f03de1cc9e513f59</small></div></dd>
+      <dt>More</dt>
+      <dd><a href="https://github.com/Bernotese/proxer-hub/tree/main/modules/prometheus">Source on GitHub</a><br><a href="https://prometheus.io">Documentation of the software</a></dd>
+    </dl>
+  </aside>
+</div>
+</main>
+<footer class="foot wide">
+  Everything here is open source under the Apache License 2.0.
+  <a href="https://github.com/Bernotese/proxer-hub#contributing-a-module">Contribute a module</a> or
+  <a href="https://github.com/Bernotese/proxer">get Proxer</a>.
+</footer>
+</body>
+</html>

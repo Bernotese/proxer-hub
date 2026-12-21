@@ -1,0 +1,107 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self'; script-src 'self'; font-src 'self'; img-src 'self'; base-uri 'none'; form-action 'none'">
+<title>Node exporter - Proxer Hub</title>
+<meta name="description" content="Prometheus node exporter for host metrics (CPU, memory, disks, network) on port 9100.">
+<meta property="og:title" content="Node exporter - Proxer Hub">
+<meta property="og:description" content="Prometheus node exporter for host metrics (CPU, memory, disks, network) on port 9100.">
+<meta property="og:type" content="website">
+<link rel="canonical" href="https://bernotese.github.io/proxer-hub/modules/node-exporter/">
+<meta property="og:url" content="https://bernotese.github.io/proxer-hub/modules/node-exporter/">
+<link rel="icon" href="../../assets/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../../assets/site.css?v=156ef6b383">
+<script src="../../assets/site.js?v=156ef6b383"></script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="top wide">
+  <a class="brand" href="../../"><span class="orb"></span>Proxer Hub</a>
+  <nav aria-label="Main">
+    <a href="../../#modules">Modules</a>
+    <a href="../../#sets">Sets</a>
+    <a href="../../#images">Images</a>
+    <a href="https://github.com/Bernotese/proxer-hub">GitHub</a>
+  </nav>
+  <button id="theme" type="button" aria-label="Switch between light and dark"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z"/></svg></button>
+</header>
+<main id="main" class="wide">
+<p class="crumbs"><a href="../../#modules">Modules</a> / Monitoring</p>
+<div class="head">
+  <span class="badge c-green"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12h4l3-8 4 16 3-8h4"/></svg></span>
+  <div>
+    <h1>Node exporter</h1>
+    <p>Prometheus node exporter for host metrics (CPU, memory, disks, network) on port 9100.</p>
+  </div>
+</div>
+<div class="module">
+  <article>
+    <section>
+      <h2>Good to know</h2>
+      <div class="text"><p>Installs prometheus-node-exporter from the distribution. Point Prometheus at http://&lt;machine&gt;:9100/metrics, or list the machine under &#34;Node exporter targets&#34; of the Prometheus module.</p>
+<p>&#34;Listen address&#34; limits the exporter to one address of the machine (for example the one in your management network); empty listens on all of them. With the firewall module (ufw) on the machine, allow the port there. Extra collectors are switched on by name (systemd, processes, ...), the ones under &#34;Collectors switched off&#34; are disabled (e.g. wifi, nfs).</p>
+<p>The textfile collector reads *.prom files from /var/lib/prometheus/node-exporter, which is where cron jobs and scripts can drop their own metrics. The settings are written to /etc/default/prometheus-node-exporter; the service restarts when they change.</p></div>
+    </section>
+    <section>
+      <h2>Settings</h2>
+      <div class="glass">
+        <div class="input">
+          <div class="line"><h3>Port</h3><code>port</code><span>int</span></div>
+<p>Default: <code>9100</code></p>        </div>
+        <div class="input">
+          <div class="line"><h3>Listen address</h3><code>listen_address</code><span>string</span></div>
+<p>Empty = every address of the machine</p>        </div>
+        <div class="input">
+          <div class="line"><h3>Extra collectors</h3><code>collectors</code><span>list</span></div>
+<p>e.g. systemd, processes</p>        </div>
+        <div class="input">
+          <div class="line"><h3>Collectors switched off</h3><code>disabled_collectors</code><span>list</span></div>
+<p>e.g. wifi, nfs</p>        </div>
+        <div class="input">
+          <div class="line"><h3>Further arguments</h3><code>extra_args</code><span>string</span></div>
+<p>Passed to node_exporter as they are</p>        </div>
+      </div>
+    </section>
+    <section>
+      <h2>What it does on the machine</h2>
+      <p class="hint">The steps run in this order. Open one to see exactly what it does.</p>
+      <ol class="steps glass">
+<li><details><summary>Install node exporter<span>package</span></summary><pre tabindex="0">package:
+  name: prometheus-node-exporter</pre></details></li>
+<li><details><summary>Settings<span>file</span></summary><pre tabindex="0">file:
+  dest: /etc/default/prometheus-node-exporter
+  content: |
+    # Managed by Proxer (module node-exporter)
+    ARGS=&#34;--web.listen-address={{ inputs.listen_address }}:{{ inputs.port }}{% for c in inputs.collectors %} --collector.{{ c }}{% endfor %}{% for c in inputs.disabled_collectors %} --no-collector.{{ c }}{% endfor %}{% if inputs.extra_args %} {{ inputs.extra_args }}{% endif %}&#34;
+notify: restart</pre></details></li>
+<li><details><summary>Node exporter running<span>service</span></summary><pre tabindex="0">service:
+  name: prometheus-node-exporter
+  state: started
+  enabled: true</pre></details></li>
+      </ol>
+    </section>
+  </article>
+  <aside class="side glass">
+    <h3>Install</h3>
+    <div class="cmd"><code>proxer hub install node-exporter</code><button type="button" data-copy="proxer hub install node-exporter">Copy</button></div>
+    <p>Or in Proxer under Modules, Hub.</p>
+    <dl class="facts">
+<dt>Ports</dt><dd><div>9100/tcp Metrics</div></dd>      <dt>Runs on</dt><dd>Ubuntu, Debian</dd>
+      <dt>Needs</dt><dd>Proxer 0.13.0 or newer</dd>
+      <dt>Versions</dt>
+      <dd><div><a href="../../modules/node-exporter/node-exporter-1.0.0.tar.gz">1.0.0</a><small>SHA-256 0fa2d39f288d8d5fc86e9bc5e62ee4e68ba3dde1311d2820df7c31b9fdd7c721</small></div></dd>
+      <dt>More</dt>
+      <dd><a href="https://github.com/Bernotese/proxer-hub/tree/main/modules/node-exporter">Source on GitHub</a><br><a href="https://github.com/prometheus/node_exporter">Documentation of the software</a></dd>
+    </dl>
+  </aside>
+</div>
+</main>
+<footer class="foot wide">
+  Everything here is open source under the Apache License 2.0.
+  <a href="https://github.com/Bernotese/proxer-hub#contributing-a-module">Contribute a module</a> or
+  <a href="https://github.com/Bernotese/proxer">get Proxer</a>.
+</footer>
+</body>
+</html>

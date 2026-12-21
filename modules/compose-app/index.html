@@ -1,0 +1,114 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self'; script-src 'self'; font-src 'self'; img-src 'self'; base-uri 'none'; form-action 'none'">
+<title>Docker Compose app - Proxer Hub</title>
+<meta name="description" content="Runs one Docker Compose stack from a compose file you paste in. Needs the docker module.">
+<meta property="og:title" content="Docker Compose app - Proxer Hub">
+<meta property="og:description" content="Runs one Docker Compose stack from a compose file you paste in. Needs the docker module.">
+<meta property="og:type" content="website">
+<link rel="canonical" href="https://bernotese.github.io/proxer-hub/modules/compose-app/">
+<meta property="og:url" content="https://bernotese.github.io/proxer-hub/modules/compose-app/">
+<link rel="icon" href="../../assets/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../../assets/site.css?v=156ef6b383">
+<script src="../../assets/site.js?v=156ef6b383"></script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="top wide">
+  <a class="brand" href="../../"><span class="orb"></span>Proxer Hub</a>
+  <nav aria-label="Main">
+    <a href="../../#modules">Modules</a>
+    <a href="../../#sets">Sets</a>
+    <a href="../../#images">Images</a>
+    <a href="https://github.com/Bernotese/proxer-hub">GitHub</a>
+  </nav>
+  <button id="theme" type="button" aria-label="Switch between light and dark"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z"/></svg></button>
+</header>
+<main id="main" class="wide">
+<p class="crumbs"><a href="../../#modules">Modules</a> / Containers</p>
+<div class="head">
+  <span class="badge c-teal"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m12 3 9 5-9 5-9-5z"/><path d="m3 13 9 5 9-5"/><path d="m3 17.5 9 5 9-5"/></svg></span>
+  <div>
+    <h1>Docker Compose app</h1>
+    <p>Runs one Docker Compose stack from a compose file you paste in. Needs the docker module.</p>
+  </div>
+</div>
+<div class="module">
+  <article>
+    <section>
+      <h2>Good to know</h2>
+      <div class="text"><p>The stack lives in /opt/stacks/&lt;stack name&gt;/ (compose.yaml and .env). When either file changes, Proxer validates the file, pulls the images and recreates the changed containers. On every run it checks that all services of the stack are running and starts the ones that are not.</p></div>
+    </section>
+    <section>
+      <h2>Settings</h2>
+      <div class="glass">
+        <div class="input">
+          <div class="line"><h3>Stack name</h3><code>name</code><span>string</span></div>
+<p>Folder and compose project name</p><p>Default: <code>app</code></p>        </div>
+        <div class="input">
+          <div class="line"><h3>compose.yaml</h3><code>compose</code><span>text</span></div>
+<p>Default: <code>services:
+  whoami:
+    image: traefik/whoami
+    ports: [&#34;8080:80&#34;]
+    restart: unless-stopped
+</code></p>        </div>
+        <div class="input">
+          <div class="line"><h3>.env file (optional)</h3><code>env</code><span>text</span></div>
+<p>Stored in git like the other inputs: put passwords into a vault entry and name it below</p>        </div>
+        <div class="input">
+          <div class="line"><h3>.env from the secret store</h3><code>env_secret</code><span>string</span></div>
+<p>Name of a vault entry (kind text) whose value is the whole .env file; replaces the field above</p>        </div>
+      </div>
+    </section>
+    <section>
+      <h2>What it does on the machine</h2>
+      <p class="hint">The steps run in this order. Open one to see exactly what it does.</p>
+      <ol class="steps glass">
+<li><details><summary>Stack folder<span>directory</span></summary><pre tabindex="0">directory:
+  path: /opt/stacks/{{ inputs.name }}
+  mode: &#39;0750&#39;</pre></details></li>
+<li><details><summary>compose.yaml<span>file</span></summary><pre tabindex="0">file:
+  dest: /opt/stacks/{{ inputs.name }}/compose.yaml
+  content: &#39;{{ inputs.compose }}&#39;
+  mode: &#39;0640&#39;
+notify: up</pre></details></li>
+<li><details><summary>.env<span>file</span></summary><pre tabindex="0">file:
+  dest: /opt/stacks/{{ inputs.name }}/.env
+  content: &#39;{{ secret(inputs.env_secret) if inputs.env_secret else inputs.env }}&#39;
+  mode: &#39;0600&#39;
+  sensitive: true
+notify: up</pre></details></li>
+<li><details><summary>All services running<span>command</span></summary><pre tabindex="0">command:
+  cmd: docker compose up -d --remove-orphans
+  chdir: /opt/stacks/{{ inputs.name }}
+  unless: test -n &#34;$(docker compose config --services)&#34; &amp;&amp; [ &#34;$(docker compose ps --services --status
+    running | sort)&#34; = &#34;$(docker compose config --services | sort)&#34; ]</pre></details></li>
+      </ol>
+    </section>
+  </article>
+  <aside class="side glass">
+    <h3>Install</h3>
+    <div class="cmd"><code>proxer hub install compose-app</code><button type="button" data-copy="proxer hub install compose-app">Copy</button></div>
+    <p>Or in Proxer under Modules, Hub.</p>
+    <dl class="facts">
+<dt>Installs with it</dt><dd><a href="../docker/">Docker</a></dd>      <dt>Runs on</dt><dd>Ubuntu, Debian</dd>
+      <dt>Needs</dt><dd>Proxer 0.13.0 or newer</dd>
+      <dt>Versions</dt>
+      <dd><div><a href="../../modules/compose-app/compose-app-1.0.0.tar.gz">1.0.0</a><small>SHA-256 424520a95d7f294f02d7fac88e36415b3a6442f00ed6c0589034b60eb4bb98ed</small></div></dd>
+      <dt>More</dt>
+      <dd><a href="https://github.com/Bernotese/proxer-hub/tree/main/modules/compose-app">Source on GitHub</a></dd>
+    </dl>
+  </aside>
+</div>
+</main>
+<footer class="foot wide">
+  Everything here is open source under the Apache License 2.0.
+  <a href="https://github.com/Bernotese/proxer-hub#contributing-a-module">Contribute a module</a> or
+  <a href="https://github.com/Bernotese/proxer">get Proxer</a>.
+</footer>
+</body>
+</html>

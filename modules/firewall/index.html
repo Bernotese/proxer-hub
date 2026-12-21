@@ -1,0 +1,109 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self'; script-src 'self'; font-src 'self'; img-src 'self'; base-uri 'none'; form-action 'none'">
+<title>Firewall (ufw) - Proxer Hub</title>
+<meta name="description" content="Blocks incoming traffic except SSH and the ports you list.">
+<meta property="og:title" content="Firewall (ufw) - Proxer Hub">
+<meta property="og:description" content="Blocks incoming traffic except SSH and the ports you list.">
+<meta property="og:type" content="website">
+<link rel="canonical" href="https://bernotese.github.io/proxer-hub/modules/firewall/">
+<meta property="og:url" content="https://bernotese.github.io/proxer-hub/modules/firewall/">
+<link rel="icon" href="../../assets/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../../assets/site.css?v=156ef6b383">
+<script src="../../assets/site.js?v=156ef6b383"></script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="top wide">
+  <a class="brand" href="../../"><span class="orb"></span>Proxer Hub</a>
+  <nav aria-label="Main">
+    <a href="../../#modules">Modules</a>
+    <a href="../../#sets">Sets</a>
+    <a href="../../#images">Images</a>
+    <a href="https://github.com/Bernotese/proxer-hub">GitHub</a>
+  </nav>
+  <button id="theme" type="button" aria-label="Switch between light and dark"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z"/></svg></button>
+</header>
+<main id="main" class="wide">
+<p class="crumbs"><a href="../../#modules">Modules</a> / Security</p>
+<div class="head">
+  <span class="badge c-red"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 4 6v6c0 4.5 3.4 8.3 8 9 4.6-.7 8-4.5 8-9V6z"/><path d="m9 12 2 2 4-4"/></svg></span>
+  <div>
+    <h1>Firewall (ufw)</h1>
+    <p>Blocks incoming traffic except SSH and the ports you list.</p>
+  </div>
+</div>
+<div class="module">
+  <article>
+    <section>
+      <h2>Good to know</h2>
+      <div class="text"><p>Sets ufw to deny incoming and allow outgoing traffic, always allows SSH (the machine&#39;s SSH port, 22/tcp unless set otherwise under Access) so Proxer keeps access, then allows each listed port. Ports removed from the list stay open until you run <code>ufw delete allow &lt;port&gt;</code> on the machine. Docker publishes container ports past ufw, so this does not protect ports published with <code>docker run -p</code>. On a router (module router) ufw also filters forwarded traffic: the router module then adds the <code>ufw route allow</code> rules it needs.</p></div>
+    </section>
+    <section>
+      <h2>Settings</h2>
+      <div class="glass">
+        <div class="input">
+          <div class="line"><h3>Allowed ports</h3><code>allow</code><span>list</span></div>
+<p>e.g. 80/tcp, 443/tcp, 9100/tcp, 51820/udp</p>        </div>
+        <div class="input">
+          <div class="line"><h3>Only from this network (optional)</h3><code>allow_from</code><span>string</span></div>
+<p>CIDR, e.g. 192.168.1.0/24; empty = from anywhere</p>        </div>
+      </div>
+    </section>
+    <section>
+      <h2>What it does on the machine</h2>
+      <p class="hint">The steps run in this order. Open one to see exactly what it does.</p>
+      <ol class="steps glass">
+<li><details><summary>Install ufw<span>package</span></summary><pre tabindex="0">package:
+  name: ufw</pre></details></li>
+<li><details><summary>Default policies<span>command</span></summary><pre tabindex="0">command:
+  cmd: ufw default deny incoming &amp;&amp; ufw default allow outgoing
+  unless: grep -q &#39;^DEFAULT_INPUT_POLICY=&#34;DROP&#34;&#39; /etc/default/ufw &amp;&amp; grep -q &#39;^DEFAULT_OUTPUT_POLICY=&#34;ACCEPT&#34;&#39;
+    /etc/default/ufw</pre></details></li>
+<li><details><summary>Allow SSH<span>command</span></summary><pre tabindex="0">command:
+  cmd: ufw allow {{ vm.ssh_port | default(22) | int }}/tcp
+  unless: ufw show added | grep -qxF {{ (&#39;ufw allow &#39; ~ (vm.ssh_port | default(22) | int) ~ &#39;/tcp&#39;) |
+    quote }}</pre></details></li>
+<li><details><summary>Allowed ports<span>command</span></summary><pre tabindex="0">when: not inputs.allow_from
+loop: &#39;{{ inputs.allow }}&#39;
+command:
+  cmd: ufw allow {{ item | quote }}
+  unless: ufw show added | grep -qxF {{ (&#39;ufw allow &#39; ~ item) | quote }}</pre></details></li>
+<li><details><summary>Allowed ports from the network<span>command</span></summary><pre tabindex="0">when: inputs.allow_from != &#34;&#34;
+loop: &#39;{{ inputs.allow }}&#39;
+command:
+  cmd: ufw allow from {{ inputs.allow_from | quote }} to any port {{ item.split(&#39;/&#39;)[0] | quote }} {%-
+    if &#39;/&#39; in item %} proto {{ item.split(&#39;/&#39;)[1] | quote }}{% endif %}
+  unless: ufw show added | grep -qxF {{ (&#39;ufw allow from &#39; ~ inputs.allow_from ~ &#39; to any port &#39; ~ item.split(&#39;/&#39;)[0]
+    ~ (&#39; proto &#39; ~ item.split(&#39;/&#39;)[1] if &#39;/&#39; in item else &#39;&#39;)) | quote }}</pre></details></li>
+<li><details><summary>Firewall on<span>command</span></summary><pre tabindex="0">command:
+  cmd: ufw --force enable
+  unless: &#39;ufw status | grep -q &#39;&#39;^Status: active&#39;&#39;&#39;</pre></details></li>
+      </ol>
+    </section>
+  </article>
+  <aside class="side glass">
+    <h3>Install</h3>
+    <div class="cmd"><code>proxer hub install firewall</code><button type="button" data-copy="proxer hub install firewall">Copy</button></div>
+    <p>Or in Proxer under Modules, Hub.</p>
+    <dl class="facts">
+      <dt>Runs on</dt><dd>Ubuntu, Debian</dd>
+      <dt>Needs</dt><dd>Proxer 0.13.0 or newer</dd>
+      <dt>Versions</dt>
+      <dd><div><a href="../../modules/firewall/firewall-1.0.0.tar.gz">1.0.0</a><small>SHA-256 1fcb7981437ca0a360826b12e05a021e7c8da62a28b41792bd7c1c189fe3a7f3</small></div></dd>
+      <dt>More</dt>
+      <dd><a href="https://github.com/Bernotese/proxer-hub/tree/main/modules/firewall">Source on GitHub</a></dd>
+    </dl>
+  </aside>
+</div>
+</main>
+<footer class="foot wide">
+  Everything here is open source under the Apache License 2.0.
+  <a href="https://github.com/Bernotese/proxer-hub#contributing-a-module">Contribute a module</a> or
+  <a href="https://github.com/Bernotese/proxer">get Proxer</a>.
+</footer>
+</body>
+</html>

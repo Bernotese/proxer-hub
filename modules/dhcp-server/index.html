@@ -1,0 +1,130 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self'; script-src 'self'; font-src 'self'; img-src 'self'; base-uri 'none'; form-action 'none'">
+<title>DHCP server - Proxer Hub</title>
+<meta name="description" content="Hands out addresses, gateway and DNS servers on one network of the machine (dnsmasq), e.g. the LAN of a router.">
+<meta property="og:title" content="DHCP server - Proxer Hub">
+<meta property="og:description" content="Hands out addresses, gateway and DNS servers on one network of the machine (dnsmasq), e.g. the LAN of a router.">
+<meta property="og:type" content="website">
+<link rel="canonical" href="https://bernotese.github.io/proxer-hub/modules/dhcp-server/">
+<meta property="og:url" content="https://bernotese.github.io/proxer-hub/modules/dhcp-server/">
+<link rel="icon" href="../../assets/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../../assets/site.css?v=156ef6b383">
+<script src="../../assets/site.js?v=156ef6b383"></script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="top wide">
+  <a class="brand" href="../../"><span class="orb"></span>Proxer Hub</a>
+  <nav aria-label="Main">
+    <a href="../../#modules">Modules</a>
+    <a href="../../#sets">Sets</a>
+    <a href="../../#images">Images</a>
+    <a href="https://github.com/Bernotese/proxer-hub">GitHub</a>
+  </nav>
+  <button id="theme" type="button" aria-label="Switch between light and dark"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z"/></svg></button>
+</header>
+<main id="main" class="wide">
+<p class="crumbs"><a href="../../#modules">Modules</a> / Network</p>
+<div class="head">
+  <span class="badge c-teal"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 3h6v5H9z"/><path d="M3 16h6v5H3z"/><path d="M15 16h6v5h-6z"/><path d="M12 8v4"/><path d="M6 16v-4h12v4"/></svg></span>
+  <div>
+    <h1>DHCP server</h1>
+    <p>Hands out addresses, gateway and DNS servers on one network of the machine (dnsmasq), e.g. the LAN of a router.</p>
+  </div>
+</div>
+<div class="module">
+  <article>
+    <section>
+      <h2>Good to know</h2>
+      <div class="text"><p>Runs dnsmasq as DHCP server on one interface, by default card 1 (the LAN side of a machine with the Router module). The interface needs a static address (Network tab of the machine); the range, netmask and gateway handed out follow from it unless you set them.</p>
+<p>Without a range the server hands out .100 to .200 of the network (the upper half of a network smaller than /24). The gateway handed out is the machine&#39;s own address on that interface, which is right on a router. DNS servers handed out: with the DNS forwarder module on the same machine the machine itself, else 9.9.9.9 and 1.1.1.1, unless you list your own.</p>
+<p>Static leases give a machine always the same address: <code>MAC=IP</code> or <code>MAC=IP=hostname</code>, e.g. <code>bc:24:11:aa:bb:cc=10.10.0.20=db01</code>.</p>
+<p>The configuration is /etc/dnsmasq.d/proxer-dhcp.conf. dnsmasq listens on that interface only, so it does not clash with systemd-resolved on 127.0.0.53; without the DNS forwarder module its DNS part is off. With the firewall module (ufw) on the machine, DHCP is allowed on the interface.</p></div>
+    </section>
+    <section>
+      <h2>Settings</h2>
+      <div class="glass">
+        <div class="input">
+          <div class="line"><h3>Interface</h3><code>interface</code><span>string</span></div>
+<p>Card number (1 = net1) or interface name</p><p>Default: <code>1</code></p>        </div>
+        <div class="input">
+          <div class="line"><h3>Range start</h3><code>start</code><span>string</span></div>
+<p>Empty = .100 of the network</p>        </div>
+        <div class="input">
+          <div class="line"><h3>Range end</h3><code>end</code><span>string</span></div>
+<p>Empty = .200 of the network</p>        </div>
+        <div class="input">
+          <div class="line"><h3>Lease time</h3><code>lease</code><span>string</span></div>
+<p>e.g. 12h, 1d, 30m or infinite</p><p>Default: <code>12h</code></p>        </div>
+        <div class="input">
+          <div class="line"><h3>Gateway handed out</h3><code>gateway</code><span>string</span></div>
+<p>Empty = the machine&#39;s address on the interface</p>        </div>
+        <div class="input">
+          <div class="line"><h3>DNS servers handed out</h3><code>dns</code><span>list</span></div>
+<p>Empty = the machine itself with the DNS forwarder module, else 9.9.9.9 and 1.1.1.1</p>        </div>
+        <div class="input">
+          <div class="line"><h3>Static leases</h3><code>static_leases</code><span>list</span></div>
+<p>MAC=IP or MAC=IP=hostname, e.g. bc:24:11:aa:bb:cc=10.10.0.20=db01</p>        </div>
+      </div>
+    </section>
+    <section>
+      <h2>What it does on the machine</h2>
+      <p class="hint">The steps run in this order. Open one to see exactly what it does.</p>
+      <ol class="steps glass">
+<li><details><summary>Interface has an IPv4 address<span>command</span></summary><pre tabindex="0">command:
+  cmd: |
+    echo &#34;Interface {{ nic(inputs.interface) }} has no IPv4 address. Give the card a static address in the machine&#39;s networks (e.g. 10.10.0.1/24), apply and reboot the machine.&#34; &gt;&amp;2
+    exit 1
+  unless: ip -4 -o addr show dev {{ nic(inputs.interface) | quote }} | grep -q inet</pre></details></li>
+<li><details><summary>Configuration of the former router module removed<span>file</span></summary><pre tabindex="0">file:
+  dest: /etc/dnsmasq.d/proxer-router.conf
+  state: absent
+notify: dnsmasq</pre></details></li>
+<li><details><summary>DHCP configuration<span>template</span></summary><pre tabindex="0">template:
+  src: dhcp.conf.j2
+  dest: /etc/dnsmasq.d/proxer-dhcp.conf
+notify: dnsmasq</pre></details></li>
+<li><details><summary>Install dnsmasq<span>package</span></summary><pre tabindex="0">package:
+  name: dnsmasq</pre></details></li>
+<li><details><summary>dnsmasq uses the system resolver as upstream<span>line</span></summary><pre tabindex="0">line:
+  path: /etc/default/dnsmasq
+  regexp: ^#?\s*IGNORE_RESOLVCONF=
+  line: IGNORE_RESOLVCONF=yes
+notify: dnsmasq</pre></details></li>
+<li><details><summary>dnsmasq running<span>service</span></summary><pre tabindex="0">service:
+  name: dnsmasq
+  state: started
+  enabled: true</pre></details></li>
+<li><details><summary>ufw allows DHCP (only when ufw is installed)<span>command</span></summary><pre tabindex="0">command:
+  cmd: ufw allow in on {{ nic(inputs.interface) | quote }} to any port 67 proto udp
+  unless: &#39;! command -v ufw &gt;/dev/null 2&gt;&amp;1 || ufw show added | grep -qxF {{ (&#39;&#39;ufw allow in on &#39;&#39; ~ nic(inputs.interface)
+    ~ &#39;&#39; to any port 67 proto udp&#39;&#39;) | quote }}&#39;</pre></details></li>
+      </ol>
+    </section>
+  </article>
+  <aside class="side glass">
+    <h3>Install</h3>
+    <div class="cmd"><code>proxer hub install dhcp-server</code><button type="button" data-copy="proxer hub install dhcp-server">Copy</button></div>
+    <p>Or in Proxer under Modules, Hub.</p>
+    <dl class="facts">
+<dt>Part of the set</dt><dd><a href="../../#sets">Router</a></dd><dt>Ports</dt><dd><div>67/udp DHCP</div></dd>      <dt>Runs on</dt><dd>Ubuntu, Debian</dd>
+      <dt>Needs</dt><dd>Proxer 0.13.0 or newer</dd>
+      <dt>Versions</dt>
+      <dd><div><a href="../../modules/dhcp-server/dhcp-server-1.0.0.tar.gz">1.0.0</a><small>SHA-256 823c2143a08f77e8dbc8cfdfd6e092bfd318387ef4ef6bafb13f559dd14abb8c</small></div></dd>
+      <dt>More</dt>
+      <dd><a href="https://github.com/Bernotese/proxer-hub/tree/main/modules/dhcp-server">Source on GitHub</a></dd>
+    </dl>
+  </aside>
+</div>
+</main>
+<footer class="foot wide">
+  Everything here is open source under the Apache License 2.0.
+  <a href="https://github.com/Bernotese/proxer-hub#contributing-a-module">Contribute a module</a> or
+  <a href="https://github.com/Bernotese/proxer">get Proxer</a>.
+</footer>
+</body>
+</html>

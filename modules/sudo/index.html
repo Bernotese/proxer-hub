@@ -1,0 +1,121 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self'; script-src 'self'; font-src 'self'; img-src 'self'; base-uri 'none'; form-action 'none'">
+<title>sudo - Proxer Hub</title>
+<meta name="description" content="Who may use sudo, with or without a password, plus your own sudoers rules and sudo&#39;s defaults.">
+<meta property="og:title" content="sudo - Proxer Hub">
+<meta property="og:description" content="Who may use sudo, with or without a password, plus your own sudoers rules and sudo&#39;s defaults.">
+<meta property="og:type" content="website">
+<link rel="canonical" href="https://bernotese.github.io/proxer-hub/modules/sudo/">
+<meta property="og:url" content="https://bernotese.github.io/proxer-hub/modules/sudo/">
+<link rel="icon" href="../../assets/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../../assets/site.css?v=156ef6b383">
+<script src="../../assets/site.js?v=156ef6b383"></script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="top wide">
+  <a class="brand" href="../../"><span class="orb"></span>Proxer Hub</a>
+  <nav aria-label="Main">
+    <a href="../../#modules">Modules</a>
+    <a href="../../#sets">Sets</a>
+    <a href="../../#images">Images</a>
+    <a href="https://github.com/Bernotese/proxer-hub">GitHub</a>
+  </nav>
+  <button id="theme" type="button" aria-label="Switch between light and dark"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z"/></svg></button>
+</header>
+<main id="main" class="wide">
+<p class="crumbs"><a href="../../#modules">Modules</a> / Security</p>
+<div class="head">
+  <span class="badge c-red"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 4 6v6c0 4.5 3.4 8.3 8 9 4.6-.7 8-4.5 8-9V6z"/><path d="m9 12 2 2 4-4"/></svg></span>
+  <div>
+    <h1>sudo</h1>
+    <p>Who may use sudo, with or without a password, plus your own sudoers rules and sudo&#39;s defaults.</p>
+  </div>
+</div>
+<div class="module">
+  <article>
+    <section>
+      <h2>Good to know</h2>
+      <div class="text"><p>Installs sudo and writes /etc/sudoers.d/60-proxer-sudo. The file is checked with <code>visudo -c</code> before it is put in place: when visudo rejects it, the old file stays and the step fails with visudo&#39;s message, so a typo can never break sudo on the machine.</p>
+<p>Proxer keeps access: the machine&#39;s user (Access tab) always keeps sudo without a password, which Proxer needs to run modules.</p>
+<p>&#34;Administrators&#34; get full sudo and are asked for their own password, &#34;Administrators without a password&#34; are not asked. A name starting with % is a group (%admin). The users themselves are created elsewhere (Users module, cloud-init). &#34;Own rules&#34; are sudoers lines as you would write them with visudo, e.g. <code>deploy ALL=(root) NOPASSWD: /usr/bin/systemctl restart myapp</code>.</p>
+<p>Defaults: how long a password is remembered, a log of every command in /var/log/sudo.log, and whether commands run in their own pseudo terminal (use_pty, the default of current sudo versions).</p></div>
+    </section>
+    <section>
+      <h2>Settings</h2>
+      <div class="glass">
+        <div class="input">
+          <div class="line"><h3>Administrators (password asked)</h3><code>admins</code><span>list</span></div>
+<p>Users, or groups as %name</p>        </div>
+        <div class="input">
+          <div class="line"><h3>Administrators without a password</h3><code>nopasswd_admins</code><span>list</span></div>
+<p>Users, or groups as %name</p>        </div>
+        <div class="input">
+          <div class="line"><h3>Own rules</h3><code>rules</code><span>text</span></div>
+<p>One sudoers line each</p>        </div>
+        <div class="input">
+          <div class="line"><h3>Minutes a password is remembered</h3><code>timestamp_timeout</code><span>int</span></div>
+<p>0 = ask every time, -1 = until logout</p><p>Default: <code>15</code></p>        </div>
+        <div class="input">
+          <div class="line"><h3>Log every command to /var/log/sudo.log</h3><code>log_commands</code><span>bool</span></div>
+<p>Default: <code>false</code></p>        </div>
+        <div class="input">
+          <div class="line"><h3>Run commands in their own pseudo terminal</h3><code>use_pty</code><span>bool</span></div>
+<p>Default: <code>true</code></p>        </div>
+        <div class="input">
+          <div class="line"><h3>Password attempts</h3><code>passwd_tries</code><span>int</span></div>
+<p>Default: <code>3</code></p>        </div>
+      </div>
+    </section>
+    <section>
+      <h2>What it does on the machine</h2>
+      <p class="hint">The steps run in this order. Open one to see exactly what it does.</p>
+      <ol class="steps glass">
+<li><details><summary>Install sudo<span>package</span></summary><pre tabindex="0">package:
+  name: sudo</pre></details></li>
+<li><details><summary>Folder for the new rules<span>directory</span></summary><pre tabindex="0">directory:
+  path: /etc/proxer
+  mode: &#39;0755&#39;</pre></details></li>
+<li><details><summary>New sudo rules<span>template</span></summary><pre tabindex="0">template:
+  src: sudoers.j2
+  dest: /etc/proxer/60-proxer-sudo.new
+  mode: &#39;0440&#39;</pre></details></li>
+<li><details><summary>sudo rules checked and in place<span>command</span></summary><pre tabindex="0">command:
+  cmd: |
+    new=/etc/proxer/60-proxer-sudo.new
+    if ! out=$(visudo -cf &#34;$new&#34; 2&gt;&amp;1); then
+      echo &#34;visudo rejected the new rules, the old ones stay: $out&#34; &gt;&amp;2
+      exit 1
+    fi
+    install -m 0440 -o root -g root &#34;$new&#34; /etc/sudoers.d/.60-proxer-sudo.tmp
+    mv -f /etc/sudoers.d/.60-proxer-sudo.tmp /etc/sudoers.d/60-proxer-sudo
+  unless: cmp -s /etc/proxer/60-proxer-sudo.new /etc/sudoers.d/60-proxer-sudo</pre></details></li>
+      </ol>
+    </section>
+  </article>
+  <aside class="side glass">
+    <h3>Install</h3>
+    <div class="cmd"><code>proxer hub install sudo</code><button type="button" data-copy="proxer hub install sudo">Copy</button></div>
+    <p>Or in Proxer under Modules, Hub.</p>
+    <dl class="facts">
+      <dt>Runs on</dt><dd>Ubuntu, Debian</dd>
+      <dt>Needs</dt><dd>Proxer 0.13.0 or newer</dd>
+      <dt>Versions</dt>
+      <dd><div><a href="../../modules/sudo/sudo-1.0.0.tar.gz">1.0.0</a><small>SHA-256 bb21aefd09ff85ad2e258a4d52956259207d9321675148abb684c11236d50bca</small></div></dd>
+      <dt>More</dt>
+      <dd><a href="https://github.com/Bernotese/proxer-hub/tree/main/modules/sudo">Source on GitHub</a><br><a href="https://www.sudo.ws">Documentation of the software</a></dd>
+    </dl>
+  </aside>
+</div>
+</main>
+<footer class="foot wide">
+  Everything here is open source under the Apache License 2.0.
+  <a href="https://github.com/Bernotese/proxer-hub#contributing-a-module">Contribute a module</a> or
+  <a href="https://github.com/Bernotese/proxer">get Proxer</a>.
+</footer>
+</body>
+</html>
