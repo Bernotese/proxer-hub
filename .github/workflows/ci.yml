@@ -1,5 +1,5 @@
-# Proxer Hub CI: validate and test every module on pull requests and on main; on main, publish the index
-# and the archives of new module versions to the branch gh-pages.
+# Proxer Hub CI: validate and test every module on pull requests and on main; on main, publish the index,
+# the archives of new module versions and the website to the branch gh-pages (served by GitHub Pages).
 name: CI
 
 on:

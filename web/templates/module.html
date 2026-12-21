@@ -1,0 +1,65 @@
+{% extends "base.html" %}
+{% import "base.html" as ui with context %}
+{% block main %}
+<p class="crumbs"><a href="../../#modules">Modules</a> / {{ m.category }}</p>
+<div class="head">
+  <span class="badge c-{{ look[1] }}">{{ ui.icon(m.icon or look[0]) }}</span>
+  <div>
+    <h1>{{ m.name }}</h1>
+    <p>{{ m.description }}</p>
+  </div>
+</div>
+<div class="module">
+  <article>
+    {% if notes %}
+    <section>
+      <h2>Good to know</h2>
+      <div class="text">{{ notes }}</div>
+    </section>
+    {% endif %}
+    <section>
+      <h2>Settings</h2>
+      {% if m.inputs %}
+      <div class="glass">
+        {% for key, i in m.inputs.items() %}
+        <div class="input">
+          <div class="line"><h3>{{ i.label or key }}</h3><code>{{ key }}</code><span>{{ i.type }}{% if i.required %}, required{% endif %}</span></div>
+          {% if i.help %}<p>{{ i.help | inline_code }}</p>{% endif %}
+          {% if i.options %}<p>One of {% for o in i.options %}<code>{{ o }}</code>{% if not loop.last %}, {% endif %}{% endfor %}</p>{% endif %}
+          {% if i.default not in (none, '', []) %}<p>Default: <code>{{ i.default | value }}</code></p>{% endif %}
+        </div>
+        {% endfor %}
+      </div>
+      {% else %}
+      <p class="muted">There is nothing to set.</p>
+      {% endif %}
+    </section>
+    <section>
+      <h2>What it does on the machine</h2>
+      <p class="hint">The steps run in this order. Open one to see exactly what it does.</p>
+      <ol class="steps glass">
+        {% for s in steps -%}
+        <li><details><summary>{{ s.title }}<span>{{ s.kind }}</span></summary><pre tabindex="0">{{ s.source }}</pre></details></li>
+        {% endfor %}
+      </ol>
+    </section>
+  </article>
+  <aside class="side glass">
+    <h3>Install</h3>
+    {{ ui.command('proxer hub install ' ~ m.id) }}
+    <p>Or in Proxer under Modules, Hub.</p>
+    <dl class="facts">
+      {% if m.requires %}<dt>Installs with it</dt><dd>{{ links(m.requires) }}</dd>{% endif %}
+      {% if m.conflicts %}<dt>Not together with</dt><dd>{{ links(m.conflicts) }}</dd>{% endif %}
+      {% if in_sets %}<dt>Part of the set</dt><dd>{% for id, name in in_sets %}<a href="../../#sets">{{ name }}</a>{% if not loop.last %}, {% endif %}{% endfor %}</dd>{% endif %}
+      {% if m.ports %}<dt>Ports</dt><dd>{% for p in m.ports %}<div>{{ p.port }}/{{ p.proto }}{% if p.label %} {{ p.label }}{% endif %}</div>{% endfor %}</dd>{% endif %}
+      <dt>Runs on</dt><dd>{{ m.os | map('capitalize') | join(', ') }}</dd>
+      <dt>Needs</dt><dd>Proxer {{ m.min_proxer }} or newer</dd>
+      <dt>Versions</dt>
+      <dd>{% for v in versions %}<div><a href="{{ '../../' ~ v.archive }}">{{ v.version }}</a>{% if loop.first %}<small>SHA-256 {{ v.sha256 }}</small>{% endif %}</div>{% endfor %}</dd>
+      <dt>More</dt>
+      <dd><a href="{{ repo }}/tree/main/modules/{{ m.id }}">Source on GitHub</a>{% if m.homepage %}<br><a href="{{ m.homepage }}">Documentation of the software</a>{% endif %}</dd>
+    </dl>
+  </aside>
+</div>
+{% endblock %}

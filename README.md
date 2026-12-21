@@ -4,6 +4,8 @@ Modules and images for [Proxer](https://github.com/Bernotese/proxer), the web UI
 VMs of a Proxmox homelab. Proxer ships without any: you pick what you need from this hub, in the
 UI under **Modules** and **Images**, or with `proxer hub install <id>`.
 
+**Browse the hub: [bernotese.github.io/proxer-hub](https://bernotese.github.io/proxer-hub/)**
+
 - **Modules** install and configure software on a machine: Docker, Nginx, PostgreSQL, a firewall,
   a router and more. Each is a small YAML file of check-then-fix steps.
 - **Images** are OS cloud images that Proxer turns into Proxmox templates.
@@ -20,6 +22,7 @@ images/<id>.yaml             an image definition
 sets/<id>.yaml               a bundle of modules
 tests/                       tests of the modules
 tools/hub.py                 validates the hub and builds what Proxer downloads
+tools/website.py, web/       the website: page generator, templates, styles
 ```
 
 Browse [modules/](modules), [images/](images) and [sets/](sets); every module has a README.
@@ -31,6 +34,8 @@ On every merge to `main`, CI publishes to the branch `gh-pages`:
 - `index.json`: every module with all its versions (name, description, category, requirements,
   the oldest Proxer version it works with, archive and SHA-256), the images and the sets
 - `modules/<id>/<id>-<version>.tar.gz`: one archive per module version
+- the [website](https://bernotese.github.io/proxer-hub/): a searchable start page and one page per module,
+  generated from the same files. Proxer does not read it.
 
 Proxer reads
 `https://raw.githubusercontent.com/Bernotese/proxer-hub/gh-pages/index.json`, verifies the checksum
@@ -90,6 +95,8 @@ python3 -m venv .venv
 .venv/bin/ruff check .
 git fetch origin gh-pages && git worktree add site origin/gh-pages
 .venv/bin/python tools/hub.py check --site site  # no published version was changed
+.venv/bin/python tools/hub.py build --site site  # what CI publishes, with the website
+python3 -m http.server -d site 8000              # look at the website on http://localhost:8000
 ```
 
 Tests live in `tests/` and run the modules with Proxer's own engine against a scripted guest, never

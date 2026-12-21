@@ -1,0 +1,80 @@
+"""The website next to index.json: every page is there, every local link has a target, text is escaped."""
+import json
+import re
+import sys
+from html.parser import HTMLParser
+from pathlib import Path
+
+import pytest
+
+ROOT = Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(ROOT / "tools"))
+import hub  # noqa: E402
+import website  # noqa: E402
+
+
+@pytest.fixture(scope="module")
+def site(tmp_path_factory) -> Path:
+    out = tmp_path_factory.mktemp("site")
+    old = out / "modules" / "removed-module"
+    old.mkdir(parents=True)
+    (old / "index.html").write_text("old page")
+    (old / "removed-module-1.0.0.tar.gz").write_bytes(b"published")
+    hub.build(out)
+    return out
+
+
+class Page(HTMLParser):
+    def __init__(self, path: Path):
+        super().__init__()
+        self.links: list[str] = []
+        self.ids: set[str] = set()
+        self.feed(path.read_text())
+
+    def handle_starttag(self, tag, attrs):
+        a = dict(attrs)
+        if a.get("id"):
+            self.ids.add(a["id"])
+        if tag in ("a", "link", "script") and (a.get("href") or a.get("src")):
+            self.links.append(a.get("href") or a["src"])
+
+
+def test_every_module_has_a_page_and_is_listed(site):
+    index = json.loads((site / "index.json").read_text())
+    start = Page(site / "index.html")
+    for mid in index["modules"]:
+        assert (site / "modules" / mid / "index.html").is_file()
+        assert f"modules/{mid}/" in start.links
+
+
+def test_local_links_have_a_target(site):
+    for path in site.rglob("*.html"):
+        for link in Page(path).links:
+            if link.startswith(website.SITE_URL):
+                target = site / re.split(r"[?#]", link.removeprefix(website.SITE_URL))[0]
+            elif link.startswith("https://"):
+                continue
+            else:
+                target = path.parent / re.split(r"[?#]", link)[0] if not link.startswith("#") else path
+            target = target / "index.html" if target.is_dir() else target
+            assert target.is_file(), f"{path.relative_to(site)}: {link}"
+            anchor = link.partition("#")[2]
+            assert not anchor or anchor in Page(target).ids, f"{path.relative_to(site)}: {link}"
+
+
+def test_a_removed_module_loses_its_page_but_keeps_its_archives(site):
+    old = site / "modules" / "removed-module"
+    assert not (old / "index.html").exists()
+    assert (old / "removed-module-1.0.0.tar.gz").is_file()
+
+
+def test_a_second_build_changes_nothing(site):
+    before = {p: p.read_bytes() for p in site.rglob("*") if p.is_file()}
+    hub.build(site)
+    assert before == {p: p.read_bytes() for p in site.rglob("*") if p.is_file()}
+
+
+def test_notes_are_escaped():
+    html = website.notes_html("Uses `<name>` & more\nin one line.\n\n- first\n  goes on\n- <script>")
+    assert html == ("<p>Uses <code>&lt;name&gt;</code> &amp; more in one line.</p>\n"
+                    "<ul><li>first goes on</li><li>&lt;script&gt;</li></ul>")
