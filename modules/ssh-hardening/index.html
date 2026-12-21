@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self'; script-src 'self'; font-src 'self'; img-src 'self'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self'; script-src 'self'; font-src 'self'; img-src 'self'; base-uri 'none'; form-action 'self'">
 <title>SSH hardening - Proxer Hub</title>
 <meta name="description" content="SSH logins with keys only and no root password login.">
 <meta property="og:title" content="SSH hardening - Proxer Hub">
@@ -12,25 +12,25 @@
 <link rel="canonical" href="https://bernotese.github.io/proxer-hub/modules/ssh-hardening/">
 <meta property="og:url" content="https://bernotese.github.io/proxer-hub/modules/ssh-hardening/">
 <link rel="icon" href="../../assets/favicon.svg" type="image/svg+xml">
-<link rel="stylesheet" href="../../assets/site.css?v=156ef6b383">
-<script src="../../assets/site.js?v=156ef6b383"></script>
+<link rel="stylesheet" href="../../assets/site.css?v=19812aef1c">
+<script src="../../assets/site.js?v=19812aef1c"></script>
 </head>
 <body>
 <a class="skip" href="#main">Skip to content</a>
 <header class="top wide">
   <a class="brand" href="../../"><span class="orb"></span>Proxer Hub</a>
   <nav aria-label="Main">
-    <a href="../../#modules">Modules</a>
-    <a href="../../#sets">Sets</a>
-    <a href="../../#images">Images</a>
-    <a href="https://github.com/Bernotese/proxer-hub">GitHub</a>
+<a href="../../modules/" aria-current="true">Modules</a>
+<a href="../../images/">Images</a>
+<a href="../../sets/">Sets</a>
+<a href="https://github.com/Bernotese/proxer-hub">GitHub</a>
   </nav>
   <button id="theme" type="button" aria-label="Switch between light and dark"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z"/></svg></button>
 </header>
 <main id="main" class="wide">
-<p class="crumbs"><a href="../../#modules">Modules</a> / Security</p>
+<p class="crumbs"><a href="../">Modules</a> / <a href="../?group=Security">Security</a></p>
 <div class="head">
-  <span class="badge c-red"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m5 7 5 5-5 5"/><path d="M12 18h7"/></svg></span>
+  <span class="tile c-red"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m5 7 5 5-5 5"/><path d="M12 18h7"/></svg></span>
   <div>
     <h1>SSH hardening</h1>
     <p>SSH logins with keys only and no root password login.</p>
@@ -73,7 +73,7 @@ notify: ssh</pre></details></li>
     <div class="cmd"><code>proxer hub install ssh-hardening</code><button type="button" data-copy="proxer hub install ssh-hardening">Copy</button></div>
     <p>Or in Proxer under Modules, Hub.</p>
     <dl class="facts">
-<dt>Part of the set</dt><dd><a href="../../#sets">Base setup</a></dd>      <dt>Runs on</dt><dd>Ubuntu, Debian</dd>
+<dt>Part of the set</dt><dd><a href="../../sets/#base">Base setup</a></dd>      <dt>Runs on</dt><dd>Ubuntu, Debian</dd>
       <dt>Needs</dt><dd>Proxer 0.13.0 or newer</dd>
       <dt>Versions</dt>
       <dd><div><a href="../../modules/ssh-hardening/ssh-hardening-1.0.0.tar.gz">1.0.0</a><small>SHA-256 1343e3a2efbc05fd640d116efc56b22f684612080fbc1e3ab69505133aa6e15f</small></div></dd>
@@ -87,6 +87,8 @@ notify: ssh</pre></details></li>
   Everything here is open source under the Apache License 2.0.
   <a href="https://github.com/Bernotese/proxer-hub#contributing-a-module">Contribute a module</a> or
   <a href="https://github.com/Bernotese/proxer">get Proxer</a>.
+  Product names and logos belong to their owners, who do not endorse this site.
+  <a href="../../logos/">About the logos</a>
 </footer>
 </body>
 </html>

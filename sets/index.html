@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self'; script-src 'self'; font-src 'self'; img-src 'self'; base-uri 'none'; form-action 'self'">
+<title>Sets - Proxer Hub</title>
+<meta name="description" content="Modules that belong together, installed in one go.">
+<meta property="og:title" content="Sets - Proxer Hub">
+<meta property="og:description" content="Modules that belong together, installed in one go.">
+<meta property="og:type" content="website">
+<link rel="canonical" href="https://bernotese.github.io/proxer-hub/sets/">
+<meta property="og:url" content="https://bernotese.github.io/proxer-hub/sets/">
+<link rel="icon" href="../assets/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../assets/site.css?v=19812aef1c">
+<script src="../assets/site.js?v=19812aef1c"></script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="top wide">
+  <a class="brand" href="../"><span class="orb"></span>Proxer Hub</a>
+  <nav aria-label="Main">
+<a href="../modules/">Modules</a>
+<a href="../images/">Images</a>
+<a href="../sets/" aria-current="page">Sets</a>
+<a href="https://github.com/Bernotese/proxer-hub">GitHub</a>
+  </nav>
+  <button id="theme" type="button" aria-label="Switch between light and dark"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z"/></svg></button>
+</header>
+<main id="main" class="wide">
+<div class="intro">
+  <h1>Sets</h1>
+  <p>Modules that belong together, installed in one go.</p>
+</div>
+<div class="sets">
+  <section id="base" class="group glass set">
+    <h3>Base setup</h3>
+    <p>What every machine should have - disks, guest agent, time zone, package sources, security updates, SSH hardening and a bounded journal. A good baseline.</p>
+    <div class="chips"><a href="../modules/disks/">Disks and file systems</a><a href="../modules/qemu-guest-agent/">QEMU guest agent</a><a href="../modules/timezone/">Timezone</a><a href="../modules/apt/">APT packages</a><a href="../modules/unattended-upgrades/">Unattended upgrades</a><a href="../modules/ssh-hardening/">SSH hardening</a><a href="../modules/journald/">Journal (journald)</a></div>
+    <div class="cmd"><code>proxer hub install --set base</code><button type="button" data-copy="proxer hub install --set base">Copy</button></div>
+  </section>
+  <section id="router" class="group glass set">
+    <h3>Router</h3>
+    <p>Turns a machine with two network cards into a router - NAT, a firewall, port forwarding, DHCP and DNS for the network behind it.</p>
+    <div class="chips"><a href="../modules/router/">Router (forwarding and NAT)</a><a href="../modules/router-firewall/">Router firewall</a><a href="../modules/port-forward/">Port forwards</a><a href="../modules/dhcp-server/">DHCP server</a><a href="../modules/dns-forwarder/">DNS forwarder</a></div>
+    <div class="cmd"><code>proxer hub install --set router</code><button type="button" data-copy="proxer hub install --set router">Copy</button></div>
+  </section>
+</div>
+</main>
+<footer class="foot wide">
+  Everything here is open source under the Apache License 2.0.
+  <a href="https://github.com/Bernotese/proxer-hub#contributing-a-module">Contribute a module</a> or
+  <a href="https://github.com/Bernotese/proxer">get Proxer</a>.
+  Product names and logos belong to their owners, who do not endorse this site.
+  <a href="../logos/">About the logos</a>
+</footer>
+</body>
+</html>

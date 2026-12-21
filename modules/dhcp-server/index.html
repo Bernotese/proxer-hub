@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self'; script-src 'self'; font-src 'self'; img-src 'self'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self'; script-src 'self'; font-src 'self'; img-src 'self'; base-uri 'none'; form-action 'self'">
 <title>DHCP server - Proxer Hub</title>
 <meta name="description" content="Hands out addresses, gateway and DNS servers on one network of the machine (dnsmasq), e.g. the LAN of a router.">
 <meta property="og:title" content="DHCP server - Proxer Hub">
@@ -12,25 +12,25 @@
 <link rel="canonical" href="https://bernotese.github.io/proxer-hub/modules/dhcp-server/">
 <meta property="og:url" content="https://bernotese.github.io/proxer-hub/modules/dhcp-server/">
 <link rel="icon" href="../../assets/favicon.svg" type="image/svg+xml">
-<link rel="stylesheet" href="../../assets/site.css?v=156ef6b383">
-<script src="../../assets/site.js?v=156ef6b383"></script>
+<link rel="stylesheet" href="../../assets/site.css?v=19812aef1c">
+<script src="../../assets/site.js?v=19812aef1c"></script>
 </head>
 <body>
 <a class="skip" href="#main">Skip to content</a>
 <header class="top wide">
   <a class="brand" href="../../"><span class="orb"></span>Proxer Hub</a>
   <nav aria-label="Main">
-    <a href="../../#modules">Modules</a>
-    <a href="../../#sets">Sets</a>
-    <a href="../../#images">Images</a>
-    <a href="https://github.com/Bernotese/proxer-hub">GitHub</a>
+<a href="../../modules/" aria-current="true">Modules</a>
+<a href="../../images/">Images</a>
+<a href="../../sets/">Sets</a>
+<a href="https://github.com/Bernotese/proxer-hub">GitHub</a>
   </nav>
   <button id="theme" type="button" aria-label="Switch between light and dark"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z"/></svg></button>
 </header>
 <main id="main" class="wide">
-<p class="crumbs"><a href="../../#modules">Modules</a> / Network</p>
+<p class="crumbs"><a href="../">Modules</a> / <a href="../?group=Network">Network</a></p>
 <div class="head">
-  <span class="badge c-teal"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 3h6v5H9z"/><path d="M3 16h6v5H3z"/><path d="M15 16h6v5h-6z"/><path d="M12 8v4"/><path d="M6 16v-4h12v4"/></svg></span>
+  <span class="tile c-teal"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 3h6v5H9z"/><path d="M3 16h6v5H3z"/><path d="M15 16h6v5h-6z"/><path d="M12 8v4"/><path d="M6 16v-4h12v4"/></svg></span>
   <div>
     <h1>DHCP server</h1>
     <p>Hands out addresses, gateway and DNS servers on one network of the machine (dnsmasq), e.g. the LAN of a router.</p>
@@ -111,7 +111,7 @@ notify: dnsmasq</pre></details></li>
     <div class="cmd"><code>proxer hub install dhcp-server</code><button type="button" data-copy="proxer hub install dhcp-server">Copy</button></div>
     <p>Or in Proxer under Modules, Hub.</p>
     <dl class="facts">
-<dt>Part of the set</dt><dd><a href="../../#sets">Router</a></dd><dt>Ports</dt><dd><div>67/udp DHCP</div></dd>      <dt>Runs on</dt><dd>Ubuntu, Debian</dd>
+<dt>Part of the set</dt><dd><a href="../../sets/#router">Router</a></dd><dt>Ports</dt><dd><div>67/udp DHCP</div></dd>      <dt>Runs on</dt><dd>Ubuntu, Debian</dd>
       <dt>Needs</dt><dd>Proxer 0.13.0 or newer</dd>
       <dt>Versions</dt>
       <dd><div><a href="../../modules/dhcp-server/dhcp-server-1.0.0.tar.gz">1.0.0</a><small>SHA-256 823c2143a08f77e8dbc8cfdfd6e092bfd318387ef4ef6bafb13f559dd14abb8c</small></div></dd>
@@ -125,6 +125,8 @@ notify: dnsmasq</pre></details></li>
   Everything here is open source under the Apache License 2.0.
   <a href="https://github.com/Bernotese/proxer-hub#contributing-a-module">Contribute a module</a> or
   <a href="https://github.com/Bernotese/proxer">get Proxer</a>.
+  Product names and logos belong to their owners, who do not endorse this site.
+  <a href="../../logos/">About the logos</a>
 </footer>
 </body>
 </html>

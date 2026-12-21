@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self'; script-src 'self'; font-src 'self'; img-src 'self'; base-uri 'none'; form-action 'self'">
+<title>Images - Proxer Hub</title>
+<meta name="description" content="Cloud images of operating systems. Proxer turns them into Proxmox templates for new machines.">
+<meta property="og:title" content="Images - Proxer Hub">
+<meta property="og:description" content="Cloud images of operating systems. Proxer turns them into Proxmox templates for new machines.">
+<meta property="og:type" content="website">
+<link rel="canonical" href="https://bernotese.github.io/proxer-hub/images/">
+<meta property="og:url" content="https://bernotese.github.io/proxer-hub/images/">
+<link rel="icon" href="../assets/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../assets/site.css?v=19812aef1c">
+<script src="../assets/site.js?v=19812aef1c"></script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="top wide">
+  <a class="brand" href="../"><span class="orb"></span>Proxer Hub</a>
+  <nav aria-label="Main">
+<a href="../modules/">Modules</a>
+<a href="../images/" aria-current="page">Images</a>
+<a href="../sets/">Sets</a>
+<a href="https://github.com/Bernotese/proxer-hub">GitHub</a>
+  </nav>
+  <button id="theme" type="button" aria-label="Switch between light and dark"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z"/></svg></button>
+</header>
+<main id="main" class="wide">
+<div class="intro">
+  <h1>Images</h1>
+  <p>Cloud images of operating systems. Proxer turns them into Proxmox templates for new machines.</p>
+  <div class="find">
+    <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M11 4a7 7 0 1 0 0 14 7 7 0 0 0 0-14z"/><path d="m20 20-4-4"/></svg>
+    <input id="search" type="search" placeholder="Search images" aria-label="Search images" autocomplete="off">
+    <span id="found" role="status"></span>
+  </div>
+</div>
+<div class="browse">
+  <div class="cats" role="group" aria-label="Filter by system">
+    <button type="button" data-filter="" aria-pressed="true">All images</button>
+<button type="button" class="c-gray" data-filter="Debian" aria-pressed="false"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18z"/><path d="M12 10a2 2 0 1 0 0 4 2 2 0 0 0 0-4z"/></svg>Debian<span>2</span></button>
+<button type="button" class="c-gray" data-filter="Ubuntu" aria-pressed="false"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18z"/><path d="M12 10a2 2 0 1 0 0 4 2 2 0 0 0 0-4z"/></svg>Ubuntu<span>3</span></button>
+  </div>
+  <div id="results">
+    <p id="nothing" hidden>No images match. <button type="button" id="reset">Show all images</button></p>
+    <section class="group glass" data-group>
+      <h2 class="c-gray"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18z"/><path d="M12 10a2 2 0 1 0 0 4 2 2 0 0 0 0-4z"/></svg>Debian</h2>
+<div class="row" data-in="Debian" data-search="debian-12 debian 12 (bookworm) the official debian generic cloud image, amd64. debian"><a class="tile logo" href="https://www.debian.org" title="Debian website"><img src="../assets/logos/debian.svg?v=19812aef1c" alt="Debian website"></a><a class="name" href="debian-12/">Debian 12 (Bookworm)</a><p>The official Debian generic cloud image, amd64.</p><span class="ver">1.0.0</span></div>
+<div class="row" data-in="Debian" data-search="debian-13 debian 13 (trixie) the official debian generic cloud image, amd64. debian"><a class="tile logo" href="https://www.debian.org" title="Debian website"><img src="../assets/logos/debian.svg?v=19812aef1c" alt="Debian website"></a><a class="name" href="debian-13/">Debian 13 (Trixie)</a><p>The official Debian generic cloud image, amd64.</p><span class="ver">1.0.0</span></div>
+    </section>
+    <section class="group glass" data-group>
+      <h2 class="c-gray"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18z"/><path d="M12 10a2 2 0 1 0 0 4 2 2 0 0 0 0-4z"/></svg>Ubuntu</h2>
+<div class="row" data-in="Ubuntu" data-search="ubuntu-22.04 ubuntu 22.04 lts (jammy) the official ubuntu server cloud image, amd64. supported by canonical until 2027. ubuntu"><span class="tile c-gray"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18z"/><path d="M12 10a2 2 0 1 0 0 4 2 2 0 0 0 0-4z"/></svg></span><a class="name" href="ubuntu-22.04/">Ubuntu 22.04 LTS (Jammy)</a><p>The official Ubuntu Server cloud image, amd64. Supported by Canonical until 2027.</p><span class="ver">1.0.0</span></div>
+<div class="row" data-in="Ubuntu" data-search="ubuntu-24.04 ubuntu 24.04 lts (noble) the official ubuntu server cloud image, amd64. supported by canonical until 2029. ubuntu"><span class="tile c-gray"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18z"/><path d="M12 10a2 2 0 1 0 0 4 2 2 0 0 0 0-4z"/></svg></span><a class="name" href="ubuntu-24.04/">Ubuntu 24.04 LTS (Noble)</a><p>The official Ubuntu Server cloud image, amd64. Supported by Canonical until 2029.</p><span class="ver">1.0.0</span></div>
+<div class="row" data-in="Ubuntu" data-search="ubuntu-26.04 ubuntu 26.04 lts (resolute) the official ubuntu server cloud image, amd64. supported by canonical until 2031. ubuntu"><span class="tile c-gray"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18z"/><path d="M12 10a2 2 0 1 0 0 4 2 2 0 0 0 0-4z"/></svg></span><a class="name" href="ubuntu-26.04/">Ubuntu 26.04 LTS (Resolute)</a><p>The official Ubuntu Server cloud image, amd64. Supported by Canonical until 2031.</p><span class="ver">1.0.0</span></div>
+    </section>
+  </div>
+</div>
+</main>
+<footer class="foot wide">
+  Everything here is open source under the Apache License 2.0.
+  <a href="https://github.com/Bernotese/proxer-hub#contributing-a-module">Contribute a module</a> or
+  <a href="https://github.com/Bernotese/proxer">get Proxer</a>.
+  Product names and logos belong to their owners, who do not endorse this site.
+  <a href="../logos/">About the logos</a>
+</footer>
+</body>
+</html>

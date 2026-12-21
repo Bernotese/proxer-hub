@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self'; script-src 'self'; font-src 'self'; img-src 'self'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self'; script-src 'self'; font-src 'self'; img-src 'self'; base-uri 'none'; form-action 'self'">
 <title>Port forwards - Proxer Hub</title>
 <meta name="description" content="Forwards ports that arrive on the WAN interface of a router to machines in the LAN.">
 <meta property="og:title" content="Port forwards - Proxer Hub">
@@ -12,25 +12,25 @@
 <link rel="canonical" href="https://bernotese.github.io/proxer-hub/modules/port-forward/">
 <meta property="og:url" content="https://bernotese.github.io/proxer-hub/modules/port-forward/">
 <link rel="icon" href="../../assets/favicon.svg" type="image/svg+xml">
-<link rel="stylesheet" href="../../assets/site.css?v=156ef6b383">
-<script src="../../assets/site.js?v=156ef6b383"></script>
+<link rel="stylesheet" href="../../assets/site.css?v=19812aef1c">
+<script src="../../assets/site.js?v=19812aef1c"></script>
 </head>
 <body>
 <a class="skip" href="#main">Skip to content</a>
 <header class="top wide">
   <a class="brand" href="../../"><span class="orb"></span>Proxer Hub</a>
   <nav aria-label="Main">
-    <a href="../../#modules">Modules</a>
-    <a href="../../#sets">Sets</a>
-    <a href="../../#images">Images</a>
-    <a href="https://github.com/Bernotese/proxer-hub">GitHub</a>
+<a href="../../modules/" aria-current="true">Modules</a>
+<a href="../../images/">Images</a>
+<a href="../../sets/">Sets</a>
+<a href="https://github.com/Bernotese/proxer-hub">GitHub</a>
   </nav>
   <button id="theme" type="button" aria-label="Switch between light and dark"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z"/></svg></button>
 </header>
 <main id="main" class="wide">
-<p class="crumbs"><a href="../../#modules">Modules</a> / Network</p>
+<p class="crumbs"><a href="../">Modules</a> / <a href="../?group=Network">Network</a></p>
 <div class="head">
-  <span class="badge c-teal"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 3h6v5H9z"/><path d="M3 16h6v5H3z"/><path d="M15 16h6v5h-6z"/><path d="M12 8v4"/><path d="M6 16v-4h12v4"/></svg></span>
+  <span class="tile c-teal"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 3h6v5H9z"/><path d="M3 16h6v5H3z"/><path d="M15 16h6v5h-6z"/><path d="M12 8v4"/><path d="M6 16v-4h12v4"/></svg></span>
   <div>
     <h1>Port forwards</h1>
     <p>Forwards ports that arrive on the WAN interface of a router to machines in the LAN.</p>
@@ -110,7 +110,7 @@ command:
     <div class="cmd"><code>proxer hub install port-forward</code><button type="button" data-copy="proxer hub install port-forward">Copy</button></div>
     <p>Or in Proxer under Modules, Hub.</p>
     <dl class="facts">
-<dt>Installs with it</dt><dd><a href="../router/">Router (forwarding and NAT)</a></dd><dt>Part of the set</dt><dd><a href="../../#sets">Router</a></dd>      <dt>Runs on</dt><dd>Ubuntu, Debian</dd>
+<dt>Installs with it</dt><dd><a href="../router/">Router (forwarding and NAT)</a></dd><dt>Part of the set</dt><dd><a href="../../sets/#router">Router</a></dd>      <dt>Runs on</dt><dd>Ubuntu, Debian</dd>
       <dt>Needs</dt><dd>Proxer 0.13.0 or newer</dd>
       <dt>Versions</dt>
       <dd><div><a href="../../modules/port-forward/port-forward-1.0.0.tar.gz">1.0.0</a><small>SHA-256 abd0cf3e1793e8f8be2ed019e18e5173699cc6a2b5324f685519975d488b43ea</small></div></dd>
@@ -124,6 +124,8 @@ command:
   Everything here is open source under the Apache License 2.0.
   <a href="https://github.com/Bernotese/proxer-hub#contributing-a-module">Contribute a module</a> or
   <a href="https://github.com/Bernotese/proxer">get Proxer</a>.
+  Product names and logos belong to their owners, who do not endorse this site.
+  <a href="../../logos/">About the logos</a>
 </footer>
 </body>
 </html>
