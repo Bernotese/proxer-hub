@@ -35,16 +35,26 @@ class Page(HTMLParser):
         a = dict(attrs)
         if a.get("id"):
             self.ids.add(a["id"])
-        if tag in ("a", "link", "script") and (a.get("href") or a.get("src")):
+        if tag in ("a", "img", "link", "script") and (a.get("href") or a.get("src")):
             self.links.append(a.get("href") or a["src"])
 
 
-def test_every_module_has_a_page_and_is_listed(site):
+@pytest.mark.parametrize("area", ["modules", "images"])
+def test_everything_has_a_page_and_is_in_its_own_list(site, area):
     index = json.loads((site / "index.json").read_text())
-    start = Page(site / "index.html")
-    for mid in index["modules"]:
-        assert (site / "modules" / mid / "index.html").is_file()
-        assert f"modules/{mid}/" in start.links
+    listed = {link for link in Page(site / area / "index.html").links if re.fullmatch(r"[a-z0-9.-]+/", link)}
+    assert listed - {"../"} == {f"{i}/" for i in index[area]}
+    assert all((site / area / i / "index.html").is_file() for i in index[area])
+
+
+def test_logos_are_credited_and_belong_to_something():
+    brand = json.loads((website.WEB / "logos.json").read_text())
+    ids = {d.name for d in hub.module_dirs()}
+    assert set(brand["modules"]) <= ids
+    assert {*brand["modules"].values(), *brand["os"].values()} == set(brand["logos"])
+    files = {p.name for p in (website.WEB / "assets" / "logos").iterdir()}
+    assert files == {logo["file"] for logo in brand["logos"].values()}
+    assert all(logo["credit"] and logo["licence"] and logo["terms"] for logo in brand["logos"].values())
 
 
 def test_local_links_have_a_target(site):

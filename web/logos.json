@@ -1,0 +1,39 @@
+{
+ "logos": {
+  "debian": {
+   "name": "Debian", "file": "debian.svg", "home": "https://www.debian.org",
+   "credit": "The Debian Open Use Logo, copyright 1999 Software in the Public Interest, Inc.",
+   "licence": "CC BY-SA 3.0", "terms": "https://www.debian.org/logos/"
+  },
+  "httpd": {
+   "name": "Apache HTTP Server", "file": "httpd.svg", "home": "https://httpd.apache.org", "wide": true,
+   "credit": "Apache HTTP Server and its logo are trademarks of The Apache Software Foundation.",
+   "licence": "Apache License 2.0", "terms": "https://www.apache.org/foundation/marks/"
+  },
+  "prometheus": {
+   "name": "Prometheus", "file": "prometheus.svg", "home": "https://prometheus.io",
+   "credit": "Prometheus and its logo are trademarks of The Linux Foundation.",
+   "licence": "Trademark usage guidelines", "terms": "https://www.linuxfoundation.org/legal/trademark-usage"
+  },
+  "qemu": {
+   "name": "QEMU", "file": "qemu.svg", "home": "https://www.qemu.org",
+   "credit": "The QEMU logo by Benoît Canet.",
+   "licence": "CC BY 3.0", "terms": "https://creativecommons.org/licenses/by/3.0/"
+  },
+  "restic": {
+   "name": "restic", "file": "restic.png", "home": "https://restic.net",
+   "credit": "The restic logo, copyright 2014 Alexander Neumann, scaled down.",
+   "licence": "BSD 2-Clause", "terms": "https://github.com/restic/restic/blob/master/LICENSE"
+  },
+  "zsh": {
+   "name": "Zsh", "file": "zsh.svg", "home": "https://www.zsh.org",
+   "credit": "The Zsh logo by Justin Dorfman and contributors.",
+   "licence": "CC BY-SA 4.0", "terms": "https://github.com/Zsh-art/logo"
+  }
+ },
+ "modules": {
+  "apache": "httpd", "mysql-exporter": "prometheus", "node-exporter": "prometheus", "prometheus": "prometheus",
+  "qemu-guest-agent": "qemu", "restic-backup": "restic", "zsh": "zsh"
+ },
+ "os": {"debian": "debian"}
+}

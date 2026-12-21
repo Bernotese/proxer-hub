@@ -1,9 +1,9 @@
 {% extends "base.html" %}
-{% import "base.html" as ui with context %}
+{% import "macros.html" as ui with context %}
 {% block main %}
-<p class="crumbs"><a href="../../#modules">Modules</a> / {{ m.category }}</p>
+<p class="crumbs"><a href="../">Modules</a> / <a href="../?group={{ m.category | urlencode }}">{{ m.category }}</a></p>
 <div class="head">
-  <span class="badge c-{{ look[1] }}">{{ ui.icon(m.icon or look[0]) }}</span>
+  {{ ui.tile(logo, m.icon or look[0], look[1], wide=true) }}
   <div>
     <h1>{{ m.name }}</h1>
     <p>{{ m.description }}</p>
@@ -51,7 +51,7 @@
     <dl class="facts">
       {% if m.requires %}<dt>Installs with it</dt><dd>{{ links(m.requires) }}</dd>{% endif %}
       {% if m.conflicts %}<dt>Not together with</dt><dd>{{ links(m.conflicts) }}</dd>{% endif %}
-      {% if in_sets %}<dt>Part of the set</dt><dd>{% for id, name in in_sets %}<a href="../../#sets">{{ name }}</a>{% if not loop.last %}, {% endif %}{% endfor %}</dd>{% endif %}
+      {% if in_sets %}<dt>Part of the set</dt><dd>{% for id, name in in_sets %}<a href="../../sets/#{{ id }}">{{ name }}</a>{% if not loop.last %}, {% endif %}{% endfor %}</dd>{% endif %}
       {% if m.ports %}<dt>Ports</dt><dd>{% for p in m.ports %}<div>{{ p.port }}/{{ p.proto }}{% if p.label %} {{ p.label }}{% endif %}</div>{% endfor %}</dd>{% endif %}
       <dt>Runs on</dt><dd>{{ m.os | map('capitalize') | join(', ') }}</dd>
       <dt>Needs</dt><dd>Proxer {{ m.min_proxer }} or newer</dd>
