@@ -1,14 +1,19 @@
 id: mariadb
-name: MariaDB (MySQL)
+name: MariaDB
 description: MariaDB server from the distribution with one database and user.
 notes: |
   Creates the database and a user with all privileges on it, reachable from any host ('%').
   The password is a secret: it is stored outside git and only used when the user is created;
   changing it later does not change the existing user's password.
+
+  MariaDB started as a copy of MySQL and speaks its protocol, so most applications that ask for MySQL
+  work with it. When one needs MySQL itself, use the module mysql. A machine can have only one of the
+  two: the module stops with a message when MySQL is already installed, and never replaces it.
 category: Databases
 icon: database
-version: 1.0.0
+version: 1.1.0
 min_proxer: 0.13.0
+conflicts: [mysql]
 ports:
   - {port: 3306, label: MariaDB}
 inputs:
@@ -17,6 +22,15 @@ inputs:
   db_password: {type: secret, default: "", label: Password, required: true}
   listen_all: {type: bool, default: false, label: Listen on all interfaces}
 steps:
+  - name: No MySQL server
+    command:
+      cmd: |
+        echo "MySQL is installed on this machine. This module does not replace it: use another machine," \
+          "or move the data and remove MySQL first." >&2
+        exit 1
+      onlyif: >-
+        dpkg-query -W -f '${db:Status-Status} ${Package}\n' 'mysql-community-server' 'mysql-server-*' 2>/dev/null
+        | grep -q '^installed mysql-'
   - name: Install MariaDB
     package: {name: [mariadb-server, mariadb-client]}
   - name: MariaDB running
@@ -36,7 +50,7 @@ steps:
   - name: Database user
     command:
       cmd: >-
-        mariadb -e {{ ("CREATE USER IF NOT EXISTS " ~ (inputs.db_user | sql) ~ "@'%' IDENTIFIED BY " ~ (inputs.db_password | sql)
+        mariadb -e {{ ("CREATE USER IF NOT EXISTS " ~ (inputs.db_user | sql) ~ "@'%' IDENTIFIED BY " ~ (inputs.db_password | replace('\\', '\\\\') | sql)
         ~ "; GRANT ALL ON " ~ (inputs.db_name | sql_ident) ~ ".* TO " ~ (inputs.db_user | sql) ~ "@'%'; FLUSH PRIVILEGES;") | quote }}
       unless: mariadb -N -e {{ ("SELECT 1 FROM mysql.user WHERE user=" ~ (inputs.db_user | sql)) | quote }} | grep -q 1
 handlers:

@@ -1,0 +1,126 @@
+id: restic-backup
+name: restic backup
+description: Encrypted daily backup of folders to a NAS, an S3 storage, an SFTP or a REST server with restic.
+notes: |
+  Backs up the folders every day, encrypted on the machine and without storing the same data twice.
+  Old backups are thinned out by the numbers below, and once a week restic checks the repository.
+  /var/backups is part of the default folders, and with it the dumps of the module database-dumps.
+
+  Without the repository password nobody can read the backup, you included. It is in Proxer's secret
+  store: keep a copy outside of this server, for example in your password manager. Several machines can
+  share one repository when they have the same password; each machine only thins out its own backups.
+
+  Where the backup goes ("Repository"):
+
+  - NAS over NFS: `/mnt/nas/restic`, mounted with the module nfs
+  - S3 or compatible: `s3:https://s3.example.org/bucket`, with access key and secret key
+  - REST server: `rest:https://nas.lab:8000/repo`, user and password go into the two key fields
+  - SFTP: `sftp:backup@nas.lab:/backup/restic`; root of this machine needs an SSH key without a passphrase
+    that the server accepts, and must have connected once (known_hosts)
+
+  A folder on the machine's own system disk is refused, because it would be lost together with the machine,
+  and because that is where the data lands when the NAS is not mounted. The repository is created once;
+  if it cannot be reached later, the backup fails and never starts an empty new one.
+
+  - Back up now: `systemctl start proxer-restic`, result: `journalctl -u proxer-restic`
+  - List: `proxer-restic snapshots` (any restic command works like this, as root)
+  - Restore: `proxer-restic restore latest --host $(hostname) --target /tmp/restore --include /etc`
+
+  When a backup fails, the next check in Proxer reports it, and applying the module starts it again.
+  Files of a running database are not a usable backup: use database-dumps for those.
+category: Backup
+icon: disc
+homepage: https://restic.net
+version: 1.0.0
+min_proxer: 0.13.0
+order: 90
+inputs:
+  repository: {type: string, default: "", required: true, label: Repository, placeholder: /mnt/nas/restic,
+               pattern: "(/|s3:|sftp:|rest:)\\S+", help: "Folder on a mounted NAS, s3:…, sftp:… or rest:… (no passwords in here)"}
+  password: {type: secret, default: "", required: true, label: Repository password, help: "Encrypts the backup. Keep a copy elsewhere"}
+  access_key: {type: string, default: "", label: Access key (S3) or user (REST), pattern: "\\S*"}
+  secret_key: {type: secret, default: "", label: Secret key (S3) or password (REST)}
+  paths: {type: list, default: [/etc, /home, /root, /opt, /srv, /var/backups], label: Folders, pattern: "/.*"}
+  exclude: {type: list, default: ["*.tmp", ".cache", node_modules], label: Leave out, help: "Names, paths or patterns, as restic's --exclude"}
+  time: {type: string, default: "03:30", label: Time of day, pattern: "([01][0-9]|2[0-3]):[0-5][0-9]", placeholder: "03:30",
+         help: "Starts up to 15 minutes later, so that not all machines start at once"}
+  keep_daily: {type: int, default: 7, min: 0, max: 3650, label: Daily backups kept}
+  keep_weekly: {type: int, default: 4, min: 0, max: 520, label: Weekly backups kept}
+  keep_monthly: {type: int, default: 6, min: 0, max: 240, label: Monthly backups kept, help: "All three 0 = keep everything"}
+  check: {type: bool, default: true, label: Check the repository once a week}
+  allow_local: {type: bool, default: false, label: Allow a repository on the system disk}
+steps:
+  - name: Install restic
+    package: {name: restic}
+  - name: Settings folder
+    directory: {path: /etc/proxer-restic, mode: "0700"}
+  - name: Backup script
+    file: {src: proxer-restic.sh, dest: /usr/local/sbin/proxer-restic, mode: "0755"}
+  - name: Settings
+    file:
+      dest: /etc/proxer-restic/config
+      mode: "0600"
+      sensitive: true
+      content: |
+        # Managed by Proxer (module restic-backup)
+        export RESTIC_REPOSITORY={{ inputs.repository | quote }}
+        export RESTIC_PASSWORD={{ inputs.password | quote }}
+        {% if inputs.repository.startswith('s3:') %}
+        export AWS_ACCESS_KEY_ID={{ inputs.access_key | quote }}
+        export AWS_SECRET_ACCESS_KEY={{ inputs.secret_key | quote }}
+        {% elif inputs.repository.startswith('rest:') %}
+        REST_USER={{ inputs.access_key | quote }}
+        REST_PASSWORD={{ inputs.secret_key | quote }}
+        {% endif %}
+        PATHS=({{ inputs.paths | map('quote') | join(' ') }})
+        EXCLUDE=({{ inputs.exclude | map('quote') | join(' ') }})
+        KEEP_DAILY={{ inputs.keep_daily }}
+        KEEP_WEEKLY={{ inputs.keep_weekly }}
+        KEEP_MONTHLY={{ inputs.keep_monthly }}
+        CHECK={{ 1 if inputs.check else 0 }}
+        ALLOW_LOCAL={{ 1 if inputs.allow_local else 0 }}
+  - name: Repository
+    command:
+      cmd: /usr/local/sbin/proxer-restic prepare
+      unless: /usr/local/sbin/proxer-restic ready
+  - name: Service
+    file:
+      dest: /etc/systemd/system/proxer-restic.service
+      content: |
+        # Managed by Proxer (module restic-backup)
+        [Unit]
+        Description=Backup with restic
+        Wants=network-online.target
+        After=network-online.target remote-fs.target proxer-db-dump.service
+
+        [Service]
+        Type=oneshot
+        ExecStart=/usr/local/sbin/proxer-restic run
+        Nice=10
+        IOSchedulingClass=idle
+    notify: timer
+  - name: Timer
+    file:
+      dest: /etc/systemd/system/proxer-restic.timer
+      content: |
+        # Managed by Proxer (module restic-backup)
+        [Unit]
+        Description=Backup with restic every day
+
+        [Timer]
+        OnCalendar=*-*-* {{ inputs.time }}:00
+        RandomizedDelaySec=15min
+        Persistent=true
+
+        [Install]
+        WantedBy=timers.target
+    notify: timer
+  - name: Timer running
+    service: {name: proxer-restic.timer, state: started, enabled: true, daemon_reload: true}
+  - name: Last backup did not fail
+    command:
+      cmd: systemctl start --no-block proxer-restic.service && echo "the last backup failed, started it again"
+      onlyif: systemctl is-failed --quiet proxer-restic.service
+handlers:
+  timer:
+    command: {cmd: systemctl daemon-reload && systemctl restart proxer-restic.timer}

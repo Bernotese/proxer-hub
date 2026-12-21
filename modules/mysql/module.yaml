@@ -1,0 +1,80 @@
+id: mysql
+name: MySQL
+description: MySQL Community Server from the official MySQL repository with one database and user.
+notes: |
+  Installs an LTS release from repo.mysql.com, because Debian has no MySQL of its own. It creates the
+  database and a user with all privileges on it, reachable from any host ('%'). The password is a
+  secret: it is stored outside git and only used when the user is created; changing it later does not
+  change the existing user's password.
+
+  MySQL and MariaDB use the same files and the same port, so a machine can have only one of them. The
+  module stops with a message when MariaDB or a MySQL from the distribution is already installed. It
+  never replaces them and never touches their data. For a new project without a preference take the
+  module mariadb; take this one when an application asks for MySQL.
+
+  root logs in without a password through the local socket (`sudo mysql`). Choosing a newer release
+  later only switches the repository: the server follows with the next package update, and MySQL cannot
+  go back to an older release. The repository has packages for amd64 only.
+category: Databases
+icon: database
+homepage: https://dev.mysql.com/doc/
+version: 1.0.0
+min_proxer: 0.13.0
+conflicts: [mariadb]
+ports:
+  - {port: 3306, label: MySQL}
+inputs:
+  release: {type: choice, options: ["8.4-lts", "9.7-lts"], default: "8.4-lts", label: Release}
+  db_name: {type: string, default: app, label: Database, pattern: "[A-Za-z0-9_]{1,64}"}
+  db_user: {type: string, default: app, label: User, pattern: "[A-Za-z0-9_.-]{1,32}"}
+  db_password: {type: secret, default: "", label: Password, required: true}
+  listen_all: {type: bool, default: false, label: Listen on all interfaces}
+steps:
+  - name: Processor supported by the MySQL repository
+    when: facts.arch != 'amd64'
+    command:
+      cmd: echo {{ ('the MySQL repository has no packages for ' ~ facts.arch ~ ', use the module mariadb') | quote }} >&2; exit 1
+      unless: "false"
+  - name: No other MySQL or MariaDB server
+    command:
+      cmd: |
+        echo "another database server is installed on this machine (MariaDB or the distribution's MySQL)." \
+          "This module does not replace it: use another machine, or move the data and remove it first." >&2
+        exit 1
+      onlyif: >-
+        dpkg-query -W -f '${db:Status-Status} ${Package}\n' 'mariadb-server*' 'mysql-server-*' 2>/dev/null
+        | grep -Eq '^installed (mariadb-server|mysql-server-[0-9])'
+  - name: MySQL repository
+    apt_repo:
+      name: mysql
+      uri: "https://repo.mysql.com/apt/{{ facts.os_id }}"
+      key_url: https://repo.mysql.com/RPM-GPG-KEY-mysql-2025
+      suites: "{{ facts.codename }}"
+      components: ["mysql-{{ inputs.release }}"]
+      arch: amd64
+  - name: Install MySQL
+    package: {name: [mysql-community-server, mysql-community-client]}
+  - name: MySQL running
+    service: {name: mysql, state: started, enabled: true}
+  - name: Bind address
+    file:
+      dest: /etc/mysql/mysql.conf.d/60-proxer.cnf
+      content: |
+        # Managed by Proxer (module mysql)
+        [mysqld]
+        bind-address = {{ '0.0.0.0' if inputs.listen_all else '127.0.0.1' }}
+        mysqlx-bind-address = 127.0.0.1
+    notify: restart
+  - name: Database
+    command:
+      cmd: mysql -e {{ ('CREATE DATABASE IF NOT EXISTS ' ~ (inputs.db_name | sql_ident)) | quote }}
+      unless: mysql -N -e {{ ("SELECT 1 FROM information_schema.schemata WHERE schema_name=" ~ (inputs.db_name | sql)) | quote }} | grep -q 1
+  - name: Database user
+    command:
+      cmd: >-
+        printf '%s' {{ ("CREATE USER IF NOT EXISTS " ~ (inputs.db_user | sql) ~ "@'%' IDENTIFIED BY "
+        ~ (inputs.db_password | replace('\\', '\\\\') | sql) ~ "; GRANT ALL ON " ~ (inputs.db_name | sql_ident)
+        ~ ".* TO " ~ (inputs.db_user | sql) ~ "@'%';") | quote }} | mysql
+      unless: mysql -N -e {{ ("SELECT 1 FROM mysql.user WHERE user=" ~ (inputs.db_user | sql)) | quote }} | grep -q 1
+handlers:
+  restart: {service: {name: mysql, state: restarted}}
