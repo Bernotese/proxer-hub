@@ -44,3 +44,10 @@ reports it, and applying the module starts the dump again. A stopped container i
 5. Timer
 6. Timer running
 7. Last dump did not fail
+
+## What must answer afterwards
+
+Proxer checks this on the machine after every run and then every few minutes:
+
+- Dump timer
+- Last dump

@@ -26,3 +26,9 @@ forwarded traffic: the router module then adds the `ufw route allow` rules it ne
 4. Allowed ports
 5. Allowed ports from the network
 6. Firewall on
+
+## What must answer afterwards
+
+Proxer checks this on the machine after every run and then every few minutes:
+
+- Firewall is on

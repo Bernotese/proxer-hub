@@ -38,3 +38,10 @@ write files it does not own on the share.
 5. Automount active
 6. Unmount removed shares
 7. fstab entry removed
+
+## What must answer afterwards
+
+Proxer checks this on the machine after every run and then every few minutes:
+
+- Share (each)
+- Automount (each)

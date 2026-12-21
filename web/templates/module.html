@@ -43,6 +43,17 @@
         {% endfor %}
       </ol>
     </section>
+    {% if checks %}
+    <section>
+      <h2>What must answer afterwards</h2>
+      <p class="hint">Proxer checks this on the machine after every run and then every few minutes.</p>
+      <ol class="steps glass">
+        {% for c in checks -%}
+        <li><details><summary>{{ c.title }}<span>{{ c.kind }}</span></summary><pre tabindex="0">{{ c.source }}</pre></details></li>
+        {% endfor %}
+      </ol>
+    </section>
+    {% endif %}
   </article>
   <aside class="side glass">
     <h3>Install</h3>

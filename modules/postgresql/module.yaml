@@ -7,7 +7,7 @@ notes: |
   localhost. The password is a secret, stored outside git, and set when the role is created.
 category: Databases
 icon: database
-version: 1.0.0
+version: 1.1.0
 min_proxer: 0.13.0
 ports:
   - {port: 5432, label: PostgreSQL}
@@ -55,3 +55,5 @@ steps:
         runuser -u postgres -- psql -tAc {{ ("SELECT 1 FROM pg_database WHERE datname=" ~ (inputs.db_name | sql)) | quote }} | grep -q 1
 handlers:
   restart: {service: {name: postgresql, state: restarted}}
+checks:
+  - {name: Database answers, command: pg_isready -h 127.0.0.1 -t 4}

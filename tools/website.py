@@ -71,6 +71,14 @@ def step_source(step: dict) -> str:
     return yaml.dump(body, Dumper=_Yaml, sort_keys=False, allow_unicode=True, width=100).rstrip()
 
 
+def check_title(raw: dict) -> str:
+    """A service check for people: its name, or without the template around it when the name has one."""
+    from proxer.engine.servicechecks import check_label
+
+    name = re.sub(r"\s*{{.*?}}", "", check_label(raw)).strip()
+    return f"{name} (each)" if raw.get("loop") is not None else name
+
+
 def value(v: object) -> str:
     return v if isinstance(v, str) else json.dumps(v, ensure_ascii=False)
 
@@ -78,6 +86,7 @@ def value(v: object) -> str:
 def write(site: Path, index: dict, modules: dict) -> None:
     """Writes the pages into `site`. `index` is index.json, `modules` the loaded modules by id."""
     from proxer.engine.modules import describe_step, step_kind
+    from proxer.engine.servicechecks import check_type
 
     assets = site / "assets"
     shutil.rmtree(assets, ignore_errors=True)
@@ -147,7 +156,8 @@ def write(site: Path, index: dict, modules: dict) -> None:
              look=look(m.category), logo=logos.get(brand["modules"].get(mid)), notes=notes_html(m.notes), links=links,
              versions=index["modules"][mid]["versions"],
              in_sets=[(sid, s["name"]) for sid, s in sets.items() if mid in s["modules"]],
-             steps=[{"title": describe_step(s), "kind": step_kind(s), "source": step_source(s)} for s in m.steps])
+             steps=[{"title": describe_step(s), "kind": step_kind(s), "source": step_source(s)} for s in m.steps],
+             checks=[{"title": check_title(c), "kind": check_type(c), "source": step_source(c)} for c in m.checks])
     for iid, i in images.items():
         page(f"images/{iid}/", "image.html", title=f"{i['name']} - Proxer Hub", description=i["description"], id=iid,
              i=i, group=i["os"].capitalize(), logo=logos.get(brand["os"].get(i["os"])))

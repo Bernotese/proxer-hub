@@ -61,3 +61,10 @@ Files of a running database are not a usable backup: use database-dumps for thos
 7. Timer
 8. Timer running
 9. Last backup did not fail
+
+## What must answer afterwards
+
+Proxer checks this on the machine after every run and then every few minutes:
+
+- Backup timer
+- Last backup

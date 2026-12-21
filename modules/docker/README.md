@@ -27,3 +27,9 @@ changing it restarts Docker, containers with a restart policy come back by thems
 4. Log rotation
 5. Docker running
 6. Users in the docker group
+
+## What must answer afterwards
+
+Proxer checks this on the machine after every run and then every few minutes:
+
+- Docker answers

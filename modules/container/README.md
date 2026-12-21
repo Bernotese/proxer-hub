@@ -22,6 +22,7 @@ belong together use the Docker Compose app module instead.
 | Volumes | `volumes` | list |  | host path or volume name : container path[:ro] |
 | Environment (KEY=value per line) | `env` | text |  | Stored in git like the other inputs |
 | Restart policy | `restart` | choice: unless-stopped, always, on-failure, no | `"unless-stopped"` |  |
+| Page that must answer (optional) | `check_url` | string |  | Asked on the machine after every run and then every few minutes |
 
 ## What it does on the machine
 
@@ -29,3 +30,10 @@ belong together use the Docker Compose app module instead.
 2. Container settings
 3. Container environment
 4. Container running with these settings
+
+## What must answer afterwards
+
+Proxer checks this on the machine after every run and then every few minutes:
+
+- Container runs
+- Page of the container

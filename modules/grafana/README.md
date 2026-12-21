@@ -48,3 +48,9 @@ Behind a reverse proxy set "Public URL" to the address people use, so links and 
 6. Prometheus data source removed
 7. Plugins
 8. Grafana running
+
+## What must answer afterwards
+
+Proxer checks this on the machine after every run and then every few minutes:
+
+- Web interface

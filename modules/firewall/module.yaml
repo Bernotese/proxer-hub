@@ -9,7 +9,7 @@ notes: |
   forwarded traffic: the router module then adds the `ufw route allow` rules it needs.
 category: Security
 icon: shield
-version: 1.0.0
+version: 1.1.0
 min_proxer: 0.13.0
 order: 5
 inputs:
@@ -51,3 +51,6 @@ steps:
     command:
       cmd: ufw --force enable
       unless: "ufw status | grep -q '^Status: active'"
+checks:
+  - name: Firewall is on
+    command: "ufw status | grep -q '^Status: active' || { echo 'ufw is not active'; exit 1; }"

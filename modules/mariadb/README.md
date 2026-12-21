@@ -32,3 +32,9 @@ two: the module stops with a message when MySQL is already installed, and never 
 4. Bind address
 5. Database
 6. Database user
+
+## What must answer afterwards
+
+Proxer checks this on the machine after every run and then every few minutes:
+
+- Database answers

@@ -7,7 +7,7 @@ notes: |
   checks that all services of the stack are running and starts the ones that are not.
 category: Containers
 icon: layers
-version: 1.0.0
+version: 1.1.0
 min_proxer: 0.13.0
 requires: [docker]
 inputs:
@@ -27,6 +27,8 @@ inputs:
   env_secret: {type: string, default: "", label: ".env from the secret store",
                help: "Name of a vault entry (kind text) whose value is the whole .env file; replaces the field above",
                pattern: "[a-z0-9][a-z0-9._/-]*", max: 128}
+  check_url: {type: string, default: "", label: Page that must answer (optional), placeholder: "http://127.0.0.1:8080/",
+              help: "Asked on the machine after every run and then every few minutes", pattern: "(https?://[^\\s@]+)?"}
 steps:
   - name: Stack folder
     directory: {path: "/opt/stacks/{{ inputs.name }}", mode: "0750"}
@@ -52,3 +54,18 @@ handlers:
     command:
       cmd: docker compose config -q && docker compose pull -q && docker compose up -d --remove-orphans
       chdir: "/opt/stacks/{{ inputs.name }}"
+checks:
+  - name: All containers run
+    wait: 180
+    command: |
+      cd /opt/stacks/{{ inputs.name }} || exit 1
+      down=$(comm -13 <(docker compose ps --services --status running | sort) <(docker compose config --services | sort) | paste -sd ' ')
+      [ -z "$down" ] || { echo "not running: $down"; exit 1; }
+      bad=$(docker compose ps --all --format '{{ '{{.Name}} {{.Health}}' }}' | awk '$2 == "unhealthy" || $2 == "starting" {print $1 " is " $2}' | paste -sd ' ')
+      [ -z "$bad" ] || { echo "$bad"; exit 1; }
+  - name: Page of the app
+    when: inputs.check_url
+    http: "{{ inputs.check_url }}"
+    verify: false
+    expect: [2xx, 3xx, 4xx]
+    wait: 180

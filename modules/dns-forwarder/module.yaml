@@ -16,7 +16,7 @@ notes: |
   DNS is allowed on the interface.
 category: Network
 icon: globe
-version: 1.0.0
+version: 1.1.0
 min_proxer: 0.13.0
 order: 23
 ports:
@@ -66,3 +66,10 @@ handlers:
       cmd: |
         dnsmasq --test --conf-file=/etc/dnsmasq.conf --conf-dir=/etc/dnsmasq.d,.dpkg-dist,.dpkg-old,.dpkg-new
         systemctl restart dnsmasq
+checks:
+  # A DNS question for "localhost" over UDP, on the address the network uses; any reply to it counts
+  - name: DNS answers
+    command: >-
+      exec 3<>/dev/udp/{{ nic_address(inputs.interface) | ip_address }}/53 &&
+      printf '\x12\x34\x01\x00\x00\x01\x00\x00\x00\x00\x00\x00\x09localhost\x00\x00\x01\x00\x01' >&3 &&
+      [ "$(head -c 2 <&3 | od -An -tx1 | tr -d ' ')" = 1234 ]

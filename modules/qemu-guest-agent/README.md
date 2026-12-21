@@ -21,3 +21,9 @@ It is in the baseline by default (Modules → Baseline), so every VM gets it bef
 1. Guest agent
 2. Guest agent running
 3. No networking in the initramfs (dracut, Ubuntu 26.04+)
+
+## What must answer afterwards
+
+Proxer checks this on the machine after every run and then every few minutes:
+
+- Guest agent

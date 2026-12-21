@@ -40,3 +40,11 @@ far off is set at once during the first three measurements, later only slowly.
 2. New configuration
 3. Configuration checked and in place
 4. Chrony running
+
+## What must answer afterwards
+
+Proxer checks this on the machine after every run and then every few minutes:
+
+- Time server
+- Clock is synchronised
+- Answers the network

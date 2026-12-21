@@ -31,7 +31,7 @@ notes: |
   or give interface names such as ens18.
 category: Network
 icon: network
-version: 1.0.0
+version: 1.1.0
 min_proxer: 0.13.0
 order: 20
 inputs:
@@ -100,3 +100,8 @@ handlers:
     command: {cmd: systemctl daemon-reload}
   nft:
     command: {cmd: nft -c -f /etc/proxer/router.nft && systemctl daemon-reload && systemctl reload-or-restart proxer-router}
+checks:
+  - name: Routing and NAT
+    command: >-
+      [ "$(sysctl -n net.ipv4.ip_forward)" = 1 ] || { echo "IPv4 forwarding is off"; exit 1; };
+      nft list table inet proxer_router >/dev/null

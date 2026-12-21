@@ -30,3 +30,9 @@ of the list stop working at once; their ufw route rule stays until you delete it
 3. Rules service
 4. Rules loaded
 5. ufw allows the port forwards (only when ufw is installed)
+
+## What must answer afterwards
+
+Proxer checks this on the machine after every run and then every few minutes:
+
+- Rules loaded

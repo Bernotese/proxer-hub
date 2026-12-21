@@ -21,7 +21,7 @@ notes: |
 category: System
 icon: server
 homepage: https://chrony-project.org
-version: 1.0.0
+version: 1.1.0
 min_proxer: 0.13.0
 order: 2
 ports:
@@ -57,3 +57,11 @@ steps:
 handlers:
   restart:
     service: {name: chrony, state: restarted}
+checks:
+  - {name: Time server, service: chrony}
+  - name: Clock is synchronised
+    command: chronyc -n tracking | grep -q '^Leap status *. Normal' || { echo "no time source has answered yet"; exit 1; }
+    wait: 180
+  - name: Answers the network
+    when: inputs.allow | length > 0
+    command: ss -Hlun 'sport = :123' | grep -q . || { echo "nothing listens on port 123/udp"; exit 1; }

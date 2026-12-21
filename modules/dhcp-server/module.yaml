@@ -19,7 +19,7 @@ notes: |
   off. With the firewall module (ufw) on the machine, DHCP is allowed on the interface.
 category: Network
 icon: network
-version: 1.0.0
+version: 1.1.0
 min_proxer: 0.13.0
 order: 24
 ports:
@@ -75,3 +75,7 @@ handlers:
       cmd: |
         dnsmasq --test --conf-file=/etc/dnsmasq.conf --conf-dir=/etc/dnsmasq.d,.dpkg-dist,.dpkg-old,.dpkg-new
         systemctl restart dnsmasq
+checks:
+  - {name: DHCP server, service: dnsmasq}
+  - name: Listens for DHCP requests
+    command: ss -Hlun 'sport = :67' | grep -q . || { echo "nothing listens on port 67/udp"; exit 1; }

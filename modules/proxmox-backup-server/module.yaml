@@ -23,7 +23,7 @@ notes: |
 category: Backup
 icon: disc
 homepage: https://www.proxmox.com/en/products/proxmox-backup-server/overview
-version: 1.0.0
+version: 1.1.0
 min_proxer: 0.13.0
 os: [debian]
 order: 40
@@ -121,3 +121,6 @@ steps:
       unless: proxer-pbs ready datastore
   - name: Accounts and rights
     command: {cmd: proxer-pbs apply users, unless: proxer-pbs ready users}
+checks:
+  - {name: Web interface, http: "https://127.0.0.1:8007/", verify: false, expect: 200, wait: 120}
+  - {name: Backup service, service: proxmox-backup}

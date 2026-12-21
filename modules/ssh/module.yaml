@@ -28,7 +28,7 @@ notes: |
   to the user's ~/.ssh/authorized_keys; keys taken out of the list stay until removed by hand.
 category: Security
 icon: terminal
-version: 1.0.0
+version: 1.1.0
 min_proxer: 0.13.0
 order: 3
 ports:
@@ -134,3 +134,6 @@ handlers:
           systemctl restart ssh.socket
         fi
         systemctl try-reload-or-restart ssh
+checks:
+  - name: SSH port
+    command: ss -Hltn 'sport = :{{ inputs.port }}' | grep -q . || { echo "nothing listens on port {{ inputs.port }}"; exit 1; }
