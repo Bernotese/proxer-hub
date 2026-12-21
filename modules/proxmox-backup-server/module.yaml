@@ -1,0 +1,123 @@
+id: proxmox-backup-server
+name: Proxmox Backup Server
+description: Proxmox Backup Server with a datastore on a NAS (NFS), and the accounts Proxer and Proxmox VE need.
+notes: |
+  Made for a machine of its own with Debian 13. The page Backups in Proxer sets everything up around it (dataset and
+  share on the NAS, this machine, retention, schedule); you rarely need to add this module by hand.
+
+  The backups are deduplicated and compressed by the backup server itself. Leave ZFS deduplication on the NAS
+  off: it would only cost memory.
+
+  The share has to be empty, or hold the datastore of an earlier backup server: that one is taken over with all its
+  backups, so this machine can be rebuilt at any time. The NAS must allow root on this machine ("maproot root" on
+  TrueNAS), because the server hands the folder to its own account (UID 34).
+
+  A new datastore starts with 65536 folders. On a NAS with hard disks this can take up to an hour, once.
+
+  Web interface: https://<this machine>:8007, log in as proxer@pbs with realm "Proxmox Backup authentication
+  server". The account for Proxmox VE (pve@pbs) can write and read backups, but not remove them, so a broken-into
+  Proxmox host cannot delete the backups.
+
+  Without a subscription Proxmox shows a reminder at the login. The repository without subscription is fine for a
+  homelab, Proxmox recommends the enterprise repository for production.
+category: Backup
+icon: disc
+homepage: https://www.proxmox.com/en/products/proxmox-backup-server/overview
+version: 1.0.0
+min_proxer: 0.13.0
+os: [debian]
+order: 40
+ports:
+  - {port: 8007, label: Web UI}
+inputs:
+  datastore: {type: string, default: backup, label: Datastore, pattern: "[A-Za-z0-9_][A-Za-z0-9._-]{2,31}"}
+  nfs: {type: string, default: "", label: NFS share for the backups, placeholder: "nas.lab:/mnt/tank/pbs",
+        pattern: "([A-Za-z0-9.-]+:/[A-Za-z0-9._/:-]*)?", help: "Empty = on this machine's own disk"}
+  password: {type: secret, default: "", required: true, label: Password of proxer@pbs, help: "Proxer manages the server with it"}
+  storage_password: {type: secret, default: "", required: true, label: Password of pve@pbs, help: "Proxmox VE stores the backups with it"}
+  subscription: {type: bool, default: false, label: Use the enterprise repository, help: "Needs a subscription key"}
+steps:
+  - name: Only for Debian 13
+    command:
+      cmd: echo "Proxmox Backup Server 4 needs Debian 13 (trixie) on amd64" >&2; exit 1
+      unless: . /etc/os-release && [ "$VERSION_CODENAME" = trixie ] && [ "$(dpkg --print-architecture)" = amd64 ]
+  - name: Tools
+    package: {name: [ca-certificates, curl, jq, nfs-common]}
+  - name: Key of the Proxmox repository
+    download:
+      url: https://enterprise.proxmox.com/debian/proxmox-archive-keyring-trixie.gpg
+      dest: /usr/share/keyrings/proxmox-archive-keyring.gpg
+      sha256: 136673be77aba35dcce385b28737689ad64fd785a797e57897589aed08db6e45
+  - name: Repository without subscription
+    file:
+      dest: /etc/apt/sources.list.d/proxmox.sources
+      state: "{{ 'absent' if inputs.subscription else 'present' }}"
+      content: |
+        # Managed by Proxer (module proxmox-backup-server)
+        Types: deb
+        URIs: http://download.proxmox.com/debian/pbs
+        Suites: trixie
+        Components: pbs-no-subscription
+        Signed-By: /usr/share/keyrings/proxmox-archive-keyring.gpg
+  # The package brings this file too. It is there first, so that apt keeps the switch when it installs.
+  - name: Enterprise repository on or off
+    file:
+      dest: /etc/apt/sources.list.d/pbs-enterprise.sources
+      content: |
+        # Managed by Proxer (module proxmox-backup-server)
+        Enabled: {{ 'yes' if inputs.subscription else 'no' }}
+        Types: deb
+        URIs: https://enterprise.proxmox.com/debian/pbs
+        Suites: trixie
+        Components: pbs-enterprise
+        Signed-By: /usr/share/keyrings/proxmox-archive-keyring.gpg
+  # Without the recommended packages: they would replace the way this machine sets up its network.
+  - name: Proxmox Backup Server
+    command:
+      cmd: |
+        export DEBIAN_FRONTEND=noninteractive
+        echo "postfix postfix/main_mailer_type select Local only" | debconf-set-selections
+        apt-get -q -o DPkg::Lock::Timeout=600 update
+        apt-get -q -y -o DPkg::Lock::Timeout=600 -o Dpkg::Options::=--force-confold install \
+          --no-install-recommends proxmox-backup-server proxmox-backup-client
+      unless: >-
+        [ "$(dpkg-query -W -f='${db:Status-Status}' proxmox-backup-server 2>/dev/null)" = installed ]
+  - name: Settings folder
+    directory: {path: /etc/proxer-pbs, mode: "0700"}
+  - name: Settings
+    file:
+      dest: /etc/proxer-pbs/config
+      mode: "0600"
+      sensitive: true
+      content: |
+        # Managed by Proxer (module proxmox-backup-server)
+        DATASTORE={{ inputs.datastore | quote }}
+        NFS={{ inputs.nfs | quote }}
+        MANAGE_USER=proxer@pbs
+        MANAGE_PASSWORD={{ inputs.password | quote }}
+        STORAGE_USER=pve@pbs
+        STORAGE_PASSWORD={{ inputs.storage_password | quote }}
+  - name: Setup script
+    file: {src: proxer-pbs.sh, dest: /usr/local/sbin/proxer-pbs, mode: "0755"}
+  - name: Services
+    loop: [proxmox-backup, proxmox-backup-proxy]
+    service: {name: "{{ item }}", state: started, enabled: true}
+  # Mounted on first use: a NAS that starts later than this machine is no problem.
+  - name: Share in /etc/fstab
+    when: inputs.nfs
+    line:
+      path: /etc/fstab
+      regexp: "^[^#]\\S*\\s+/mnt/datastore/{{ inputs.datastore | regex_escape }}\\s"
+      line: "{{ inputs.nfs }} /mnt/datastore/{{ inputs.datastore }} nfs _netdev,nofail,noauto,x-systemd.automount,x-systemd.mount-timeout=60 0 0"
+  - name: Storage mounted
+    command: {cmd: proxer-pbs apply mount, unless: proxer-pbs ready mount}
+  # One step may take 15 minutes; a slow NAS gets several of them.
+  - name: Datastore
+    loop: [1, 2, 3, 4]
+    command: {cmd: "proxer-pbs apply datastore", unless: proxer-pbs ready datastore}
+  - name: Datastore is complete
+    command:
+      cmd: echo "the NAS is still busy creating the datastore; run this again in a while" >&2; exit 1
+      unless: proxer-pbs ready datastore
+  - name: Accounts and rights
+    command: {cmd: proxer-pbs apply users, unless: proxer-pbs ready users}
