@@ -1,0 +1,89 @@
+id: database-dumps
+name: Database dumps
+description: Dumps every PostgreSQL, MariaDB and MySQL database it finds once a day, on the machine and in Docker containers.
+notes: |
+  There is nothing to list: every run looks for database servers and dumps each of their databases into
+  its own compressed SQL file, plus one file with the users and their rights. It finds servers installed
+  on the machine and those in running Docker containers (official images and images that use the same
+  variables, such as POSTGRES_USER or MARIADB_ROOT_PASSWORD). A new database is part of the next run.
+
+  The files are in /var/backups/databases/<server>/<database>-<date>.sql.gz, readable by root only. Old
+  files are deleted after the days you set, but only for a server whose new dumps all worked. The files of
+  a server that no longer exists stay until you delete them. Dumps do not stop the databases.
+
+  The dumps are on the same machine as the databases. Copy them to another place, for example with the
+  module restic-backup, which includes this folder by default and waits until the dumps are done.
+
+  - Dump now: `systemctl start proxer-db-dump`, result: `journalctl -u proxer-db-dump`
+  - Restore PostgreSQL: `zcat FILE | sudo -u postgres psql` (the file creates the database: rename or drop the old one first)
+  - Restore MariaDB or MySQL: `zcat FILE | sudo mysql` (replaces the tables that are in the file)
+  - In a container: `zcat FILE | docker exec -i NAME psql -U USER postgres`, or `mariadb -uroot -p...`
+
+  When a run fails, for example because a server on the machine is stopped, the next check in Proxer
+  reports it, and applying the module starts the dump again. A stopped container is not a failure.
+category: Backup
+icon: database
+version: 1.0.0
+min_proxer: 0.13.0
+order: 80
+inputs:
+  time: {type: string, default: "02:30", label: Time of day, pattern: "([01][0-9]|2[0-3]):[0-5][0-9]", placeholder: "02:30"}
+  keep_days: {type: int, default: 7, min: 1, max: 3650, label: Keep for (days)}
+  directory: {type: string, default: /var/backups/databases, label: Folder, pattern: "(/[A-Za-z0-9_-][A-Za-z0-9._-]*){2,}",
+              help: "A folder of its own: it is made readable by root only"}
+  containers: {type: bool, default: true, label: Databases in Docker containers}
+  exclude: {type: list, default: [], label: Leave out (databases), help: "Database names, * matches anything: test_*",
+            pattern: "[A-Za-z0-9_.*?-]+"}
+steps:
+  - name: Dump folder
+    directory: {path: "{{ inputs.directory }}", mode: "0700"}
+  - name: Dump script
+    file: {src: proxer-db-dump.sh, dest: /usr/local/sbin/proxer-db-dump, mode: "0755"}
+  - name: Settings
+    file:
+      dest: /etc/default/proxer-db-dump
+      content: |
+        # Managed by Proxer (module database-dumps)
+        DIR={{ inputs.directory | quote }}
+        KEEP_DAYS={{ inputs.keep_days }}
+        CONTAINERS={{ 1 if inputs.containers else 0 }}
+        EXCLUDE=({{ inputs.exclude | map('quote') | join(' ') }})
+  - name: Service
+    file:
+      dest: /etc/systemd/system/proxer-db-dump.service
+      content: |
+        # Managed by Proxer (module database-dumps)
+        [Unit]
+        Description=Dump all databases
+        After=postgresql.service mariadb.service mysql.service docker.service
+
+        [Service]
+        Type=oneshot
+        ExecStart=/usr/local/sbin/proxer-db-dump
+        Nice=10
+        IOSchedulingClass=idle
+    notify: timer
+  - name: Timer
+    file:
+      dest: /etc/systemd/system/proxer-db-dump.timer
+      content: |
+        # Managed by Proxer (module database-dumps)
+        [Unit]
+        Description=Dump all databases every day
+
+        [Timer]
+        OnCalendar=*-*-* {{ inputs.time }}:00
+        Persistent=true
+
+        [Install]
+        WantedBy=timers.target
+    notify: timer
+  - name: Timer running
+    service: {name: proxer-db-dump.timer, state: started, enabled: true, daemon_reload: true}
+  - name: Last dump did not fail
+    command:
+      cmd: systemctl start --no-block proxer-db-dump.service && echo "the last dump failed, started it again"
+      onlyif: systemctl is-failed --quiet proxer-db-dump.service
+handlers:
+  timer:
+    command: {cmd: systemctl daemon-reload && systemctl restart proxer-db-dump.timer}

@@ -1,4 +1,4 @@
-"""The modules of the base setup (set `base`), sudo, logrotate, the monitoring modules and Portainer."""
+"""The modules of the base setup (set `base`), sudo, logrotate and the monitoring modules."""
 import base64
 import configparser
 import re
@@ -26,7 +26,7 @@ BASE = hub_set("base")["modules"]
 
 
 ADDED = ["apt", "unattended-upgrades", "sudo", "journald", "logrotate", "timezone", "qemu-guest-agent",
-         "ssh-hardening", "node-exporter", "prometheus", "grafana", "portainer"]
+         "ssh-hardening", "node-exporter", "prometheus", "grafana"]
 
 
 FACTS = {"os_id": "debian", "os_version": "13", "codename": "trixie", "arch": "amd64", "hostname": "web01",
@@ -90,13 +90,11 @@ def test_the_base_set_runs_first():
     # the base setup still runs first, before a firewall, Docker or an application
     order, warn = order_modules(["nginx", "docker", "firewall", *reversed(BASE)], mods)
     assert warn == [] and set(order[:len(BASE)]) == set(BASE) and order[len(BASE):] == ["firewall", "docker", "nginx"]
-    assert mods["portainer"].requires == ["docker"]
     for mid in ("router-firewall", "port-forward"):
         assert mods[mid].requires == ["router"]
 
 
-@pytest.mark.parametrize("mids", [BASE, ["sudo", "logrotate"], ["node-exporter", "prometheus", "grafana"],
-                                  ["docker", "portainer"]])
+@pytest.mark.parametrize("mids", [BASE, ["sudo", "logrotate"], ["node-exporter", "prometheus", "grafana"]])
 def test_modules_run_end_to_end_on_a_fake_guest(mids):
     conn = Guest()
     res = run_modules(conn, vm_context(VM(name="web01"), "10.0.0.5"), [(m, {}) for m in mids], hub_modules(), {},
@@ -273,21 +271,3 @@ def test_grafana_settings_and_data_source():
     assert ds["type"] == "prometheus" and ds["url"] == "http://127.0.0.1:9090" and ds["isDefault"]
     assert step("grafana", "Grafana", {"edition": "enterprise"}).p("name") == "grafana-enterprise"
     assert check_inputs(mod, {"plugins": ["x; id"]}) and check_inputs(mod, {"prometheus_url": "ftp://x"})
-
-
-def test_portainer_server_and_agent():
-    server = yaml.safe_load(render("portainer", "compose.yaml.j2", {"http_port": 9000, "listen_address": "10.0.0.5"}))
-    svc = server["services"]["portainer"]
-    assert svc["image"] == "portainer/portainer-ce:lts" and svc["restart"] == "unless-stopped"
-    assert svc["ports"] == ["10.0.0.5:9443:9443", "10.0.0.5:9000:9000"]
-    assert "/var/run/docker.sock:/var/run/docker.sock" in svc["volumes"] and "./data:/data" in svc["volumes"]
-    plain = yaml.safe_load(render("portainer", "compose.yaml.j2"))["services"]["portainer"]
-    assert plain["ports"] == ["9443:9443"]  # HTTP and the edge tunnel are off unless asked for
-    agent = yaml.safe_load(render("portainer", "compose.yaml.j2", {"mode": "agent", "version": "2.33.1"}))
-    assert list(agent["services"]) == ["agent"] and agent["services"]["agent"]["image"] == "portainer/agent:2.33.1"
-    assert agent["services"]["agent"]["ports"] == ["9001:9001"]
-    ee = yaml.safe_load(render("portainer", "compose.yaml.j2", {"edition": "ee"}))
-    assert ee["services"]["portainer"]["image"] == "portainer/portainer-ee:lts"
-    assert check_inputs(hub_modules()["portainer"], {"version": "lts; id"})
-    _, warn = order_modules(["portainer"], hub_modules())
-    assert warn == ["'portainer' expects 'docker' on the same VM"]
