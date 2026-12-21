@@ -1,0 +1,163 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self'; script-src 'self'; font-src 'self'; img-src 'self'; base-uri 'none'; form-action 'none'">
+<title>Caddy - Proxer Hub</title>
+<meta name="description" content="Caddy web server and reverse proxy that gets its HTTPS certificates by itself.">
+<meta property="og:title" content="Caddy - Proxer Hub">
+<meta property="og:description" content="Caddy web server and reverse proxy that gets its HTTPS certificates by itself.">
+<meta property="og:type" content="website">
+<link rel="canonical" href="https://bernotese.github.io/proxer-hub/modules/caddy/">
+<meta property="og:url" content="https://bernotese.github.io/proxer-hub/modules/caddy/">
+<link rel="icon" href="../../assets/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../../assets/site.css?v=156ef6b383">
+<script src="../../assets/site.js?v=156ef6b383"></script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="top wide">
+  <a class="brand" href="../../"><span class="orb"></span>Proxer Hub</a>
+  <nav aria-label="Main">
+    <a href="../../#modules">Modules</a>
+    <a href="../../#sets">Sets</a>
+    <a href="../../#images">Images</a>
+    <a href="https://github.com/Bernotese/proxer-hub">GitHub</a>
+  </nav>
+  <button id="theme" type="button" aria-label="Switch between light and dark"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z"/></svg></button>
+</header>
+<main id="main" class="wide">
+<p class="crumbs"><a href="../../#modules">Modules</a> / Web</p>
+<div class="head">
+  <span class="badge c-amber"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18z"/><path d="M3 12h18"/><path d="M12 3c2.5 2.6 3.8 5.6 3.8 9s-1.3 6.4-3.8 9c-2.5-2.6-3.8-5.6-3.8-9S9.5 5.6 12 3z"/></svg></span>
+  <div>
+    <h1>Caddy</h1>
+    <p>Caddy web server and reverse proxy that gets its HTTPS certificates by itself.</p>
+  </div>
+</div>
+<div class="module">
+  <article>
+    <section>
+      <h2>Good to know</h2>
+      <div class="text"><p>Installs Caddy from its official repository and writes /etc/caddy/Caddyfile. &#34;Sites&#34; has one site per line, <code>name = target</code>. A target is an address (http://10.0.0.5:3000, or 10.0.0.5:3000 for the same) that Caddy passes requests on to, or a folder on the machine (/srv/www) that it serves. Several names share a target with commas, a bare port (:8080) is a site for every name on that port, always over plain HTTP. Without any site Caddy shows its welcome page on port 80.</p>
+<p>HTTPS, for all named sites: &#34;public&#34; gets certificates from Let&#39;s Encrypt or ZeroSSL and renews them. The names must be public and ports 80 and 443 reachable from the internet; wildcards do not work this way. &#34;internal&#34; issues them from Caddy&#39;s own certificate authority, for names like app.lab. Browsers accept it once they trust /var/lib/caddy/.local/share/caddy/pki/authorities/local/root.crt. &#34;files&#34; uses a certificate that is on the machine already, by default the one the TLS certificate module (ssl) writes, which may be a wildcard. Put caddy under &#34;Services to reload&#34; there, so a renewed certificate is used. The private key may stay readable by root only: Caddy gets a copy in /run/caddy-tls at every start and reload. &#34;off&#34; serves plain HTTP. With HTTPS, requests to port 80 are redirected.</p>
+<p>The new file is checked with <code>caddy validate</code> before it is used: when Caddy rejects it, the step fails with the message and the running Caddy keeps its old configuration. A change is a reload without interruption. With the firewall module (ufw), allow 80/tcp, 443/tcp and 443/udp (HTTP/3) there.</p></div>
+    </section>
+    <section>
+      <h2>Settings</h2>
+      <div class="glass">
+        <div class="input">
+          <div class="line"><h3>Sites</h3><code>sites</code><span>text</span></div>
+<p>One per line: name = target. A target is http(s)://host:port, host:port or a folder like /srv/www</p>        </div>
+        <div class="input">
+          <div class="line"><h3>HTTPS certificates</h3><code>https</code><span>choice</span></div>
+<p>public = Let&#39;s Encrypt, internal = Caddy&#39;s own authority, files = a certificate on the machine, off = plain HTTP</p><p>One of <code>public</code>, <code>internal</code>, <code>files</code>, <code>off</code></p><p>Default: <code>public</code></p>        </div>
+        <div class="input">
+          <div class="line"><h3>E-mail for Let&#39;s Encrypt (optional)</h3><code>email</code><span>string</span></div>
+<p>Contact address of the ACME account</p>        </div>
+        <div class="input">
+          <div class="line"><h3>Certificate file (HTTPS = files)</h3><code>cert_path</code><span>string</span></div>
+<p>Certificate followed by its chain</p><p>Default: <code>/etc/ssl/proxer/fullchain.pem</code></p>        </div>
+        <div class="input">
+          <div class="line"><h3>Private key file (HTTPS = files)</h3><code>key_path</code><span>string</span></div>
+<p>Default: <code>/etc/ssl/proxer/privkey.pem</code></p>        </div>
+        <div class="input">
+          <div class="line"><h3>Accept self-signed certificates of https targets</h3><code>insecure_targets</code><span>bool</span></div>
+<p>e.g. for the web UI of Proxmox</p><p>Default: <code>false</code></p>        </div>
+        <div class="input">
+          <div class="line"><h3>Compress responses</h3><code>compress</code><span>bool</span></div>
+<p>Default: <code>true</code></p>        </div>
+        <div class="input">
+          <div class="line"><h3>Extra Caddyfile blocks</h3><code>extra</code><span>text</span></div>
+<p>Added at the end of the Caddyfile as it is</p>        </div>
+      </div>
+    </section>
+    <section>
+      <h2>What it does on the machine</h2>
+      <p class="hint">The steps run in this order. Open one to see exactly what it does.</p>
+      <ol class="steps glass">
+<li><details><summary>Prerequisites<span>package</span></summary><pre tabindex="0">package:
+  name:
+  - ca-certificates
+  - curl</pre></details></li>
+<li><details><summary>Caddy repository<span>apt_repo</span></summary><pre tabindex="0">apt_repo:
+  name: caddy
+  key_url: https://dl.cloudsmith.io/public/caddy/stable/gpg.key
+  uri: https://dl.cloudsmith.io/public/caddy/stable/deb/debian
+  suites: any-version
+  components:
+  - main</pre></details></li>
+<li><details><summary>Install Caddy<span>package</span></summary><pre tabindex="0">package:
+  name: caddy</pre></details></li>
+<li><details><summary>New configuration<span>template</span></summary><pre tabindex="0">template:
+  src: Caddyfile.j2
+  dest: /etc/caddy/Caddyfile.proxer</pre></details></li>
+<li><details><summary>Configuration checked and in place<span>command</span></summary><pre tabindex="0">command:
+  cmd: |
+    new=/etc/caddy/Caddyfile.proxer
+    tmp=$(mktemp -d); trap &#39;rm -rf &#34;$tmp&#34;&#39; EXIT
+    {% if inputs.https == &#39;files&#39; %}
+    for f in {{ inputs.cert_path | quote }} {{ inputs.key_path | quote }}; do
+      [ -s &#34;$f&#34; ] || { echo &#34;$f is missing: put the certificate there first (module ssl)&#34; &gt;&amp;2; exit 1; }
+    done
+    cp {{ inputs.cert_path | quote }} &#34;$tmp/cert.pem&#34;
+    cp {{ inputs.key_path | quote }} &#34;$tmp/key.pem&#34;
+    {% endif %}
+    sed &#34;s#/run/caddy-tls/#$tmp/#g&#34; &#34;$new&#34; &gt; &#34;$tmp/Caddyfile&#34;
+    chown -R caddy: &#34;$tmp&#34;
+    if ! out=$(cd / &amp;&amp; runuser -u caddy -- env HOME=&#34;$tmp&#34; XDG_DATA_HOME=&#34;$tmp&#34; XDG_CONFIG_HOME=&#34;$tmp&#34; \
+        caddy validate --config &#34;$tmp/Caddyfile&#34; --adapter caddyfile 2&gt;&amp;1); then
+      echo &#34;Caddy rejected the new configuration, the old one stays: $(printf &#39;%s\n&#39; &#34;$out&#34; | tail -n 3)&#34; &gt;&amp;2
+      exit 1
+    fi
+    install -m 0644 &#34;$new&#34; /etc/caddy/Caddyfile
+  unless: cmp -s /etc/caddy/Caddyfile.proxer /etc/caddy/Caddyfile
+notify: apply</pre></details></li>
+<li><details><summary>Service settings folder<span>directory</span></summary><pre tabindex="0">directory:
+  path: /etc/systemd/system/caddy.service.d</pre></details></li>
+<li><details><summary>Certificate for the service<span>file</span></summary><pre tabindex="0">file:
+  dest: /etc/systemd/system/caddy.service.d/10-proxer-certificate.conf
+  state: &#39;{{ &#39;&#39;present&#39;&#39; if inputs.https == &#39;&#39;files&#39;&#39; else &#39;&#39;absent&#39;&#39; }}&#39;
+  content: |
+    # Managed by Proxer (module caddy): Caddy gets its own copy, so the key can stay with root
+    [Service]
+    ExecStartPre=+/usr/bin/install -d -o caddy -g caddy -m 0700 /run/caddy-tls
+    ExecStartPre=+/usr/bin/install -o caddy -g caddy -m 0400 {{ inputs.cert_path }} /run/caddy-tls/cert.pem
+    ExecStartPre=+/usr/bin/install -o caddy -g caddy -m 0400 {{ inputs.key_path }} /run/caddy-tls/key.pem
+    ExecReload=
+    ExecReload=+/usr/bin/install -d -o caddy -g caddy -m 0700 /run/caddy-tls
+    ExecReload=+/usr/bin/install -o caddy -g caddy -m 0400 {{ inputs.cert_path }} /run/caddy-tls/cert.pem
+    ExecReload=+/usr/bin/install -o caddy -g caddy -m 0400 {{ inputs.key_path }} /run/caddy-tls/key.pem
+    ExecReload=/usr/bin/caddy reload --config /etc/caddy/Caddyfile --force
+notify: apply</pre></details></li>
+<li><details><summary>Caddy running<span>service</span></summary><pre tabindex="0">service:
+  name: caddy
+  state: started
+  enabled: true
+  daemon_reload: true</pre></details></li>
+      </ol>
+    </section>
+  </article>
+  <aside class="side glass">
+    <h3>Install</h3>
+    <div class="cmd"><code>proxer hub install caddy</code><button type="button" data-copy="proxer hub install caddy">Copy</button></div>
+    <p>Or in Proxer under Modules, Hub.</p>
+    <dl class="facts">
+<dt>Not together with</dt><dd><a href="../nginx/">Nginx</a>, <a href="../apache/">Apache</a></dd><dt>Ports</dt><dd><div>80/tcp HTTP</div><div>443/tcp HTTPS</div><div>443/udp HTTP/3</div></dd>      <dt>Runs on</dt><dd>Ubuntu, Debian</dd>
+      <dt>Needs</dt><dd>Proxer 0.13.0 or newer</dd>
+      <dt>Versions</dt>
+      <dd><div><a href="../../modules/caddy/caddy-1.0.0.tar.gz">1.0.0</a><small>SHA-256 7c66a6249be6a2a0099ed5f346505387e26fcf419f540600b548dca282bcb685</small></div></dd>
+      <dt>More</dt>
+      <dd><a href="https://github.com/Bernotese/proxer-hub/tree/main/modules/caddy">Source on GitHub</a><br><a href="https://caddyserver.com">Documentation of the software</a></dd>
+    </dl>
+  </aside>
+</div>
+</main>
+<footer class="foot wide">
+  Everything here is open source under the Apache License 2.0.
+  <a href="https://github.com/Bernotese/proxer-hub#contributing-a-module">Contribute a module</a> or
+  <a href="https://github.com/Bernotese/proxer">get Proxer</a>.
+</footer>
+</body>
+</html>

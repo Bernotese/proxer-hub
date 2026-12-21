@@ -1,0 +1,147 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self'; script-src 'self'; font-src 'self'; img-src 'self'; base-uri 'none'; form-action 'none'">
+<title>MySQL and MariaDB exporter - Proxer Hub</title>
+<meta name="description" content="Prometheus metrics of the MariaDB or MySQL server on the same machine, on port 9104.">
+<meta property="og:title" content="MySQL and MariaDB exporter - Proxer Hub">
+<meta property="og:description" content="Prometheus metrics of the MariaDB or MySQL server on the same machine, on port 9104.">
+<meta property="og:type" content="website">
+<link rel="canonical" href="https://bernotese.github.io/proxer-hub/modules/mysql-exporter/">
+<meta property="og:url" content="https://bernotese.github.io/proxer-hub/modules/mysql-exporter/">
+<link rel="icon" href="../../assets/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../../assets/site.css?v=156ef6b383">
+<script src="../../assets/site.js?v=156ef6b383"></script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="top wide">
+  <a class="brand" href="../../"><span class="orb"></span>Proxer Hub</a>
+  <nav aria-label="Main">
+    <a href="../../#modules">Modules</a>
+    <a href="../../#sets">Sets</a>
+    <a href="../../#images">Images</a>
+    <a href="https://github.com/Bernotese/proxer-hub">GitHub</a>
+  </nav>
+  <button id="theme" type="button" aria-label="Switch between light and dark"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z"/></svg></button>
+</header>
+<main id="main" class="wide">
+<p class="crumbs"><a href="../../#modules">Modules</a> / Monitoring</p>
+<div class="head">
+  <span class="badge c-green"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12h4l3-8 4 16 3-8h4"/></svg></span>
+  <div>
+    <h1>MySQL and MariaDB exporter</h1>
+    <p>Prometheus metrics of the MariaDB or MySQL server on the same machine, on port 9104.</p>
+  </div>
+</div>
+<div class="module">
+  <article>
+    <section>
+      <h2>Good to know</h2>
+      <div class="text"><p>Installs prometheus-mysqld-exporter from the distribution, next to a MariaDB or MySQL server on the same machine; it works with both. It connects over the local socket as the database user prometheus@localhost. The module creates that user with a random password, which exists only on the machine in /etc/prometheus-mysql-exporter.cnf. The user reads the server&#39;s status, not the contents of your tables.</p>
+<p>To create the user, the module logs in to the database as root without a password, as a fresh installation allows. When root needs one, put it into /root/.my.cnf first.</p>
+<p>&#34;Size of every table&#34; adds the size and row count per table. For that the user gets read access to all databases, and with many tables every scrape takes longer.</p>
+<p>In the Prometheus module add the machine under &#34;Further scrape jobs&#34;: mysql=&lt;machine&gt;:9104. The metric mysql_up is 1 while the database answers.</p>
+<p>The metrics have no login. &#34;Listen address&#34; limits the exporter to one address of the machine; empty listens on all of them. With the firewall module (ufw), allow the port there. The settings are written to /etc/default/prometheus-mysqld-exporter; the service restarts when they change.</p></div>
+    </section>
+    <section>
+      <h2>Settings</h2>
+      <div class="glass">
+        <div class="input">
+          <div class="line"><h3>Port</h3><code>port</code><span>int</span></div>
+<p>Default: <code>9104</code></p>        </div>
+        <div class="input">
+          <div class="line"><h3>Listen address</h3><code>listen_address</code><span>string</span></div>
+<p>Empty = every address of the machine</p>        </div>
+        <div class="input">
+          <div class="line"><h3>Socket of the database</h3><code>socket</code><span>string</span></div>
+<p>Default: <code>/run/mysqld/mysqld.sock</code></p>        </div>
+        <div class="input">
+          <div class="line"><h3>Size of every table</h3><code>table_sizes</code><span>bool</span></div>
+<p>Gives the exporter&#39;s user read access to all databases</p><p>Default: <code>false</code></p>        </div>
+        <div class="input">
+          <div class="line"><h3>Further arguments</h3><code>extra_args</code><span>string</span></div>
+<p>Passed to mysqld_exporter as they are, e.g. --collect.info_schema.innodb_metrics</p>        </div>
+      </div>
+    </section>
+    <section>
+      <h2>What it does on the machine</h2>
+      <p class="hint">The steps run in this order. Open one to see exactly what it does.</p>
+      <ol class="steps glass">
+<li><details><summary>Database server on this machine<span>command</span></summary><pre tabindex="0">command:
+  cmd: |
+    echo &#34;no MariaDB or MySQL answers on {{ inputs.socket }}: add the module of the database to this machine&#34; &gt;&amp;2
+    exit 1
+  unless: test -S {{ inputs.socket | quote }} &amp;&amp; { command -v mariadb || command -v mysql; }</pre></details></li>
+<li><details><summary>Install MySQL exporter<span>package</span></summary><pre tabindex="0">package:
+  name: prometheus-mysqld-exporter</pre></details></li>
+<li><details><summary>Login of the exporter<span>command</span></summary><pre tabindex="0">command:
+  cmd: |
+    f=/etc/prometheus-mysql-exporter.cnf
+    umask 077
+    # letters, digits and _: also passes a password policy of MySQL
+    pw=&#34;Px_1$(od -An -N24 -tx1 /dev/urandom | tr -d &#39; \n&#39;)&#34;
+    printf &#39;%s\n&#39; &#39;# Managed by Proxer (module mysql-exporter)&#39; &#39;[client]&#39; &#39;user=prometheus&#39; &#34;password=$pw&#34; \
+      {{ (&#39;socket=&#39; ~ inputs.socket) | quote }} &gt; &#34;$f.new&#34;
+    chown root:prometheus &#34;$f.new&#34;; chmod 0640 &#34;$f.new&#34;; mv &#34;$f.new&#34; &#34;$f&#34;
+  unless: f=/etc/prometheus-mysql-exporter.cnf; grep -qxF {{ (&#39;socket=&#39; ~ inputs.socket) | quote }} &#34;$f&#34;
+    &amp;&amp; grep -q &#39;^password=.&#39; &#34;$f&#34; &amp;&amp; [ &#34;$(stat -c &#39;%U:%G %a&#39; &#34;$f&#34;)&#34; = &#39;root:prometheus 640&#39; ]
+notify: restart</pre></details></li>
+<li><details><summary>Database user for the exporter<span>command</span></summary><pre tabindex="0">command:
+  cmd: |
+    db=$(command -v mariadb || command -v mysql)
+    pw=$(sed -n &#39;s/^password=//p&#39; /etc/prometheus-mysql-exporter.cnf)
+    sock=--socket={{ inputs.socket | quote }}
+    extra=&#34;&#34;
+    if &#34;$db&#34; &#34;$sock&#34; -NBe &#39;SELECT VERSION()&#39; | grep -qi mariadb; then
+      extra=&#34;GRANT SLAVE MONITOR ON *.* TO &#39;prometheus&#39;@&#39;localhost&#39;;&#34;
+    fi
+    &#34;$db&#34; &#34;$sock&#34; &lt;&lt;SQL
+    CREATE USER IF NOT EXISTS &#39;prometheus&#39;@&#39;localhost&#39; IDENTIFIED BY &#39;$pw&#39;;
+    ALTER USER &#39;prometheus&#39;@&#39;localhost&#39; IDENTIFIED BY &#39;$pw&#39; WITH MAX_USER_CONNECTIONS 5;
+    REVOKE ALL PRIVILEGES, GRANT OPTION FROM &#39;prometheus&#39;@&#39;localhost&#39;;
+    GRANT PROCESS, REPLICATION CLIENT{{ &#39;, SELECT&#39; if inputs.table_sizes else &#39;&#39; }} ON *.* TO &#39;prometheus&#39;@&#39;localhost&#39;;
+    GRANT SELECT ON performance_schema.* TO &#39;prometheus&#39;@&#39;localhost&#39;;
+    $extra
+    SQL
+  unless: db=$(command -v mariadb || command -v mysql); grants=$(&#34;$db&#34; --defaults-file=/etc/prometheus-mysql-exporter.cnf
+    -NBe &#39;SHOW GRANTS&#39;) &amp;&amp; echo &#34;$grants&#34; | grep &#39;ON \*\.\*&#39; | grep -qw PROCESS &amp;&amp; {{ &#39;&#39; if inputs.table_sizes
+    else &#39;! &#39; }}{ echo &#34;$grants&#34; | grep &#39;ON \*\.\*&#39; | grep -qw SELECT; }
+notify: restart</pre></details></li>
+<li><details><summary>Settings<span>file</span></summary><pre tabindex="0">file:
+  dest: /etc/default/prometheus-mysqld-exporter
+  content: |
+    # Managed by Proxer (module mysql-exporter)
+    ARGS=&#34;--config.my-cnf=/etc/prometheus-mysql-exporter.cnf --web.listen-address={{ inputs.listen_address }}:{{ inputs.port }}{% if inputs.table_sizes %} --collect.info_schema.tables{% endif %}{% if inputs.extra_args %} {{ inputs.extra_args }}{% endif %}&#34;
+notify: restart</pre></details></li>
+<li><details><summary>MySQL exporter running<span>service</span></summary><pre tabindex="0">service:
+  name: prometheus-mysqld-exporter
+  state: started
+  enabled: true</pre></details></li>
+      </ol>
+    </section>
+  </article>
+  <aside class="side glass">
+    <h3>Install</h3>
+    <div class="cmd"><code>proxer hub install mysql-exporter</code><button type="button" data-copy="proxer hub install mysql-exporter">Copy</button></div>
+    <p>Or in Proxer under Modules, Hub.</p>
+    <dl class="facts">
+<dt>Ports</dt><dd><div>9104/tcp Metrics</div></dd>      <dt>Runs on</dt><dd>Ubuntu, Debian</dd>
+      <dt>Needs</dt><dd>Proxer 0.13.0 or newer</dd>
+      <dt>Versions</dt>
+      <dd><div><a href="../../modules/mysql-exporter/mysql-exporter-1.0.0.tar.gz">1.0.0</a><small>SHA-256 595bba795b9dffe22d5596586731ed0a56aa16cefe001a2610b1797ddcbca2b2</small></div></dd>
+      <dt>More</dt>
+      <dd><a href="https://github.com/Bernotese/proxer-hub/tree/main/modules/mysql-exporter">Source on GitHub</a><br><a href="https://github.com/prometheus/mysqld_exporter">Documentation of the software</a></dd>
+    </dl>
+  </aside>
+</div>
+</main>
+<footer class="foot wide">
+  Everything here is open source under the Apache License 2.0.
+  <a href="https://github.com/Bernotese/proxer-hub#contributing-a-module">Contribute a module</a> or
+  <a href="https://github.com/Bernotese/proxer">get Proxer</a>.
+</footer>
+</body>
+</html>

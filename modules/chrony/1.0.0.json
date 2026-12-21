@@ -1,0 +1,19 @@
+{
+  "archive": "modules/chrony/chrony-1.0.0.tar.gz",
+  "category": "System",
+  "conflicts": [],
+  "description": "Keeps the machine's clock exact with chrony and serves the time to your network over NTP.",
+  "homepage": "https://chrony-project.org",
+  "icon": "server",
+  "min_proxer": "0.13.0",
+  "name": "Time server (chrony)",
+  "os": [
+    "ubuntu",
+    "debian"
+  ],
+  "requires": [],
+  "sha256": "86c4cd3694599891e869beee429a2058da1e0f02709adbe31aee842166ef2ab0",
+  "size": 2141,
+  "tree": "16e71b4b81a7bbdbeab5d741f54aa2ca8e1072e66a30fba8549b0b04868aa12d",
+  "version": "1.0.0"
+}
