@@ -1,0 +1,148 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self'; script-src 'self'; font-src 'self'; img-src 'self'; base-uri 'none'; form-action 'none'">
+<title>Database dumps - Proxer Hub</title>
+<meta name="description" content="Dumps every PostgreSQL, MariaDB and MySQL database it finds once a day, on the machine and in Docker containers.">
+<meta property="og:title" content="Database dumps - Proxer Hub">
+<meta property="og:description" content="Dumps every PostgreSQL, MariaDB and MySQL database it finds once a day, on the machine and in Docker containers.">
+<meta property="og:type" content="website">
+<link rel="canonical" href="https://bernotese.github.io/proxer-hub/modules/database-dumps/">
+<meta property="og:url" content="https://bernotese.github.io/proxer-hub/modules/database-dumps/">
+<link rel="icon" href="../../assets/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../../assets/site.css?v=156ef6b383">
+<script src="../../assets/site.js?v=156ef6b383"></script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="top wide">
+  <a class="brand" href="../../"><span class="orb"></span>Proxer Hub</a>
+  <nav aria-label="Main">
+    <a href="../../#modules">Modules</a>
+    <a href="../../#sets">Sets</a>
+    <a href="../../#images">Images</a>
+    <a href="https://github.com/Bernotese/proxer-hub">GitHub</a>
+  </nav>
+  <button id="theme" type="button" aria-label="Switch between light and dark"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z"/></svg></button>
+</header>
+<main id="main" class="wide">
+<p class="crumbs"><a href="../../#modules">Modules</a> / Backup</p>
+<div class="head">
+  <span class="badge c-green"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6c0-1.7 3.6-3 8-3s8 1.3 8 3-3.6 3-8 3-8-1.3-8-3z"/><path d="M4 6v12c0 1.7 3.6 3 8 3s8-1.3 8-3V6"/><path d="M4 12c0 1.7 3.6 3 8 3s8-1.3 8-3"/></svg></span>
+  <div>
+    <h1>Database dumps</h1>
+    <p>Dumps every PostgreSQL, MariaDB and MySQL database it finds once a day, on the machine and in Docker containers.</p>
+  </div>
+</div>
+<div class="module">
+  <article>
+    <section>
+      <h2>Good to know</h2>
+      <div class="text"><p>There is nothing to list: every run looks for database servers and dumps each of their databases into its own compressed SQL file, plus one file with the users and their rights. It finds servers installed on the machine and those in running Docker containers (official images and images that use the same variables, such as POSTGRES_USER or MARIADB_ROOT_PASSWORD). A new database is part of the next run.</p>
+<p>The files are in /var/backups/databases/&lt;server&gt;/&lt;database&gt;-&lt;date&gt;.sql.gz, readable by root only. Old files are deleted after the days you set, but only for a server whose new dumps all worked. The files of a server that no longer exists stay until you delete them. Dumps do not stop the databases.</p>
+<p>The dumps are on the same machine as the databases. Copy them to another place, for example with the module restic-backup, which includes this folder by default and waits until the dumps are done.</p>
+<ul><li>Dump now: <code>systemctl start proxer-db-dump</code>, result: <code>journalctl -u proxer-db-dump</code></li><li>Restore PostgreSQL: <code>zcat FILE | sudo -u postgres psql</code> (the file creates the database: rename or drop the old one first)</li><li>Restore MariaDB or MySQL: <code>zcat FILE | sudo mysql</code> (replaces the tables that are in the file)</li><li>In a container: <code>zcat FILE | docker exec -i NAME psql -U USER postgres</code>, or <code>mariadb -uroot -p...</code></li></ul>
+<p>When a run fails, for example because a server on the machine is stopped, the next check in Proxer reports it, and applying the module starts the dump again. A stopped container is not a failure.</p></div>
+    </section>
+    <section>
+      <h2>Settings</h2>
+      <div class="glass">
+        <div class="input">
+          <div class="line"><h3>Time of day</h3><code>time</code><span>string</span></div>
+<p>Default: <code>02:30</code></p>        </div>
+        <div class="input">
+          <div class="line"><h3>Keep for (days)</h3><code>keep_days</code><span>int</span></div>
+<p>Default: <code>7</code></p>        </div>
+        <div class="input">
+          <div class="line"><h3>Folder</h3><code>directory</code><span>string</span></div>
+<p>A folder of its own: it is made readable by root only</p><p>Default: <code>/var/backups/databases</code></p>        </div>
+        <div class="input">
+          <div class="line"><h3>Databases in Docker containers</h3><code>containers</code><span>bool</span></div>
+<p>Default: <code>true</code></p>        </div>
+        <div class="input">
+          <div class="line"><h3>Leave out (databases)</h3><code>exclude</code><span>list</span></div>
+<p>Database names, * matches anything: test_*</p>        </div>
+      </div>
+    </section>
+    <section>
+      <h2>What it does on the machine</h2>
+      <p class="hint">The steps run in this order. Open one to see exactly what it does.</p>
+      <ol class="steps glass">
+<li><details><summary>Dump folder<span>directory</span></summary><pre tabindex="0">directory:
+  path: &#39;{{ inputs.directory }}&#39;
+  mode: &#39;0700&#39;</pre></details></li>
+<li><details><summary>Dump script<span>file</span></summary><pre tabindex="0">file:
+  src: proxer-db-dump.sh
+  dest: /usr/local/sbin/proxer-db-dump
+  mode: &#39;0755&#39;</pre></details></li>
+<li><details><summary>Settings<span>file</span></summary><pre tabindex="0">file:
+  dest: /etc/default/proxer-db-dump
+  content: |
+    # Managed by Proxer (module database-dumps)
+    DIR={{ inputs.directory | quote }}
+    KEEP_DAYS={{ inputs.keep_days }}
+    CONTAINERS={{ 1 if inputs.containers else 0 }}
+    EXCLUDE=({{ inputs.exclude | map(&#39;quote&#39;) | join(&#39; &#39;) }})</pre></details></li>
+<li><details><summary>Service<span>file</span></summary><pre tabindex="0">file:
+  dest: /etc/systemd/system/proxer-db-dump.service
+  content: |
+    # Managed by Proxer (module database-dumps)
+    [Unit]
+    Description=Dump all databases
+    After=postgresql.service mariadb.service mysql.service docker.service
+
+    [Service]
+    Type=oneshot
+    ExecStart=/usr/local/sbin/proxer-db-dump
+    Nice=10
+    IOSchedulingClass=idle
+notify: timer</pre></details></li>
+<li><details><summary>Timer<span>file</span></summary><pre tabindex="0">file:
+  dest: /etc/systemd/system/proxer-db-dump.timer
+  content: |
+    # Managed by Proxer (module database-dumps)
+    [Unit]
+    Description=Dump all databases every day
+
+    [Timer]
+    OnCalendar=*-*-* {{ inputs.time }}:00
+    Persistent=true
+
+    [Install]
+    WantedBy=timers.target
+notify: timer</pre></details></li>
+<li><details><summary>Timer running<span>service</span></summary><pre tabindex="0">service:
+  name: proxer-db-dump.timer
+  state: started
+  enabled: true
+  daemon_reload: true</pre></details></li>
+<li><details><summary>Last dump did not fail<span>command</span></summary><pre tabindex="0">command:
+  cmd: systemctl start --no-block proxer-db-dump.service &amp;&amp; echo &#34;the last dump failed, started it again&#34;
+  onlyif: systemctl is-failed --quiet proxer-db-dump.service</pre></details></li>
+      </ol>
+    </section>
+  </article>
+  <aside class="side glass">
+    <h3>Install</h3>
+    <div class="cmd"><code>proxer hub install database-dumps</code><button type="button" data-copy="proxer hub install database-dumps">Copy</button></div>
+    <p>Or in Proxer under Modules, Hub.</p>
+    <dl class="facts">
+      <dt>Runs on</dt><dd>Ubuntu, Debian</dd>
+      <dt>Needs</dt><dd>Proxer 0.13.0 or newer</dd>
+      <dt>Versions</dt>
+      <dd><div><a href="../../modules/database-dumps/database-dumps-1.0.0.tar.gz">1.0.0</a><small>SHA-256 4c8fcf0d185324bf5001b0164fe5dd39d17f07a0149b8eb970e79e938e90f373</small></div></dd>
+      <dt>More</dt>
+      <dd><a href="https://github.com/Bernotese/proxer-hub/tree/main/modules/database-dumps">Source on GitHub</a></dd>
+    </dl>
+  </aside>
+</div>
+</main>
+<footer class="foot wide">
+  Everything here is open source under the Apache License 2.0.
+  <a href="https://github.com/Bernotese/proxer-hub#contributing-a-module">Contribute a module</a> or
+  <a href="https://github.com/Bernotese/proxer">get Proxer</a>.
+</footer>
+</body>
+</html>

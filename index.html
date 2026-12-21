@@ -41,8 +41,9 @@
 <div class="browse">
   <div class="cats" role="group" aria-label="Filter by category">
     <button type="button" data-filter="" aria-pressed="true">Everything</button>
-<button type="button" class="c-teal" data-filter="Containers" aria-pressed="false"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 3 7.5v9L12 21l9-4.5v-9z"/><path d="M3 7.5 12 12l9-4.5"/><path d="M12 12v9"/></svg>Containers<span>4</span></button>
-<button type="button" class="c-purple" data-filter="Databases" aria-pressed="false"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6c0-1.7 3.6-3 8-3s8 1.3 8 3-3.6 3-8 3-8-1.3-8-3z"/><path d="M4 6v12c0 1.7 3.6 3 8 3s8-1.3 8-3V6"/><path d="M4 12c0 1.7 3.6 3 8 3s8-1.3 8-3"/></svg>Databases<span>2</span></button>
+<button type="button" class="c-green" data-filter="Backup" aria-pressed="false"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18z"/><path d="M12 10a2 2 0 1 0 0 4 2 2 0 0 0 0-4z"/></svg>Backup<span>2</span></button>
+<button type="button" class="c-teal" data-filter="Containers" aria-pressed="false"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 3 7.5v9L12 21l9-4.5v-9z"/><path d="M3 7.5 12 12l9-4.5"/><path d="M12 12v9"/></svg>Containers<span>3</span></button>
+<button type="button" class="c-purple" data-filter="Databases" aria-pressed="false"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6c0-1.7 3.6-3 8-3s8 1.3 8 3-3.6 3-8 3-8-1.3-8-3z"/><path d="M4 6v12c0 1.7 3.6 3 8 3s8-1.3 8-3V6"/><path d="M4 12c0 1.7 3.6 3 8 3s8-1.3 8-3"/></svg>Databases<span>3</span></button>
 <button type="button" class="c-green" data-filter="Monitoring" aria-pressed="false"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12h4l3-8 4 16 3-8h4"/></svg>Monitoring<span>3</span></button>
 <button type="button" class="c-teal" data-filter="Network" aria-pressed="false"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 3h6v5H9z"/><path d="M3 16h6v5H3z"/><path d="M15 16h6v5h-6z"/><path d="M12 8v4"/><path d="M6 16v-4h12v4"/></svg>Network<span>5</span></button>
 <button type="button" class="c-red" data-filter="Security" aria-pressed="false"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 4 6v6c0 4.5 3.4 8.3 8 9 4.6-.7 8-4.5 8-9V6z"/><path d="m9 12 2 2 4-4"/></svg>Security<span>5</span></button>
@@ -56,15 +57,20 @@
       <h2>Modules</h2>
       <p>Each one installs and configures software on a machine. It checks first and changes only what differs.</p>
       <div class="group glass" data-group>
+        <h3 class="c-green"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18z"/><path d="M12 10a2 2 0 1 0 0 4 2 2 0 0 0 0-4z"/></svg>Backup</h3>
+<a class="row" href="modules/database-dumps/" data-category="Backup" data-search="database-dumps database dumps dumps every postgresql, mariadb and mysql database it finds once a day, on the machine and in docker containers. backup"><b>Database dumps</b><p>Dumps every PostgreSQL, MariaDB and MySQL database it finds once a day, on the machine and in Docker containers.</p><span class="ver">1.0.0</span></a>
+<a class="row" href="modules/restic-backup/" data-category="Backup" data-search="restic-backup restic backup encrypted daily backup of folders to a nas, an s3 storage, an sftp or a rest server with restic. backup"><b>restic backup</b><p>Encrypted daily backup of folders to a NAS, an S3 storage, an SFTP or a REST server with restic.</p><span class="ver">1.0.0</span></a>
+      </div>
+      <div class="group glass" data-group>
         <h3 class="c-teal"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 3 7.5v9L12 21l9-4.5v-9z"/><path d="M3 7.5 12 12l9-4.5"/><path d="M12 12v9"/></svg>Containers</h3>
 <a class="row" href="modules/docker/" data-category="Containers" data-search="docker docker docker engine and the compose plugin from the official docker repository, with log rotation. containers"><b>Docker</b><p>Docker Engine and the compose plugin from the official Docker repository, with log rotation.</p><span class="ver">1.0.0</span></a>
 <a class="row" href="modules/compose-app/" data-category="Containers" data-search="compose-app docker compose app runs one docker compose stack from a compose file you paste in. needs the docker module. containers"><b>Docker Compose app</b><p>Runs one Docker Compose stack from a compose file you paste in. Needs the docker module.</p><span class="ver">1.0.0</span></a>
 <a class="row" href="modules/container/" data-category="Containers" data-search="container docker container runs one container with docker run, without a compose file. needs the docker module. containers"><b>Docker container</b><p>Runs one container with docker run, without a compose file. Needs the docker module.</p><span class="ver">1.0.0</span></a>
-<a class="row" href="modules/portainer/" data-category="Containers" data-search="portainer portainer portainer web ui for docker, or the portainer agent for a machine that another portainer manages. needs the docker module. containers"><b>Portainer</b><p>Portainer web UI for Docker, or the Portainer agent for a machine that another Portainer manages. Needs the docker module.</p><span class="ver">1.0.0</span></a>
       </div>
       <div class="group glass" data-group>
         <h3 class="c-purple"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6c0-1.7 3.6-3 8-3s8 1.3 8 3-3.6 3-8 3-8-1.3-8-3z"/><path d="M4 6v12c0 1.7 3.6 3 8 3s8-1.3 8-3V6"/><path d="M4 12c0 1.7 3.6 3 8 3s8-1.3 8-3"/></svg>Databases</h3>
-<a class="row" href="modules/mariadb/" data-category="Databases" data-search="mariadb mariadb (mysql) mariadb server from the distribution with one database and user. databases"><b>MariaDB (MySQL)</b><p>MariaDB server from the distribution with one database and user.</p><span class="ver">1.0.0</span></a>
+<a class="row" href="modules/mariadb/" data-category="Databases" data-search="mariadb mariadb mariadb server from the distribution with one database and user. databases"><b>MariaDB</b><p>MariaDB server from the distribution with one database and user.</p><span class="ver">1.1.0</span></a>
+<a class="row" href="modules/mysql/" data-category="Databases" data-search="mysql mysql mysql community server from the official mysql repository with one database and user. databases"><b>MySQL</b><p>MySQL Community Server from the official MySQL repository with one database and user.</p><span class="ver">1.0.0</span></a>
 <a class="row" href="modules/postgresql/" data-category="Databases" data-search="postgresql postgresql postgresql from the distribution with one database and its owner. databases"><b>PostgreSQL</b><p>PostgreSQL from the distribution with one database and its owner.</p><span class="ver">1.0.0</span></a>
       </div>
       <div class="group glass" data-group>

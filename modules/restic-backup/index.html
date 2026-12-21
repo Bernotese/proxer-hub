@@ -1,0 +1,192 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self'; script-src 'self'; font-src 'self'; img-src 'self'; base-uri 'none'; form-action 'none'">
+<title>restic backup - Proxer Hub</title>
+<meta name="description" content="Encrypted daily backup of folders to a NAS, an S3 storage, an SFTP or a REST server with restic.">
+<meta property="og:title" content="restic backup - Proxer Hub">
+<meta property="og:description" content="Encrypted daily backup of folders to a NAS, an S3 storage, an SFTP or a REST server with restic.">
+<meta property="og:type" content="website">
+<link rel="canonical" href="https://bernotese.github.io/proxer-hub/modules/restic-backup/">
+<meta property="og:url" content="https://bernotese.github.io/proxer-hub/modules/restic-backup/">
+<link rel="icon" href="../../assets/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../../assets/site.css?v=156ef6b383">
+<script src="../../assets/site.js?v=156ef6b383"></script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="top wide">
+  <a class="brand" href="../../"><span class="orb"></span>Proxer Hub</a>
+  <nav aria-label="Main">
+    <a href="../../#modules">Modules</a>
+    <a href="../../#sets">Sets</a>
+    <a href="../../#images">Images</a>
+    <a href="https://github.com/Bernotese/proxer-hub">GitHub</a>
+  </nav>
+  <button id="theme" type="button" aria-label="Switch between light and dark"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z"/></svg></button>
+</header>
+<main id="main" class="wide">
+<p class="crumbs"><a href="../../#modules">Modules</a> / Backup</p>
+<div class="head">
+  <span class="badge c-green"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18z"/><path d="M12 10a2 2 0 1 0 0 4 2 2 0 0 0 0-4z"/></svg></span>
+  <div>
+    <h1>restic backup</h1>
+    <p>Encrypted daily backup of folders to a NAS, an S3 storage, an SFTP or a REST server with restic.</p>
+  </div>
+</div>
+<div class="module">
+  <article>
+    <section>
+      <h2>Good to know</h2>
+      <div class="text"><p>Backs up the folders every day, encrypted on the machine and without storing the same data twice. Old backups are thinned out by the numbers below, and once a week restic checks the repository. /var/backups is part of the default folders, and with it the dumps of the module database-dumps.</p>
+<p>Without the repository password nobody can read the backup, you included. It is in Proxer&#39;s secret store: keep a copy outside of this server, for example in your password manager. Several machines can share one repository when they have the same password; each machine only thins out its own backups.</p>
+<p>Where the backup goes (&#34;Repository&#34;):</p>
+<ul><li>NAS over NFS: <code>/mnt/nas/restic</code>, mounted with the module nfs</li><li>S3 or compatible: <code>s3:https://s3.example.org/bucket</code>, with access key and secret key</li><li>REST server: <code>rest:https://nas.lab:8000/repo</code>, user and password go into the two key fields</li><li>SFTP: <code>sftp:backup@nas.lab:/backup/restic</code>; root of this machine needs an SSH key without a passphrase that the server accepts, and must have connected once (known_hosts)</li></ul>
+<p>A folder on the machine&#39;s own system disk is refused, because it would be lost together with the machine, and because that is where the data lands when the NAS is not mounted. The repository is created once; if it cannot be reached later, the backup fails and never starts an empty new one.</p>
+<ul><li>Back up now: <code>systemctl start proxer-restic</code>, result: <code>journalctl -u proxer-restic</code></li><li>List: <code>proxer-restic snapshots</code> (any restic command works like this, as root)</li><li>Restore: <code>proxer-restic restore latest --host $(hostname) --target /tmp/restore --include /etc</code></li></ul>
+<p>When a backup fails, the next check in Proxer reports it, and applying the module starts it again. Files of a running database are not a usable backup: use database-dumps for those.</p></div>
+    </section>
+    <section>
+      <h2>Settings</h2>
+      <div class="glass">
+        <div class="input">
+          <div class="line"><h3>Repository</h3><code>repository</code><span>string, required</span></div>
+<p>Folder on a mounted NAS, s3:…, sftp:… or rest:… (no passwords in here)</p>        </div>
+        <div class="input">
+          <div class="line"><h3>Repository password</h3><code>password</code><span>secret, required</span></div>
+<p>Encrypts the backup. Keep a copy elsewhere</p>        </div>
+        <div class="input">
+          <div class="line"><h3>Access key (S3) or user (REST)</h3><code>access_key</code><span>string</span></div>
+        </div>
+        <div class="input">
+          <div class="line"><h3>Secret key (S3) or password (REST)</h3><code>secret_key</code><span>secret</span></div>
+        </div>
+        <div class="input">
+          <div class="line"><h3>Folders</h3><code>paths</code><span>list</span></div>
+<p>Default: <code>[&#34;/etc&#34;, &#34;/home&#34;, &#34;/root&#34;, &#34;/opt&#34;, &#34;/srv&#34;, &#34;/var/backups&#34;]</code></p>        </div>
+        <div class="input">
+          <div class="line"><h3>Leave out</h3><code>exclude</code><span>list</span></div>
+<p>Names, paths or patterns, as restic&#39;s --exclude</p><p>Default: <code>[&#34;*.tmp&#34;, &#34;.cache&#34;, &#34;node_modules&#34;]</code></p>        </div>
+        <div class="input">
+          <div class="line"><h3>Time of day</h3><code>time</code><span>string</span></div>
+<p>Starts up to 15 minutes later, so that not all machines start at once</p><p>Default: <code>03:30</code></p>        </div>
+        <div class="input">
+          <div class="line"><h3>Daily backups kept</h3><code>keep_daily</code><span>int</span></div>
+<p>Default: <code>7</code></p>        </div>
+        <div class="input">
+          <div class="line"><h3>Weekly backups kept</h3><code>keep_weekly</code><span>int</span></div>
+<p>Default: <code>4</code></p>        </div>
+        <div class="input">
+          <div class="line"><h3>Monthly backups kept</h3><code>keep_monthly</code><span>int</span></div>
+<p>All three 0 = keep everything</p><p>Default: <code>6</code></p>        </div>
+        <div class="input">
+          <div class="line"><h3>Check the repository once a week</h3><code>check</code><span>bool</span></div>
+<p>Default: <code>true</code></p>        </div>
+        <div class="input">
+          <div class="line"><h3>Allow a repository on the system disk</h3><code>allow_local</code><span>bool</span></div>
+<p>Default: <code>false</code></p>        </div>
+      </div>
+    </section>
+    <section>
+      <h2>What it does on the machine</h2>
+      <p class="hint">The steps run in this order. Open one to see exactly what it does.</p>
+      <ol class="steps glass">
+<li><details><summary>Install restic<span>package</span></summary><pre tabindex="0">package:
+  name: restic</pre></details></li>
+<li><details><summary>Settings folder<span>directory</span></summary><pre tabindex="0">directory:
+  path: /etc/proxer-restic
+  mode: &#39;0700&#39;</pre></details></li>
+<li><details><summary>Backup script<span>file</span></summary><pre tabindex="0">file:
+  src: proxer-restic.sh
+  dest: /usr/local/sbin/proxer-restic
+  mode: &#39;0755&#39;</pre></details></li>
+<li><details><summary>Settings<span>file</span></summary><pre tabindex="0">file:
+  dest: /etc/proxer-restic/config
+  mode: &#39;0600&#39;
+  sensitive: true
+  content: |
+    # Managed by Proxer (module restic-backup)
+    export RESTIC_REPOSITORY={{ inputs.repository | quote }}
+    export RESTIC_PASSWORD={{ inputs.password | quote }}
+    {% if inputs.repository.startswith(&#39;s3:&#39;) %}
+    export AWS_ACCESS_KEY_ID={{ inputs.access_key | quote }}
+    export AWS_SECRET_ACCESS_KEY={{ inputs.secret_key | quote }}
+    {% elif inputs.repository.startswith(&#39;rest:&#39;) %}
+    REST_USER={{ inputs.access_key | quote }}
+    REST_PASSWORD={{ inputs.secret_key | quote }}
+    {% endif %}
+    PATHS=({{ inputs.paths | map(&#39;quote&#39;) | join(&#39; &#39;) }})
+    EXCLUDE=({{ inputs.exclude | map(&#39;quote&#39;) | join(&#39; &#39;) }})
+    KEEP_DAILY={{ inputs.keep_daily }}
+    KEEP_WEEKLY={{ inputs.keep_weekly }}
+    KEEP_MONTHLY={{ inputs.keep_monthly }}
+    CHECK={{ 1 if inputs.check else 0 }}
+    ALLOW_LOCAL={{ 1 if inputs.allow_local else 0 }}</pre></details></li>
+<li><details><summary>Repository<span>command</span></summary><pre tabindex="0">command:
+  cmd: /usr/local/sbin/proxer-restic prepare
+  unless: /usr/local/sbin/proxer-restic ready</pre></details></li>
+<li><details><summary>Service<span>file</span></summary><pre tabindex="0">file:
+  dest: /etc/systemd/system/proxer-restic.service
+  content: |
+    # Managed by Proxer (module restic-backup)
+    [Unit]
+    Description=Backup with restic
+    Wants=network-online.target
+    After=network-online.target remote-fs.target proxer-db-dump.service
+
+    [Service]
+    Type=oneshot
+    ExecStart=/usr/local/sbin/proxer-restic run
+    Nice=10
+    IOSchedulingClass=idle
+notify: timer</pre></details></li>
+<li><details><summary>Timer<span>file</span></summary><pre tabindex="0">file:
+  dest: /etc/systemd/system/proxer-restic.timer
+  content: |
+    # Managed by Proxer (module restic-backup)
+    [Unit]
+    Description=Backup with restic every day
+
+    [Timer]
+    OnCalendar=*-*-* {{ inputs.time }}:00
+    RandomizedDelaySec=15min
+    Persistent=true
+
+    [Install]
+    WantedBy=timers.target
+notify: timer</pre></details></li>
+<li><details><summary>Timer running<span>service</span></summary><pre tabindex="0">service:
+  name: proxer-restic.timer
+  state: started
+  enabled: true
+  daemon_reload: true</pre></details></li>
+<li><details><summary>Last backup did not fail<span>command</span></summary><pre tabindex="0">command:
+  cmd: systemctl start --no-block proxer-restic.service &amp;&amp; echo &#34;the last backup failed, started it again&#34;
+  onlyif: systemctl is-failed --quiet proxer-restic.service</pre></details></li>
+      </ol>
+    </section>
+  </article>
+  <aside class="side glass">
+    <h3>Install</h3>
+    <div class="cmd"><code>proxer hub install restic-backup</code><button type="button" data-copy="proxer hub install restic-backup">Copy</button></div>
+    <p>Or in Proxer under Modules, Hub.</p>
+    <dl class="facts">
+      <dt>Runs on</dt><dd>Ubuntu, Debian</dd>
+      <dt>Needs</dt><dd>Proxer 0.13.0 or newer</dd>
+      <dt>Versions</dt>
+      <dd><div><a href="../../modules/restic-backup/restic-backup-1.0.0.tar.gz">1.0.0</a><small>SHA-256 b0f86832c004bcafc4943919b3e14d16e818090ae75e143c2fb91a08f35dfd13</small></div></dd>
+      <dt>More</dt>
+      <dd><a href="https://github.com/Bernotese/proxer-hub/tree/main/modules/restic-backup">Source on GitHub</a><br><a href="https://restic.net">Documentation of the software</a></dd>
+    </dl>
+  </aside>
+</div>
+</main>
+<footer class="foot wide">
+  Everything here is open source under the Apache License 2.0.
+  <a href="https://github.com/Bernotese/proxer-hub#contributing-a-module">Contribute a module</a> or
+  <a href="https://github.com/Bernotese/proxer">get Proxer</a>.
+</footer>
+</body>
+</html>

@@ -4,9 +4,9 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self'; script-src 'self'; font-src 'self'; img-src 'self'; base-uri 'none'; form-action 'none'">
-<title>MariaDB (MySQL) - Proxer Hub</title>
+<title>MariaDB - Proxer Hub</title>
 <meta name="description" content="MariaDB server from the distribution with one database and user.">
-<meta property="og:title" content="MariaDB (MySQL) - Proxer Hub">
+<meta property="og:title" content="MariaDB - Proxer Hub">
 <meta property="og:description" content="MariaDB server from the distribution with one database and user.">
 <meta property="og:type" content="website">
 <link rel="canonical" href="https://bernotese.github.io/proxer-hub/modules/mariadb/">
@@ -32,7 +32,7 @@
 <div class="head">
   <span class="badge c-purple"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6c0-1.7 3.6-3 8-3s8 1.3 8 3-3.6 3-8 3-8-1.3-8-3z"/><path d="M4 6v12c0 1.7 3.6 3 8 3s8-1.3 8-3V6"/><path d="M4 12c0 1.7 3.6 3 8 3s8-1.3 8-3"/></svg></span>
   <div>
-    <h1>MariaDB (MySQL)</h1>
+    <h1>MariaDB</h1>
     <p>MariaDB server from the distribution with one database and user.</p>
   </div>
 </div>
@@ -40,7 +40,8 @@
   <article>
     <section>
       <h2>Good to know</h2>
-      <div class="text"><p>Creates the database and a user with all privileges on it, reachable from any host (&#39;%&#39;). The password is a secret: it is stored outside git and only used when the user is created; changing it later does not change the existing user&#39;s password.</p></div>
+      <div class="text"><p>Creates the database and a user with all privileges on it, reachable from any host (&#39;%&#39;). The password is a secret: it is stored outside git and only used when the user is created; changing it later does not change the existing user&#39;s password.</p>
+<p>MariaDB started as a copy of MySQL and speaks its protocol, so most applications that ask for MySQL work with it. When one needs MySQL itself, use the module mysql. A machine can have only one of the two: the module stops with a message when MySQL is already installed, and never replaces it.</p></div>
     </section>
     <section>
       <h2>Settings</h2>
@@ -63,6 +64,13 @@
       <h2>What it does on the machine</h2>
       <p class="hint">The steps run in this order. Open one to see exactly what it does.</p>
       <ol class="steps glass">
+<li><details><summary>No MySQL server<span>command</span></summary><pre tabindex="0">command:
+  cmd: |
+    echo &#34;MySQL is installed on this machine. This module does not replace it: use another machine,&#34; \
+      &#34;or move the data and remove MySQL first.&#34; &gt;&amp;2
+    exit 1
+  onlyif: dpkg-query -W -f &#39;${db:Status-Status} ${Package}\n&#39; &#39;mysql-community-server&#39; &#39;mysql-server-*&#39;
+    2&gt;/dev/null | grep -q &#39;^installed mysql-&#39;</pre></details></li>
 <li><details><summary>Install MariaDB<span>package</span></summary><pre tabindex="0">package:
   name:
   - mariadb-server
@@ -83,8 +91,8 @@ notify: restart</pre></details></li>
   unless: mariadb -N -e {{ (&#34;SHOW DATABASES LIKE &#34; ~ (inputs.db_name | sql)) | quote }} | grep -q .</pre></details></li>
 <li><details><summary>Database user<span>command</span></summary><pre tabindex="0">command:
   cmd: mariadb -e {{ (&#34;CREATE USER IF NOT EXISTS &#34; ~ (inputs.db_user | sql) ~ &#34;@&#39;%&#39; IDENTIFIED BY &#34; ~
-    (inputs.db_password | sql) ~ &#34;; GRANT ALL ON &#34; ~ (inputs.db_name | sql_ident) ~ &#34;.* TO &#34; ~ (inputs.db_user
-    | sql) ~ &#34;@&#39;%&#39;; FLUSH PRIVILEGES;&#34;) | quote }}
+    (inputs.db_password | replace(&#39;\\&#39;, &#39;\\\\&#39;) | sql) ~ &#34;; GRANT ALL ON &#34; ~ (inputs.db_name | sql_ident)
+    ~ &#34;.* TO &#34; ~ (inputs.db_user | sql) ~ &#34;@&#39;%&#39;; FLUSH PRIVILEGES;&#34;) | quote }}
   unless: mariadb -N -e {{ (&#34;SELECT 1 FROM mysql.user WHERE user=&#34; ~ (inputs.db_user | sql)) | quote }}
     | grep -q 1</pre></details></li>
       </ol>
@@ -95,10 +103,10 @@ notify: restart</pre></details></li>
     <div class="cmd"><code>proxer hub install mariadb</code><button type="button" data-copy="proxer hub install mariadb">Copy</button></div>
     <p>Or in Proxer under Modules, Hub.</p>
     <dl class="facts">
-<dt>Ports</dt><dd><div>3306/tcp MariaDB</div></dd>      <dt>Runs on</dt><dd>Ubuntu, Debian</dd>
+<dt>Not together with</dt><dd><a href="../mysql/">MySQL</a></dd><dt>Ports</dt><dd><div>3306/tcp MariaDB</div></dd>      <dt>Runs on</dt><dd>Ubuntu, Debian</dd>
       <dt>Needs</dt><dd>Proxer 0.13.0 or newer</dd>
       <dt>Versions</dt>
-      <dd><div><a href="../../modules/mariadb/mariadb-1.0.0.tar.gz">1.0.0</a><small>SHA-256 c0a44a3d8d68eab1387d89603eaee3eb0ea6bb5a82de536c902227aa75e45232</small></div></dd>
+      <dd><div><a href="../../modules/mariadb/mariadb-1.1.0.tar.gz">1.1.0</a><small>SHA-256 1e477551ea0c3580ce2e9b578e6b9c57416a6b6a31baee6d99324fca52cc53bd</small></div><div><a href="../../modules/mariadb/mariadb-1.0.0.tar.gz">1.0.0</a></div></dd>
       <dt>More</dt>
       <dd><a href="https://github.com/Bernotese/proxer-hub/tree/main/modules/mariadb">Source on GitHub</a></dd>
     </dl>
