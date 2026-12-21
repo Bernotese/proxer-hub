@@ -1,0 +1,192 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self'; script-src 'self'; font-src 'self'; img-src 'self'; base-uri 'none'; form-action 'self'">
+<title>Proxmox Backup Server - Proxer Hub</title>
+<meta name="description" content="Proxmox Backup Server with a datastore on a NAS (NFS), and the accounts Proxer and Proxmox VE need.">
+<meta property="og:title" content="Proxmox Backup Server - Proxer Hub">
+<meta property="og:description" content="Proxmox Backup Server with a datastore on a NAS (NFS), and the accounts Proxer and Proxmox VE need.">
+<meta property="og:type" content="website">
+<link rel="canonical" href="https://bernotese.github.io/proxer-hub/modules/proxmox-backup-server/">
+<meta property="og:url" content="https://bernotese.github.io/proxer-hub/modules/proxmox-backup-server/">
+<link rel="icon" href="../../assets/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../../assets/site.css?v=19812aef1c">
+<script src="../../assets/site.js?v=19812aef1c"></script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="top wide">
+  <a class="brand" href="../../"><span class="orb"></span>Proxer Hub</a>
+  <nav aria-label="Main">
+<a href="../../modules/" aria-current="true">Modules</a>
+<a href="../../images/">Images</a>
+<a href="../../sets/">Sets</a>
+<a href="https://github.com/Bernotese/proxer-hub">GitHub</a>
+  </nav>
+  <button id="theme" type="button" aria-label="Switch between light and dark"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z"/></svg></button>
+</header>
+<main id="main" class="wide">
+<p class="crumbs"><a href="../">Modules</a> / <a href="../?group=Backup">Backup</a></p>
+<div class="head">
+  <span class="tile c-green"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18z"/><path d="M12 10a2 2 0 1 0 0 4 2 2 0 0 0 0-4z"/></svg></span>
+  <div>
+    <h1>Proxmox Backup Server</h1>
+    <p>Proxmox Backup Server with a datastore on a NAS (NFS), and the accounts Proxer and Proxmox VE need.</p>
+  </div>
+</div>
+<div class="module">
+  <article>
+    <section>
+      <h2>Good to know</h2>
+      <div class="text"><p>Made for a machine of its own with Debian 13. The page Backups in Proxer sets everything up around it (dataset and share on the NAS, this machine, retention, schedule); you rarely need to add this module by hand.</p>
+<p>The backups are deduplicated and compressed by the backup server itself. Leave ZFS deduplication on the NAS off: it would only cost memory.</p>
+<p>The share has to be empty, or hold the datastore of an earlier backup server: that one is taken over with all its backups, so this machine can be rebuilt at any time. The NAS must allow root on this machine (&#34;maproot root&#34; on TrueNAS), because the server hands the folder to its own account (UID 34).</p>
+<p>A new datastore starts with 65536 folders. On a NAS with hard disks this can take up to an hour, once.</p>
+<p>Web interface: https://&lt;this machine&gt;:8007, log in as proxer@pbs with realm &#34;Proxmox Backup authentication server&#34;. The account for Proxmox VE (pve@pbs) can write and read backups, but not remove them, so a broken-into Proxmox host cannot delete the backups.</p>
+<p>Without a subscription Proxmox shows a reminder at the login. The repository without subscription is fine for a homelab, Proxmox recommends the enterprise repository for production.</p></div>
+    </section>
+    <section>
+      <h2>Settings</h2>
+      <div class="glass">
+        <div class="input">
+          <div class="line"><h3>Datastore</h3><code>datastore</code><span>string</span></div>
+<p>Default: <code>backup</code></p>        </div>
+        <div class="input">
+          <div class="line"><h3>NFS share for the backups</h3><code>nfs</code><span>string</span></div>
+<p>Empty = on this machine&#39;s own disk</p>        </div>
+        <div class="input">
+          <div class="line"><h3>Password of proxer@pbs</h3><code>password</code><span>secret, required</span></div>
+<p>Proxer manages the server with it</p>        </div>
+        <div class="input">
+          <div class="line"><h3>Password of pve@pbs</h3><code>storage_password</code><span>secret, required</span></div>
+<p>Proxmox VE stores the backups with it</p>        </div>
+        <div class="input">
+          <div class="line"><h3>Use the enterprise repository</h3><code>subscription</code><span>bool</span></div>
+<p>Needs a subscription key</p><p>Default: <code>false</code></p>        </div>
+      </div>
+    </section>
+    <section>
+      <h2>What it does on the machine</h2>
+      <p class="hint">The steps run in this order. Open one to see exactly what it does.</p>
+      <ol class="steps glass">
+<li><details><summary>Only for Debian 13<span>command</span></summary><pre tabindex="0">command:
+  cmd: echo &#34;Proxmox Backup Server 4 needs Debian 13 (trixie) on amd64&#34; &gt;&amp;2; exit 1
+  unless: . /etc/os-release &amp;&amp; [ &#34;$VERSION_CODENAME&#34; = trixie ] &amp;&amp; [ &#34;$(dpkg --print-architecture)&#34; =
+    amd64 ]</pre></details></li>
+<li><details><summary>Tools<span>package</span></summary><pre tabindex="0">package:
+  name:
+  - ca-certificates
+  - curl
+  - jq
+  - nfs-common</pre></details></li>
+<li><details><summary>Key of the Proxmox repository<span>download</span></summary><pre tabindex="0">download:
+  url: https://enterprise.proxmox.com/debian/proxmox-archive-keyring-trixie.gpg
+  dest: /usr/share/keyrings/proxmox-archive-keyring.gpg
+  sha256: 136673be77aba35dcce385b28737689ad64fd785a797e57897589aed08db6e45</pre></details></li>
+<li><details><summary>Repository without subscription<span>file</span></summary><pre tabindex="0">file:
+  dest: /etc/apt/sources.list.d/proxmox.sources
+  state: &#39;{{ &#39;&#39;absent&#39;&#39; if inputs.subscription else &#39;&#39;present&#39;&#39; }}&#39;
+  content: |
+    # Managed by Proxer (module proxmox-backup-server)
+    Types: deb
+    URIs: http://download.proxmox.com/debian/pbs
+    Suites: trixie
+    Components: pbs-no-subscription
+    Signed-By: /usr/share/keyrings/proxmox-archive-keyring.gpg</pre></details></li>
+<li><details><summary>Enterprise repository on or off<span>file</span></summary><pre tabindex="0">file:
+  dest: /etc/apt/sources.list.d/pbs-enterprise.sources
+  content: |
+    # Managed by Proxer (module proxmox-backup-server)
+    Enabled: {{ &#39;yes&#39; if inputs.subscription else &#39;no&#39; }}
+    Types: deb
+    URIs: https://enterprise.proxmox.com/debian/pbs
+    Suites: trixie
+    Components: pbs-enterprise
+    Signed-By: /usr/share/keyrings/proxmox-archive-keyring.gpg</pre></details></li>
+<li><details><summary>Proxmox Backup Server<span>command</span></summary><pre tabindex="0">command:
+  cmd: |
+    export DEBIAN_FRONTEND=noninteractive
+    echo &#34;postfix postfix/main_mailer_type select Local only&#34; | debconf-set-selections
+    apt-get -q -o DPkg::Lock::Timeout=600 update
+    apt-get -q -y -o DPkg::Lock::Timeout=600 -o Dpkg::Options::=--force-confold install \
+      --no-install-recommends proxmox-backup-server proxmox-backup-client
+  unless: &#39;[ &#34;$(dpkg-query -W -f=&#39;&#39;${db:Status-Status}&#39;&#39; proxmox-backup-server 2&gt;/dev/null)&#34; = installed
+    ]&#39;</pre></details></li>
+<li><details><summary>Settings folder<span>directory</span></summary><pre tabindex="0">directory:
+  path: /etc/proxer-pbs
+  mode: &#39;0700&#39;</pre></details></li>
+<li><details><summary>Settings<span>file</span></summary><pre tabindex="0">file:
+  dest: /etc/proxer-pbs/config
+  mode: &#39;0600&#39;
+  sensitive: true
+  content: |
+    # Managed by Proxer (module proxmox-backup-server)
+    DATASTORE={{ inputs.datastore | quote }}
+    NFS={{ inputs.nfs | quote }}
+    MANAGE_USER=proxer@pbs
+    MANAGE_PASSWORD={{ inputs.password | quote }}
+    STORAGE_USER=pve@pbs
+    STORAGE_PASSWORD={{ inputs.storage_password | quote }}</pre></details></li>
+<li><details><summary>Setup script<span>file</span></summary><pre tabindex="0">file:
+  src: proxer-pbs.sh
+  dest: /usr/local/sbin/proxer-pbs
+  mode: &#39;0755&#39;</pre></details></li>
+<li><details><summary>Services<span>service</span></summary><pre tabindex="0">loop:
+- proxmox-backup
+- proxmox-backup-proxy
+service:
+  name: &#39;{{ item }}&#39;
+  state: started
+  enabled: true</pre></details></li>
+<li><details><summary>Share in /etc/fstab<span>line</span></summary><pre tabindex="0">when: inputs.nfs
+line:
+  path: /etc/fstab
+  regexp: ^[^#]\S*\s+/mnt/datastore/{{ inputs.datastore | regex_escape }}\s
+  line: &#39;{{ inputs.nfs }} /mnt/datastore/{{ inputs.datastore }} nfs _netdev,nofail,noauto,x-systemd.automount,x-systemd.mount-timeout=60
+    0 0&#39;</pre></details></li>
+<li><details><summary>Storage mounted<span>command</span></summary><pre tabindex="0">command:
+  cmd: proxer-pbs apply mount
+  unless: proxer-pbs ready mount</pre></details></li>
+<li><details><summary>Datastore<span>command</span></summary><pre tabindex="0">loop:
+- 1
+- 2
+- 3
+- 4
+command:
+  cmd: proxer-pbs apply datastore
+  unless: proxer-pbs ready datastore</pre></details></li>
+<li><details><summary>Datastore is complete<span>command</span></summary><pre tabindex="0">command:
+  cmd: echo &#34;the NAS is still busy creating the datastore; run this again in a while&#34; &gt;&amp;2; exit 1
+  unless: proxer-pbs ready datastore</pre></details></li>
+<li><details><summary>Accounts and rights<span>command</span></summary><pre tabindex="0">command:
+  cmd: proxer-pbs apply users
+  unless: proxer-pbs ready users</pre></details></li>
+      </ol>
+    </section>
+  </article>
+  <aside class="side glass">
+    <h3>Install</h3>
+    <div class="cmd"><code>proxer hub install proxmox-backup-server</code><button type="button" data-copy="proxer hub install proxmox-backup-server">Copy</button></div>
+    <p>Or in Proxer under Modules, Hub.</p>
+    <dl class="facts">
+<dt>Ports</dt><dd><div>8007/tcp Web UI</div></dd>      <dt>Runs on</dt><dd>Debian</dd>
+      <dt>Needs</dt><dd>Proxer 0.13.0 or newer</dd>
+      <dt>Versions</dt>
+      <dd><div><a href="../../modules/proxmox-backup-server/proxmox-backup-server-1.0.0.tar.gz">1.0.0</a><small>SHA-256 bf1cb4ed874f13cef7cdb5b8b96b436727fd6134b7e064fdb52283ab8c70c011</small></div></dd>
+      <dt>More</dt>
+      <dd><a href="https://github.com/Bernotese/proxer-hub/tree/main/modules/proxmox-backup-server">Source on GitHub</a><br><a href="https://www.proxmox.com/en/products/proxmox-backup-server/overview">Documentation of the software</a></dd>
+    </dl>
+  </aside>
+</div>
+</main>
+<footer class="foot wide">
+  Everything here is open source under the Apache License 2.0.
+  <a href="https://github.com/Bernotese/proxer-hub#contributing-a-module">Contribute a module</a> or
+  <a href="https://github.com/Bernotese/proxer">get Proxer</a>.
+  Product names and logos belong to their owners, who do not endorse this site.
+  <a href="../../logos/">About the logos</a>
+</footer>
+</body>
+</html>
