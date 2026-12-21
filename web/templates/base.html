@@ -1,0 +1,42 @@
+{% macro icon(name) %}<svg class="icon" viewBox="0 0 24 24" aria-hidden="true">{% for d in icons.get(name, icons.puzzle) %}<path d="{{ d }}"/>{% endfor %}</svg>{% endmacro -%}
+{% macro command(text) %}<div class="cmd"><code>{{ text }}</code><button type="button" data-copy="{{ text }}">Copy</button></div>{% endmacro -%}
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self'; script-src 'self'; font-src 'self'; img-src 'self'; base-uri 'none'; form-action 'none'">
+<title>{{ title }}</title>
+<meta name="description" content="{{ description }}">
+<meta property="og:title" content="{{ title }}">
+<meta property="og:description" content="{{ description }}">
+<meta property="og:type" content="website">
+{% if path is not none %}<link rel="canonical" href="{{ site_url }}{{ path }}">
+<meta property="og:url" content="{{ site_url }}{{ path }}">
+{% endif -%}
+<link rel="icon" href="{{ root }}assets/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="{{ root }}assets/site.css?v={{ assets }}">
+<script src="{{ root }}assets/site.js?v={{ assets }}"></script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="top wide">
+  <a class="brand" href="{{ root }}"><span class="orb"></span>Proxer Hub</a>
+  <nav aria-label="Main">
+    <a href="{{ root }}#modules">Modules</a>
+    <a href="{{ root }}#sets">Sets</a>
+    <a href="{{ root }}#images">Images</a>
+    <a href="{{ repo }}">GitHub</a>
+  </nav>
+  <button id="theme" type="button" aria-label="Switch between light and dark">{{ icon('moon') }}</button>
+</header>
+<main id="main" class="wide">
+{% block main %}{% endblock %}
+</main>
+<footer class="foot wide">
+  Everything here is open source under the Apache License 2.0.
+  <a href="{{ repo }}#contributing-a-module">Contribute a module</a> or
+  <a href="{{ proxer }}">get Proxer</a>.
+</footer>
+</body>
+</html>

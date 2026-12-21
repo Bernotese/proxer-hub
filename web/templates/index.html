@@ -1,0 +1,58 @@
+{% extends "base.html" %}
+{% import "base.html" as ui with context %}
+{% block main %}
+<div class="intro">
+  <h1>Software and systems for your Proxmox machines</h1>
+  <p><a class="link" href="{{ proxer }}">Proxer</a> manages the machines of a Proxmox homelab from one web
+    interface. It installs what you find here: open the hub in Proxer, or run the command on a module's page.</p>
+  <div class="find">
+    {{ ui.icon('search') }}
+    <input id="search" type="search" placeholder="Search, for example docker or firewall" aria-label="Search the hub" autocomplete="off">
+    <span id="found" role="status"></span>
+  </div>
+</div>
+<div class="browse">
+  <div class="cats" role="group" aria-label="Filter by category">
+    <button type="button" data-filter="" aria-pressed="true">Everything</button>
+    {% for c in categories -%}
+    <button type="button" class="c-{{ c.color }}" data-filter="{{ c.name }}" aria-pressed="false">{{ ui.icon(c.icon) }}{{ c.name }}<span>{{ c.modules | length }}</span></button>
+    {% endfor %}
+  </div>
+  <div class="results">
+    <p id="nothing" hidden>Nothing in the hub matches. <button type="button" id="reset">Show everything</button></p>
+    <section id="modules" data-group>
+      <h2>Modules</h2>
+      <p>Each one installs and configures software on a machine. It checks first and changes only what differs.</p>
+      {% for c in categories %}
+      <div class="group glass" data-group>
+        <h3 class="c-{{ c.color }}">{{ ui.icon(c.icon) }}{{ c.name }}</h3>
+        {% for m in c.modules -%}
+        <a class="row" href="modules/{{ m.id }}/" data-category="{{ c.name }}" data-search="{{ (m.id ~ ' ' ~ m.name ~ ' ' ~ m.description ~ ' ' ~ c.name) | lower }}"><b>{{ m.name }}</b><p>{{ m.description }}</p><span class="ver">{{ m.version }}</span></a>
+        {% endfor %}
+      </div>
+      {% endfor %}
+    </section>
+    <section id="sets" data-group>
+      <h2>Sets</h2>
+      <p>Modules that belong together, installed in one go.</p>
+      {% for id, s in sets.items() %}
+      <div class="group glass set" data-search="{{ (id ~ ' ' ~ s.name ~ ' ' ~ s.description ~ ' ' ~ s.modules | join(' ') ~ ' ' ~ s.images | join(' ')) | lower }}">
+        <h3>{{ s.name }}</h3>
+        <p>{{ s.description }}</p>
+        <div class="chips">{% for m in s.modules %}<a href="modules/{{ m }}/">{{ names[m] }}</a>{% endfor %}{% for i in s.images %}<a href="#images">{{ images[i].name }}</a>{% endfor %}</div>
+        {{ ui.command('proxer hub install --set ' ~ id ~ (' --images' if s.images else '')) }}
+      </div>
+      {% endfor %}
+    </section>
+    <section id="images" data-group>
+      <h2>Images</h2>
+      <p>Cloud images of operating systems. Proxer turns them into Proxmox templates. Add them in Proxer under Images.</p>
+      <div class="group glass">
+        {% for id, i in images.items() -%}
+        <a class="row" href="{{ repo }}/blob/main/images/{{ id }}.yaml" data-search="{{ (id ~ ' ' ~ i.name ~ ' ' ~ i.description ~ ' ' ~ i.os) | lower }}"><b>{{ i.name }}</b><p>{{ i.description }}</p><span class="ver">{{ i.version }}</span></a>
+        {% endfor %}
+      </div>
+    </section>
+  </div>
+</div>
+{% endblock %}

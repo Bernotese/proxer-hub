@@ -3,7 +3,7 @@
 
     python tools/hub.py validate               every module, image and set is well formed
     python tools/hub.py check --site SITE      no published version was changed, no version went down
-    python tools/hub.py build --site SITE      archives of new module versions and index.json into SITE
+    python tools/hub.py build --site SITE      archives of new module versions, index.json and the website into SITE
     python tools/hub.py readme [ID ...]        (re)write modules/<id>/README.md from module.yaml
 
 SITE is a checkout of the branch the hub is published from (gh-pages). Versions already in it are never
@@ -24,6 +24,7 @@ import sys
 import tarfile
 from pathlib import Path
 
+import website
 import yaml
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -242,11 +243,12 @@ def check(site: Path) -> list[str]:
 
 
 def build(site: Path) -> list[str]:
-    """Writes archives and metadata of versions that are not published yet, then index.json."""
+    """Writes archives and metadata of versions that are not published yet, then index.json and the website."""
     new = []
     modules: dict[str, dict] = {}
+    loaded = {}
     for d in module_dirs():
-        mod = load(d)
+        mod = loaded[d.name] = load(d)
         target = site / "modules" / d.name
         target.mkdir(parents=True, exist_ok=True)
         meta_file = target / f"{mod.version}.json"
@@ -269,6 +271,7 @@ def build(site: Path) -> list[str]:
              "modules": modules, "images": images, "sets": sets}
     (site / "index.json").write_text(json.dumps(index, indent=1, sort_keys=True) + "\n")
     (site / ".nojekyll").touch()
+    website.write(site, index, loaded)
     return new
 
 
