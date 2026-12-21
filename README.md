@@ -34,8 +34,9 @@ On every merge to `main`, CI publishes to the branch `gh-pages`:
 - `index.json`: every module with all its versions (name, description, category, requirements,
   the oldest Proxer version it works with, archive and SHA-256), the images and the sets
 - `modules/<id>/<id>-<version>.tar.gz`: one archive per module version
-- the [website](https://bernotese.github.io/proxer-hub/): a searchable start page and one page per module,
-  generated from the same files. Proxer does not read it.
+- the [website](https://bernotese.github.io/proxer-hub/): lists of the modules, images and sets and one page per
+  module and image, generated from the same files. Proxer does not read it. Logos are in `web/logos.json`: only
+  add one whose owner allows this use, with its credit and terms.
 
 Proxer reads
 `https://raw.githubusercontent.com/Bernotese/proxer-hub/gh-pages/index.json`, verifies the checksum

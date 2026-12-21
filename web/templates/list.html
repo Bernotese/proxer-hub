@@ -1,0 +1,33 @@
+{# The list of all modules and the list of all images: search, groups to filter by, one row each. #}
+{% extends "base.html" %}
+{% import "macros.html" as ui with context %}
+{% block main %}
+<div class="intro">
+  <h1>{{ heading }}</h1>
+  <p>{{ intro }}</p>
+  <div class="find">
+    {{ ui.icon('search') }}
+    <input id="search" type="search" placeholder="{{ placeholder }}" aria-label="{{ placeholder }}" autocomplete="off">
+    <span id="found" role="status"></span>
+  </div>
+</div>
+<div class="browse">
+  <div class="cats" role="group" aria-label="{{ filter_label }}">
+    <button type="button" data-filter="" aria-pressed="true">All {{ area }}</button>
+    {% for g in groups -%}
+    <button type="button" class="c-{{ g.color }}" data-filter="{{ g.name }}" aria-pressed="false">{{ ui.icon(g.icon) }}{{ g.name }}<span>{{ g.rows | length }}</span></button>
+    {% endfor %}
+  </div>
+  <div id="results">
+    <p id="nothing" hidden>No {{ area }} match. <button type="button" id="reset">Show all {{ area }}</button></p>
+    {% for g in groups %}
+    <section class="group glass" data-group>
+      <h2 class="c-{{ g.color }}">{{ ui.icon(g.icon) }}{{ g.name }}</h2>
+      {% for r in g.rows -%}
+      <div class="row" data-in="{{ g.name }}" data-search="{{ (r.id ~ ' ' ~ r.name ~ ' ' ~ r.description ~ ' ' ~ g.name) | lower }}">{{ ui.tile(r.logo, r.icon, g.color) }}<a class="name" href="{{ r.id }}/">{{ r.name }}</a><p>{{ r.description }}</p><span class="ver">{{ r.version }}</span></div>
+      {% endfor %}
+    </section>
+    {% endfor %}
+  </div>
+</div>
+{% endblock %}

@@ -1,0 +1,5 @@
+{% macro icon(name) %}<svg class="icon" viewBox="0 0 24 24" aria-hidden="true">{% for d in icons.get(name, icons.puzzle) %}<path d="{{ d }}"/>{% endfor %}</svg>{% endmacro -%}
+{% macro command(text) %}<div class="cmd"><code>{{ text }}</code><button type="button" data-copy="{{ text }}">Copy</button></div>{% endmacro -%}
+{% macro tile(logo, name, color, wide=false) -%}
+{% if logo and (wide or not logo.get("wide")) %}<a class="tile logo{% if logo.get("wide") %} wide-logo{% endif %}" href="{{ logo.home }}" title="{{ logo.name }} website"><img src="{{ root }}assets/logos/{{ logo.file }}?v={{ assets }}" alt="{{ logo.name }} website"></a>{% else %}<span class="tile c-{{ color }}">{{ icon(name) }}</span>{% endif %}
+{%- endmacro -%}

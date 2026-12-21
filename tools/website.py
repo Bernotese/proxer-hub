@@ -1,4 +1,5 @@
-"""The hub's website: static pages next to index.json, one for the catalogue and one per module.
+"""The hub's website: static pages next to index.json: a start page, the lists of modules, images
+and sets, and one page per module and image.
 
 `hub.py build` calls write(); GitHub Pages serves the result. Templates, styles and icons are in web/.
 Proxer never reads these pages: index.json and the archives do not depend on them.
@@ -83,37 +84,74 @@ def write(site: Path, index: dict, modules: dict) -> None:
     shutil.copytree(WEB / "assets", assets)
     digest = hashlib.sha256(b"".join((WEB / "assets" / f).read_bytes() for f in ("site.css", "site.js")))
 
+    brand = json.loads((WEB / "logos.json").read_text())
+    logos = brand["logos"]
+
     env = Environment(loader=FileSystemLoader(WEB / "templates"), autoescape=True, undefined=StrictUndefined,
                       trim_blocks=True, lstrip_blocks=True)
     env.filters.update(inline_code=inline_code, value=value)
     env.globals.update(icons=json.loads((WEB / "icons.json").read_text()), repo=REPO, proxer=PROXER,
                        site_url=SITE_URL, assets=digest.hexdigest()[:10])
     names = {mid: m.name for mid, m in modules.items()}
+    images, sets = index["images"], index["sets"]
 
-    def page(target: str, template: str, **context: object) -> None:
-        text = env.get_template(template).render(**context)
-        (site / target).write_text("\n".join(line.rstrip() for line in text.splitlines()) + "\n")
+    def page(path: str, template: str, **context: object) -> None:
+        """`path` is the page's address below the site, "" or "modules/docker/"."""
+        folder = site / path
+        folder.mkdir(parents=True, exist_ok=True)
+        context = {"root": "../" * path.count("/") or "./", "path": path, "area": path.partition("/")[0], **context}
+        _save(folder / "index.html", env.get_template(template).render(**context))
 
     def links(ids: list[str]) -> Markup:
         return Markup(", ").join(Markup('<a href="../{}/">{}</a>').format(i, names[i]) for i in ids)
 
+    # pages of modules, images and sets that are gone; the archives next to them stay
+    for area in ("modules", "images"):
+        for old in (site / area).glob("*/index.html"):
+            if old.parent.name not in index[area]:
+                old.unlink()
+
     by_category: dict[str, list] = {}
     for m in sorted(modules.values(), key=lambda m: m.name.lower()):
-        by_category.setdefault(m.category, []).append(m)
-    categories = [{"name": c, "icon": look(c)[0], "color": look(c)[1], "modules": ms}
-                  for c, ms in sorted(by_category.items())]
-    page("index.html", "index.html", root="./", path="", title="Proxer Hub",
-         description="Modules, sets and OS images for Proxer, the web interface for the machines of a Proxmox homelab.",
-         categories=categories, sets=index["sets"], images=index["images"], names=names)
-    # GitHub Pages shows it at any depth, so its links are absolute
-    page("404.html", "404.html", root=SITE_URL, path=None, title="Not found - Proxer Hub", description="Not found")
+        by_category.setdefault(m.category, []).append(
+            {"id": m.id, "name": m.name, "description": m.description, "version": m.version,
+             "icon": m.icon or look(m.category)[0], "logo": logos.get(brand["modules"].get(m.id))})
+    module_groups = [{"name": c, "icon": look(c)[0], "color": look(c)[1], "rows": rows}
+                     for c, rows in sorted(by_category.items())]
+    by_os: dict[str, list] = {}
+    for iid, i in images.items():
+        by_os.setdefault(i["os"].capitalize(), []).append(
+            {"id": iid, "name": i["name"], "description": i["description"], "version": i["version"],
+             "icon": "disc", "logo": logos.get(brand["os"].get(i["os"]))})
+    image_groups = [{"name": o, "icon": "disc", "color": "gray", "rows": rows} for o, rows in sorted(by_os.items())]
 
-    for old in (site / "modules").glob("*/index.html"):
-        if old.parent.name not in modules:
-            old.unlink()
+    page("", "index.html", title="Proxer Hub", sets=sets, images=images, module_count=len(modules),
+         module_groups=module_groups,
+         description="Modules, sets and OS images for Proxer, the web interface for the machines of a Proxmox homelab.")
+    intro = "Each one installs and configures software on a machine. It checks first and changes only what differs."
+    page("modules/", "list.html", title="Modules - Proxer Hub", description=intro, intro=intro, heading="Modules",
+         placeholder="Search modules", filter_label="Filter by category", groups=module_groups)
+    intro = "Cloud images of operating systems. Proxer turns them into Proxmox templates for new machines."
+    page("images/", "list.html", title="Images - Proxer Hub", description=intro, intro=intro, heading="Images",
+         placeholder="Search images", filter_label="Filter by system", groups=image_groups)
+    page("sets/", "sets.html", title="Sets - Proxer Hub", sets=sets, images=images, names=names,
+         description="Modules that belong together, installed in one go.")
+    page("logos/", "logos.html", title="About the logos - Proxer Hub", logos=list(logos.values()),
+         description="Where the logos on this site come from and who owns them.")
+    # GitHub Pages shows it at any depth, so its links are absolute
+    _save(site / "404.html", env.get_template("404.html").render(
+        root=SITE_URL, path=None, area="", title="Not found - Proxer Hub", description="Not found"))
+
     for mid, m in modules.items():
-        page(f"modules/{mid}/index.html", "module.html", root="../../", path=f"modules/{mid}/",
-             title=f"{m.name} - Proxer Hub", description=m.description, m=m, look=look(m.category),
-             notes=notes_html(m.notes), links=links, versions=index["modules"][mid]["versions"],
-             in_sets=[(sid, s["name"]) for sid, s in index["sets"].items() if mid in s["modules"]],
+        page(f"modules/{mid}/", "module.html", title=f"{m.name} - Proxer Hub", description=m.description, m=m,
+             look=look(m.category), logo=logos.get(brand["modules"].get(mid)), notes=notes_html(m.notes), links=links,
+             versions=index["modules"][mid]["versions"],
+             in_sets=[(sid, s["name"]) for sid, s in sets.items() if mid in s["modules"]],
              steps=[{"title": describe_step(s), "kind": step_kind(s), "source": step_source(s)} for s in m.steps])
+    for iid, i in images.items():
+        page(f"images/{iid}/", "image.html", title=f"{i['name']} - Proxer Hub", description=i["description"], id=iid,
+             i=i, group=i["os"].capitalize(), logo=logos.get(brand["os"].get(i["os"])))
+
+
+def _save(path: Path, text: str) -> None:
+    path.write_text("\n".join(line.rstrip() for line in text.splitlines()) + "\n")

@@ -1,4 +1,4 @@
-// Theme, search, category filter and copy buttons. Every page also works without this script.
+// Theme, search, group filter and copy buttons. Every page also works without this script.
 const root = document.documentElement
 let stored = null
 try { stored = localStorage.getItem('theme') } catch { /* storage is blocked: follow the system */ }
@@ -28,12 +28,17 @@ document.addEventListener('DOMContentLoaded', () => {
   }
 
   const search = document.querySelector('#search')
-  if (!search) return
+  const list = document.querySelector('#results')
+  document.addEventListener('keydown', (e) => {
+    if (!search || e.key !== '/' || e.ctrlKey || e.metaKey || e.altKey || e.target.closest('input')) return
+    e.preventDefault(); search.focus()
+  })
+  if (!search || !list) return
   const items = [...document.querySelectorAll('[data-search]')]
   const groups = [...document.querySelectorAll('[data-group]')]
   const filters = [...document.querySelectorAll('[data-filter]')]
   const params = new URLSearchParams(location.search)
-  let category = filters.some((f) => f.dataset.filter === params.get('category')) ? params.get('category') : ''
+  let chosen = filters.some((f) => f.dataset.filter === params.get('group')) ? params.get('group') : ''
   search.value = params.get('q') || ''
 
   const update = () => {
@@ -41,27 +46,23 @@ document.addEventListener('DOMContentLoaded', () => {
     let shown = 0
     for (const item of items) {
       const hit = words.every((w) => item.dataset.search.includes(w))
-        && (!category || item.dataset.category === category)
+        && (!chosen || item.dataset.in === chosen)
       item.hidden = !hit
       if (hit) shown += 1
     }
     for (const group of groups) group.hidden = !group.querySelector('[data-search]:not([hidden])')
-    for (const f of filters) f.setAttribute('aria-pressed', String(f.dataset.filter === category))
+    for (const f of filters) f.setAttribute('aria-pressed', String(f.dataset.filter === chosen))
     document.querySelector('#nothing').hidden = shown > 0
-    document.querySelector('#found').textContent = words.length || category ? `${shown} found` : ''
+    document.querySelector('#found').textContent = words.length || chosen ? `${shown} found` : ''
     const q = new URLSearchParams()
     if (search.value.trim()) q.set('q', search.value.trim())
-    if (category) q.set('category', category)
+    if (chosen) q.set('group', chosen)
     history.replaceState(null, '', (q.size ? `?${q}` : location.pathname) + location.hash)
   }
   search.addEventListener('input', update)
-  for (const f of filters) f.addEventListener('click', () => { category = f.dataset.filter; update() })
+  for (const f of filters) f.addEventListener('click', () => { chosen = f.dataset.filter; update() })
   document.querySelector('#reset').addEventListener('click', () => {
-    search.value = ''; category = ''; update(); search.focus()
-  })
-  document.addEventListener('keydown', (e) => {
-    if (e.key !== '/' || e.ctrlKey || e.metaKey || e.altKey || e.target.closest('input')) return
-    e.preventDefault(); search.focus()
+    search.value = ''; chosen = ''; update(); search.focus()
   })
   update()
 })

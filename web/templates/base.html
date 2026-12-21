@@ -1,11 +1,10 @@
-{% macro icon(name) %}<svg class="icon" viewBox="0 0 24 24" aria-hidden="true">{% for d in icons.get(name, icons.puzzle) %}<path d="{{ d }}"/>{% endfor %}</svg>{% endmacro -%}
-{% macro command(text) %}<div class="cmd"><code>{{ text }}</code><button type="button" data-copy="{{ text }}">Copy</button></div>{% endmacro -%}
+{% import "macros.html" as ui with context %}
 <!doctype html>
 <html lang="en">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self'; script-src 'self'; font-src 'self'; img-src 'self'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self'; script-src 'self'; font-src 'self'; img-src 'self'; base-uri 'none'; form-action 'self'">
 <title>{{ title }}</title>
 <meta name="description" content="{{ description }}">
 <meta property="og:title" content="{{ title }}">
@@ -23,12 +22,12 @@
 <header class="top wide">
   <a class="brand" href="{{ root }}"><span class="orb"></span>Proxer Hub</a>
   <nav aria-label="Main">
-    <a href="{{ root }}#modules">Modules</a>
-    <a href="{{ root }}#sets">Sets</a>
-    <a href="{{ root }}#images">Images</a>
+    {% for id, label in [('modules', 'Modules'), ('images', 'Images'), ('sets', 'Sets')] -%}
+    <a href="{{ root }}{{ id }}/"{% if area == id %} aria-current="{{ 'page' if path == id ~ '/' else 'true' }}"{% endif %}>{{ label }}</a>
+    {% endfor -%}
     <a href="{{ repo }}">GitHub</a>
   </nav>
-  <button id="theme" type="button" aria-label="Switch between light and dark">{{ icon('moon') }}</button>
+  <button id="theme" type="button" aria-label="Switch between light and dark">{{ ui.icon('moon') }}</button>
 </header>
 <main id="main" class="wide">
 {% block main %}{% endblock %}
@@ -37,6 +36,8 @@
   Everything here is open source under the Apache License 2.0.
   <a href="{{ repo }}#contributing-a-module">Contribute a module</a> or
   <a href="{{ proxer }}">get Proxer</a>.
+  Product names and logos belong to their owners, who do not endorse this site.
+  <a href="{{ root }}logos/">About the logos</a>
 </footer>
 </body>
 </html>
