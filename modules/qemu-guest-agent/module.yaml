@@ -10,11 +10,12 @@ notes: |
   out of the initramfs: otherwise the initramfs takes a DHCP lease before cloud-init runs, and a static
   address no longer applies after a kernel update. That takes effect at the next boot.
 
-  It is in the baseline by default (Modules → Baseline), so every VM gets it before its own modules.
+  It is part of the set "Base setup" (`base`), which the
+  setup at the first login puts into the baseline (Modules → Baseline), so every VM gets it before its own modules.
 category: System
 icon: server
 homepage: https://pve.proxmox.com/wiki/Qemu-guest-agent
-version: 1.1.0
+version: 1.1.1
 min_proxer: 0.13.0
 order: 0
 steps:

@@ -2,7 +2,8 @@
 
 MariaDB server from the distribution with one database and user if you want.
 
-Creates the database and a user with all privileges on it, reachable from any host ('%').
+Creates the database and a user with all privileges on it, allowed from any host ('%'); other
+machines reach the server only with "Listen on all interfaces" on.
 The password is a secret: it is stored outside git and only used when the user is created;
 changing it later does not change the existing user's password.
 

@@ -9,7 +9,8 @@ only with a key. Proxer itself connects with its key, so it keeps access. The fi
 For everything else about sshd (port, allowed users, forwarding, crypto, banner) use the SSH server
 module; its settings win over this file. Switching "Enabled" off removes the file again.
 
-It is in the baseline by default (Modules → Baseline), so every machine gets it before its own modules.
+It is part of the set "Base setup" (`base`), which the
+setup at the first login puts into the baseline (Modules → Baseline), so every machine gets it before its own modules.
 
 - **Category:** Security
 - **Runs on:** ubuntu, debian

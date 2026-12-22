@@ -28,7 +28,7 @@ notes: |
   to the user's ~/.ssh/authorized_keys; keys taken out of the list stay until removed by hand.
 category: Security
 icon: terminal
-version: 1.1.1
+version: 1.1.2
 min_proxer: 0.13.0
 order: 3
 ports:
@@ -37,7 +37,8 @@ inputs:
   port: {type: int, default: 22, min: 1, max: 65535, label: Port}
   confirm_port: {type: bool, default: false, label: "I changed the port on purpose (see notes)",
                  help: "Needed for any port other than 22"}
-  password_auth: {type: bool, default: false, label: Allow password login}
+  password_auth: {type: bool, default: false, label: Allow password login,
+                  help: 'Has an effect only with "Public keys only" off'}
   pubkey_only: {type: bool, default: true, label: "Public keys only (no password, no keyboard-interactive)"}
   permit_root_login: {type: choice, options: [prohibit-password, "no", forced-commands-only, "yes"],
                       default: prohibit-password, label: Root login}

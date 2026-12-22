@@ -103,7 +103,8 @@ A new image is one file, `images/<id>.yaml`, with `id`, `name`, `description`, `
 
 1. Create `app-sets/<id>/` with `set.yaml` and `compose.yaml`. The format is in
    [docs/app-sets.md](https://github.com/Bernotese/proxer/blob/main/docs/app-sets.md); the sets that are here are
-   good examples. Try it in your own workspace first, under `sets/<id>/`.
+   good examples. Try it in your own workspace first, under
+   `sets/<id>/<version>/`.
 2. Set `version: 1.0.0`, `min_proxer`, a `description` and a `category`, and give every question a `label`.
 3. `python tools/hub.py readme <id>` writes the README.
 4. Check it locally (below), then open a pull request.
@@ -127,7 +128,7 @@ An app set that changed needs a higher version, the same as a module.
 python3 -m venv .venv
 .venv/bin/pip install "proxer @ git+https://github.com/Bernotese/proxer@main#subdirectory=backend" pytest ruff
 .venv/bin/python tools/hub.py validate           # everything is well formed
-.venv/bin/pytest -q                              # the module tests
+.venv/bin/pytest -q                              # the tests; some are skipped without shellcheck, sshd or jq
 .venv/bin/ruff check .
 git fetch origin gh-pages && git worktree add site origin/gh-pages
 .venv/bin/python tools/hub.py check --site site  # no published version was changed

@@ -10,7 +10,8 @@ Sizes are numbers with K, M or G (500M, 2G). "Keep entries for" takes systemd ti
 2week, 1month or 90d. Storage: persistent keeps the journal on disk (/var/log/journal), volatile
 only in memory until the next reboot, auto on disk when /var/log/journal exists.
 
-It is in the baseline by default (Modules → Baseline), so every machine gets it before its own modules.
+It is part of the set "Base setup" (`base`), which the
+setup at the first login puts into the baseline (Modules → Baseline), so every machine gets it before its own modules.
 
 - **Category:** System
 - **Runs on:** ubuntu, debian

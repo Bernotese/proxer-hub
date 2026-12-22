@@ -14,7 +14,8 @@ a module that needs its own repository uses an `apt_repo` step instead.
 or a job with an upgrade step). With it on, every configure run upgrades everything and pending
 updates count as drift.
 
-It is in the baseline by default (Modules → Baseline), so every machine gets it before its own modules.
+It is part of the set "Base setup" (`base`), which the
+setup at the first login puts into the baseline (Modules → Baseline), so every machine gets it before its own modules.
 
 - **Category:** System
 - **Runs on:** ubuntu, debian

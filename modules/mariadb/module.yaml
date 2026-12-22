@@ -2,7 +2,8 @@ id: mariadb
 name: MariaDB
 description: MariaDB server from the distribution with one database and user if you want.
 notes: |
-  Creates the database and a user with all privileges on it, reachable from any host ('%').
+  Creates the database and a user with all privileges on it, allowed from any host ('%'); other
+  machines reach the server only with "Listen on all interfaces" on.
   The password is a secret: it is stored outside git and only used when the user is created;
   changing it later does not change the existing user's password.
 
@@ -11,7 +12,7 @@ notes: |
   two: the module stops with a message when MySQL is already installed, and never replaces it.
 category: Databases
 icon: database
-version: 1.3.0
+version: 1.3.1
 min_proxer: 0.13.0
 order: 40
 conflicts: [mysql]
