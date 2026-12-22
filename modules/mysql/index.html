@@ -5,9 +5,9 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self'; script-src 'self'; font-src 'self'; img-src 'self'; base-uri 'none'; form-action 'self'">
 <title>MySQL - Proxer Hub</title>
-<meta name="description" content="MySQL Community Server from the official MySQL repository with one database and user.">
+<meta name="description" content="MySQL Community Server from the official MySQL repository with one database and user if you want.">
 <meta property="og:title" content="MySQL - Proxer Hub">
-<meta property="og:description" content="MySQL Community Server from the official MySQL repository with one database and user.">
+<meta property="og:description" content="MySQL Community Server from the official MySQL repository with one database and user if you want.">
 <meta property="og:type" content="website">
 <link rel="canonical" href="https://bernotese.github.io/proxer-hub/modules/mysql/">
 <meta property="og:url" content="https://bernotese.github.io/proxer-hub/modules/mysql/">
@@ -33,7 +33,7 @@
   <span class="tile c-purple"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6c0-1.7 3.6-3 8-3s8 1.3 8 3-3.6 3-8 3-8-1.3-8-3z"/><path d="M4 6v12c0 1.7 3.6 3 8 3s8-1.3 8-3V6"/><path d="M4 12c0 1.7 3.6 3 8 3s8-1.3 8-3"/></svg></span>
   <div>
     <h1>MySQL</h1>
-    <p>MySQL Community Server from the official MySQL repository with one database and user.</p>
+    <p>MySQL Community Server from the official MySQL repository with one database and user if you want.</p>
   </div>
 </div>
 <div class="module">
@@ -52,13 +52,13 @@
 <p>One of <code>8.4-lts</code>, <code>9.7-lts</code></p><p>Default: <code>8.4-lts</code></p>        </div>
         <div class="input">
           <div class="line"><h3>Database</h3><code>db_name</code><span>string</span></div>
-<p>Default: <code>app</code></p>        </div>
+<p>Empty: only the server, without a database or user</p><p>Default: <code>app</code></p>        </div>
         <div class="input">
           <div class="line"><h3>User</h3><code>db_user</code><span>string</span></div>
 <p>Default: <code>app</code></p>        </div>
         <div class="input">
-          <div class="line"><h3>Password</h3><code>db_password</code><span>secret, required</span></div>
-        </div>
+          <div class="line"><h3>Password</h3><code>db_password</code><span>secret</span></div>
+<p>Needed with a database</p>        </div>
         <div class="input">
           <div class="line"><h3>Listen on all interfaces</h3><code>listen_all</code><span>bool</span></div>
 <p>Default: <code>false</code></p>        </div>
@@ -68,6 +68,10 @@
       <h2>What it does on the machine</h2>
       <p class="hint">The steps run in this order. Open one to see exactly what it does.</p>
       <ol class="steps glass">
+<li><details><summary>A database needs a password<span>command</span></summary><pre tabindex="0">when: inputs.db_name and not inputs.db_password
+command:
+  cmd: echo &#34;set a password for the database user, or leave the database empty&#34; &gt;&amp;2; exit 1
+  unless: &#39;false&#39;</pre></details></li>
 <li><details><summary>Processor supported by the MySQL repository<span>command</span></summary><pre tabindex="0">when: facts.arch != &#39;amd64&#39;
 command:
   cmd: echo {{ (&#39;the MySQL repository has no packages for &#39; ~ facts.arch ~ &#39;, use the module mariadb&#39;)
@@ -104,11 +108,13 @@ command:
     bind-address = {{ &#39;0.0.0.0&#39; if inputs.listen_all else &#39;127.0.0.1&#39; }}
     mysqlx-bind-address = 127.0.0.1
 notify: restart</pre></details></li>
-<li><details><summary>Database<span>command</span></summary><pre tabindex="0">command:
+<li><details><summary>Database<span>command</span></summary><pre tabindex="0">when: inputs.db_name
+command:
   cmd: mysql -e {{ (&#39;CREATE DATABASE IF NOT EXISTS &#39; ~ (inputs.db_name | sql_ident)) | quote }}
   unless: mysql -N -e {{ (&#34;SELECT 1 FROM information_schema.schemata WHERE schema_name=&#34; ~ (inputs.db_name
     | sql)) | quote }} | grep -q 1</pre></details></li>
-<li><details><summary>Database user<span>command</span></summary><pre tabindex="0">command:
+<li><details><summary>Database user<span>command</span></summary><pre tabindex="0">when: inputs.db_name
+command:
   cmd: printf &#39;%s&#39; {{ (&#34;CREATE USER IF NOT EXISTS &#34; ~ (inputs.db_user | sql) ~ &#34;@&#39;%&#39; IDENTIFIED BY &#34; ~
     (inputs.db_password | replace(&#39;\\&#39;, &#39;\\\\&#39;) | sql) ~ &#34;; GRANT ALL ON &#34; ~ (inputs.db_name | sql_ident)
     ~ &#34;.* TO &#34; ~ (inputs.db_user | sql) ~ &#34;@&#39;%&#39;;&#34;) | quote }} | mysql
@@ -132,7 +138,7 @@ notify: restart</pre></details></li>
 <dt>Not together with</dt><dd><a href="../mariadb/">MariaDB</a></dd><dt>Ports</dt><dd><div>3306/tcp MySQL</div></dd>      <dt>Runs on</dt><dd>Ubuntu, Debian</dd>
       <dt>Needs</dt><dd>Proxer 0.13.0 or newer</dd>
       <dt>Versions</dt>
-      <dd><div><a href="../../modules/mysql/mysql-1.1.0.tar.gz">1.1.0</a><small>SHA-256 964bc64d6ca5da93e9acd1d2508b539e6fad680a73dbab7e4d42a3f41dd00a91</small></div><div><a href="../../modules/mysql/mysql-1.0.0.tar.gz">1.0.0</a></div></dd>
+      <dd><div><a href="../../modules/mysql/mysql-1.2.0.tar.gz">1.2.0</a><small>SHA-256 985dcdc14b9cd37cd07a598813d16f235b8b67e0ad5abfff36a032975c4f64f1</small></div><div><a href="../../modules/mysql/mysql-1.1.0.tar.gz">1.1.0</a></div><div><a href="../../modules/mysql/mysql-1.0.0.tar.gz">1.0.0</a></div></dd>
       <dt>More</dt>
       <dd><a href="https://github.com/Bernotese/proxer-hub/tree/main/modules/mysql">Source on GitHub</a><br><a href="https://dev.mysql.com/doc/">Documentation of the software</a></dd>
     </dl>

@@ -1,0 +1,19 @@
+{
+  "archive": "modules/mysql-database/mysql-database-1.0.0.tar.gz",
+  "category": "Databases",
+  "conflicts": [],
+  "description": "One database with its own user on a MariaDB or MySQL server that is there already, installed or in a container.",
+  "homepage": "",
+  "icon": "database",
+  "min_proxer": "0.13.0",
+  "name": "MariaDB or MySQL database for an app",
+  "os": [
+    "ubuntu",
+    "debian"
+  ],
+  "requires": [],
+  "sha256": "a97eb3ee3126007c7141278d29bbd5997eaa48ba90ae75c71cceaabef4b47444",
+  "size": 3265,
+  "tree": "b6d71470f7e5942b9a4b36663e3b2d72bdcfb8bb26338f91a221a984af2a5682",
+  "version": "1.0.0"
+}

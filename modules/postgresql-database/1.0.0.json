@@ -1,0 +1,19 @@
+{
+  "archive": "modules/postgresql-database/postgresql-database-1.0.0.tar.gz",
+  "category": "Databases",
+  "conflicts": [],
+  "description": "One database with its own user on a PostgreSQL server that is there already, installed or in a container.",
+  "homepage": "",
+  "icon": "database",
+  "min_proxer": "0.13.0",
+  "name": "PostgreSQL database for an app",
+  "os": [
+    "ubuntu",
+    "debian"
+  ],
+  "requires": [],
+  "sha256": "66cbae06a0672af231b94c9398363a7bfaff11e92a0c3ec727ce9279602742ee",
+  "size": 3683,
+  "tree": "b4045115ce92008ec95f1f9b08842295531217bbbea5187c622a5acf84d36173",
+  "version": "1.0.0"
+}

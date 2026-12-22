@@ -1,0 +1,21 @@
+{
+  "archive": "modules/mysql/mysql-1.2.0.tar.gz",
+  "category": "Databases",
+  "conflicts": [
+    "mariadb"
+  ],
+  "description": "MySQL Community Server from the official MySQL repository with one database and user if you want.",
+  "homepage": "https://dev.mysql.com/doc/",
+  "icon": "database",
+  "min_proxer": "0.13.0",
+  "name": "MySQL",
+  "os": [
+    "ubuntu",
+    "debian"
+  ],
+  "requires": [],
+  "sha256": "985dcdc14b9cd37cd07a598813d16f235b8b67e0ad5abfff36a032975c4f64f1",
+  "size": 2484,
+  "tree": "fb765cf34a4543bb6f4c17938f4549f7e6a603a57c03684aeb4169c11dcfe643",
+  "version": "1.2.0"
+}

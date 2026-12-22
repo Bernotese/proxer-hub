@@ -1,0 +1,144 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self'; script-src 'self'; font-src 'self'; img-src 'self'; base-uri 'none'; form-action 'self'">
+<title>PostgreSQL database for an app - Proxer Hub</title>
+<meta name="description" content="One database with its own user on a PostgreSQL server that is there already, installed or in a container.">
+<meta property="og:title" content="PostgreSQL database for an app - Proxer Hub">
+<meta property="og:description" content="One database with its own user on a PostgreSQL server that is there already, installed or in a container.">
+<meta property="og:type" content="website">
+<link rel="canonical" href="https://bernotese.github.io/proxer-hub/modules/postgresql-database/">
+<meta property="og:url" content="https://bernotese.github.io/proxer-hub/modules/postgresql-database/">
+<link rel="icon" href="../../assets/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../../assets/site.css?v=19812aef1c">
+<script src="../../assets/site.js?v=19812aef1c"></script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="top wide">
+  <a class="brand" href="../../"><span class="orb"></span>Proxer Hub</a>
+  <nav aria-label="Main">
+<a href="../../modules/" aria-current="true">Modules</a>
+<a href="../../images/">Images</a>
+<a href="../../sets/">Sets</a>
+<a href="https://github.com/Bernotese/proxer-hub">GitHub</a>
+  </nav>
+  <button id="theme" type="button" aria-label="Switch between light and dark"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z"/></svg></button>
+</header>
+<main id="main" class="wide">
+<p class="crumbs"><a href="../">Modules</a> / <a href="../?group=Databases">Databases</a></p>
+<div class="head">
+  <span class="tile c-purple"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6c0-1.7 3.6-3 8-3s8 1.3 8 3-3.6 3-8 3-8-1.3-8-3z"/><path d="M4 6v12c0 1.7 3.6 3 8 3s8-1.3 8-3V6"/><path d="M4 12c0 1.7 3.6 3 8 3s8-1.3 8-3"/></svg></span>
+  <div>
+    <h1>PostgreSQL database for an app</h1>
+    <p>One database with its own user on a PostgreSQL server that is there already, installed or in a container.</p>
+  </div>
+</div>
+<div class="module">
+  <article>
+    <section>
+      <h2>Good to know</h2>
+      <div class="text"><p>Proxer adds this module by itself when an app uses a database server. It creates a role and a database with the app&#39;s name (dashes become underscores), and touches nothing else on the server. A role or database of that name it did not create itself is left alone, and the run stops.</p>
+<p>For a server installed on the machine it also lets the app in: one line for this user and this database in pg_hba.conf, and when the server answers on the machine itself only, listen_addresses = &#39;*&#39; in conf.d/70-proxer-apps.conf, which restarts PostgreSQL once. A server in a container is not configured: it has to publish its port already.</p>
+<p>Removing the module keeps the database. The role can no longer log in, and its line in pg_hba.conf goes. Adding it again gives the same database back.</p></div>
+    </section>
+    <section>
+      <h2>Settings</h2>
+      <div class="glass">
+        <div class="input">
+          <div class="line"><h3>Name of the app</h3><code>name</code><span>string</span></div>
+<p>Default: <code>app</code></p>        </div>
+        <div class="input">
+          <div class="line"><h3>Password</h3><code>password</code><span>secret, required</span></div>
+        </div>
+        <div class="input">
+          <div class="line"><h3>Who connects</h3><code>client</code><span>string</span></div>
+<p>The IP address of the app&#39;s machine, or local for programs and containers on the server&#39;s machine</p><p>Default: <code>local</code></p>        </div>
+        <div class="input">
+          <div class="line"><h3>Container of the server</h3><code>container</code><span>string</span></div>
+<p>Empty: PostgreSQL is installed on the machine</p>        </div>
+        <div class="input">
+          <div class="line"><h3>Port</h3><code>port</code><span>int</span></div>
+<p>Finds the cluster when several are installed</p><p>Default: <code>5432</code></p>        </div>
+        <div class="input">
+          <div class="line"><h3>Extensions</h3><code>extensions</code><span>list</span></div>
+        </div>
+        <div class="input">
+          <div class="line"><h3>Oldest version that is enough</h3><code>min_version</code><span>string</span></div>
+        </div>
+      </div>
+    </section>
+    <section>
+      <h2>What it does on the machine</h2>
+      <p class="hint">The steps run in this order. Open one to see exactly what it does.</p>
+      <ol class="steps glass">
+<li><details><summary>Folder for helpers<span>directory</span></summary><pre tabindex="0">directory:
+  path: /usr/local/lib/proxer
+  mode: &#39;0755&#39;</pre></details></li>
+<li><details><summary>Helper script<span>template</span></summary><pre tabindex="0">template:
+  src: pgdb.sh.j2
+  dest: /usr/local/lib/proxer/pgdb-{{ inputs.name }}
+  mode: &#39;0700&#39;</pre></details></li>
+<li><details><summary>Server is new enough<span>command</span></summary><pre tabindex="0">when: inputs.min_version
+command:
+  cmd: echo &#39;the PostgreSQL server is older than {{ inputs.min_version }}, or does not answer&#39; &gt;&amp;2; exit
+    1
+  unless: /usr/local/lib/proxer/pgdb-{{ inputs.name }} version-ok</pre></details></li>
+<li><details><summary>The name is free on the server<span>command</span></summary><pre tabindex="0">command:
+  cmd: /usr/local/lib/proxer/pgdb-{{ inputs.name }} taken; exit 1
+  unless: /usr/local/lib/proxer/pgdb-{{ inputs.name }} free</pre></details></li>
+<li><details><summary>User of the app<span>command</span></summary><pre tabindex="0">command:
+  cmd: printf &#39;%s&#39; {{ inputs.password | quote }} | /usr/local/lib/proxer/pgdb-{{ inputs.name }} role
+  unless: printf &#39;%s&#39; {{ inputs.password | quote }} | /usr/local/lib/proxer/pgdb-{{ inputs.name }} role-ok</pre></details></li>
+<li><details><summary>Database of the app<span>command</span></summary><pre tabindex="0">command:
+  cmd: /usr/local/lib/proxer/pgdb-{{ inputs.name }} database
+  unless: /usr/local/lib/proxer/pgdb-{{ inputs.name }} database-ok</pre></details></li>
+<li><details><summary>Extensions<span>command</span></summary><pre tabindex="0">when: inputs.extensions
+command:
+  cmd: /usr/local/lib/proxer/pgdb-{{ inputs.name }} extensions
+  unless: /usr/local/lib/proxer/pgdb-{{ inputs.name }} extensions-ok</pre></details></li>
+<li><details><summary>The app may connect<span>command</span></summary><pre tabindex="0">when: not inputs.container
+command:
+  cmd: /usr/local/lib/proxer/pgdb-{{ inputs.name }} network
+  unless: /usr/local/lib/proxer/pgdb-{{ inputs.name }} network-ok</pre></details></li>
+      </ol>
+    </section>
+    <section>
+      <h2>Removal</h2>
+      <p class="hint">What a run does to take it off a machine again.</p>
+      <ol class="steps glass">
+<li><details><summary>The app may no longer connect (the database stays)<span>command</span></summary><pre tabindex="0">command:
+  cmd: /usr/local/lib/proxer/pgdb-{{ inputs.name }} off
+  onlyif: test -x /usr/local/lib/proxer/pgdb-{{ inputs.name }}</pre></details></li>
+<li><details><summary>Helper script<span>file</span></summary><pre tabindex="0">file:
+  dest: /usr/local/lib/proxer/pgdb-{{ inputs.name }}
+  state: absent</pre></details></li>
+      </ol>
+    </section>
+  </article>
+  <aside class="side glass">
+    <h3>Install</h3>
+    <div class="cmd"><code>proxer hub install postgresql-database</code><button type="button" data-copy="proxer hub install postgresql-database">Copy</button></div>
+    <p>Or in Proxer under Modules, Hub.</p>
+    <dl class="facts">
+<dt>Per machine</dt><dd>Several, told apart by Name of the app</dd>      <dt>Runs on</dt><dd>Ubuntu, Debian</dd>
+      <dt>Needs</dt><dd>Proxer 0.13.0 or newer</dd>
+      <dt>Versions</dt>
+      <dd><div><a href="../../modules/postgresql-database/postgresql-database-1.0.0.tar.gz">1.0.0</a><small>SHA-256 66cbae06a0672af231b94c9398363a7bfaff11e92a0c3ec727ce9279602742ee</small></div></dd>
+      <dt>More</dt>
+      <dd><a href="https://github.com/Bernotese/proxer-hub/tree/main/modules/postgresql-database">Source on GitHub</a></dd>
+    </dl>
+  </aside>
+</div>
+</main>
+<footer class="foot wide">
+  Everything here is open source under the Apache License 2.0.
+  <a href="https://github.com/Bernotese/proxer-hub#contributing-a-module">Contribute a module</a> or
+  <a href="https://github.com/Bernotese/proxer">get Proxer</a>.
+  Product names and logos belong to their owners, who do not endorse this site.
+  <a href="../../logos/">About the logos</a>
+</footer>
+</body>
+</html>

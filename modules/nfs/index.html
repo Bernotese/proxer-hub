@@ -42,11 +42,15 @@
       <h2>Good to know</h2>
       <div class="text"><p>Installs nfs-common and adds one /etc/fstab line per share, creates the mount point and mounts it right away. A line is <code>server:/export /mount/point</code> with optional mount options as a third column; without them the options below are used (plus <code>vers=</code> when a version is chosen).</p>
 <p>Automount adds <code>noauto,x-systemd.automount</code>: the share is mounted on first access and unmounted after the idle time, so a NAS that is off does not delay booting. Changed options take effect at the next mount (reboot, or <code>umount</code> and <code>mount</code> the share).</p>
-<p>To take a share away, list its mount point under &#34;Remove&#34;: it is unmounted and its fstab line is deleted. Taking it out of the list alone leaves it mounted. The NFS server must allow the machine&#39;s address (the export&#39;s client list); with root_squash, root on this machine cannot write files it does not own on the share.</p></div>
+<p>To take a share away, list its mount point under &#34;Remove&#34;: it is unmounted and its fstab line is deleted. Taking it out of the list alone leaves it mounted. The NFS server must allow the machine&#39;s address (the export&#39;s client list); with root_squash, root on this machine cannot write files it does not own on the share.</p>
+<p>A machine can have the module several times, each with its own name and shares: Proxer adds a copy for an app that keeps its data on a NAS. Removing the module unmounts its shares; nothing on them changes.</p></div>
     </section>
     <section>
       <h2>Settings</h2>
       <div class="glass">
+        <div class="input">
+          <div class="line"><h3>Name of this list</h3><code>name</code><span>string</span></div>
+<p>Default: <code>shares</code></p>        </div>
         <div class="input">
           <div class="line"><h3>Shares</h3><code>mounts</code><span>text</span></div>
 <p>One per line: server:/export /mount/point [options]; # starts a comment</p>        </div>
@@ -127,16 +131,36 @@ command: systemctl is-active --quiet &#34;$(systemd-escape -p --suffix=automount
   { echo &#34;the automount is not active&#34;; exit 1; }</pre></details></li>
       </ol>
     </section>
+    <section>
+      <h2>Removal</h2>
+      <p class="hint">What a run does to take it off a machine again.</p>
+      <ol class="steps glass">
+<li><details><summary>Unmounted<span>command</span></summary><pre tabindex="0">loop: &#39;{{ inputs.mounts | lines | map(&#39;&#39;words&#39;&#39;) | list }}&#39;
+command:
+  cmd: |
+    systemctl stop &#34;$(systemd-escape -p --suffix=automount {{ item[1] | quote }})&#34; 2&gt;/dev/null || true
+    if mountpoint -q {{ item[1] | quote }}; then umount {{ item[1] | quote }}; fi
+  onlyif: mountpoint -q {{ item[1] | quote }} || systemctl is-active --quiet &#34;$(systemd-escape -p --suffix=automount
+    {{ item[1] | quote }})&#34;</pre></details></li>
+<li><details><summary>fstab entry<span>line</span></summary><pre tabindex="0">loop: &#39;{{ inputs.mounts | lines | map(&#39;&#39;words&#39;&#39;) | list }}&#39;
+line:
+  path: /etc/fstab
+  regexp: ^[^#]\S*\s+{{ item[1] | regex_escape }}\s
+  line: &#39;# (removed by Proxer) {{ item[1] }}&#39;
+  state: absent
+notify: reload</pre></details></li>
+      </ol>
+    </section>
   </article>
   <aside class="side glass">
     <h3>Install</h3>
     <div class="cmd"><code>proxer hub install nfs</code><button type="button" data-copy="proxer hub install nfs">Copy</button></div>
     <p>Or in Proxer under Modules, Hub.</p>
     <dl class="facts">
-      <dt>Runs on</dt><dd>Ubuntu, Debian</dd>
+<dt>Per machine</dt><dd>Several, told apart by Name of this list</dd>      <dt>Runs on</dt><dd>Ubuntu, Debian</dd>
       <dt>Needs</dt><dd>Proxer 0.13.0 or newer</dd>
       <dt>Versions</dt>
-      <dd><div><a href="../../modules/nfs/nfs-1.1.0.tar.gz">1.1.0</a><small>SHA-256 b1e243240ad16c77808c4ad2a1441e5bc396c9e681b6c7e8edbbec25ef30cf5f</small></div><div><a href="../../modules/nfs/nfs-1.0.0.tar.gz">1.0.0</a></div></dd>
+      <dd><div><a href="../../modules/nfs/nfs-1.2.0.tar.gz">1.2.0</a><small>SHA-256 37aaa7431ea3bf684f83e0b52541b71fb8971c6ae31cbd8bde9fb94623d25e87</small></div><div><a href="../../modules/nfs/nfs-1.1.0.tar.gz">1.1.0</a></div><div><a href="../../modules/nfs/nfs-1.0.0.tar.gz">1.0.0</a></div></dd>
       <dt>More</dt>
       <dd><a href="https://github.com/Bernotese/proxer-hub/tree/main/modules/nfs">Source on GitHub</a></dd>
     </dl>

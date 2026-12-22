@@ -557,8 +557,26 @@
    ]
   },
   "docker": {
-   "latest": "1.1.0",
+   "latest": "1.2.0",
    "versions": [
+    {
+     "archive": "modules/docker/docker-1.2.0.tar.gz",
+     "category": "Containers",
+     "conflicts": [],
+     "description": "Docker Engine and the compose plugin from the official Docker repository, with log rotation.",
+     "homepage": "https://docs.docker.com/engine/install/",
+     "icon": "box",
+     "min_proxer": "0.13.0",
+     "name": "Docker",
+     "os": [
+      "ubuntu",
+      "debian"
+     ],
+     "requires": [],
+     "sha256": "c5b9799015f22307b3b6d4555c7248f643b184f8a0e5b23194383557a3013d17",
+     "size": 1737,
+     "version": "1.2.0"
+    },
     {
      "archive": "modules/docker/docker-1.1.0.tar.gz",
      "category": "Containers",
@@ -726,8 +744,28 @@
    ]
   },
   "mariadb": {
-   "latest": "1.2.0",
+   "latest": "1.3.0",
    "versions": [
+    {
+     "archive": "modules/mariadb/mariadb-1.3.0.tar.gz",
+     "category": "Databases",
+     "conflicts": [
+      "mysql"
+     ],
+     "description": "MariaDB server from the distribution with one database and user if you want.",
+     "homepage": "",
+     "icon": "database",
+     "min_proxer": "0.13.0",
+     "name": "MariaDB",
+     "os": [
+      "ubuntu",
+      "debian"
+     ],
+     "requires": [],
+     "sha256": "8ebf664fb42645080ea5e42fe9e8c03eb98904a314718bae082adef19a2fcb72",
+     "size": 1942,
+     "version": "1.3.0"
+    },
     {
      "archive": "modules/mariadb/mariadb-1.2.0.tar.gz",
      "category": "Databases",
@@ -812,8 +850,28 @@
    ]
   },
   "mysql": {
-   "latest": "1.1.0",
+   "latest": "1.2.0",
    "versions": [
+    {
+     "archive": "modules/mysql/mysql-1.2.0.tar.gz",
+     "category": "Databases",
+     "conflicts": [
+      "mariadb"
+     ],
+     "description": "MySQL Community Server from the official MySQL repository with one database and user if you want.",
+     "homepage": "https://dev.mysql.com/doc/",
+     "icon": "database",
+     "min_proxer": "0.13.0",
+     "name": "MySQL",
+     "os": [
+      "ubuntu",
+      "debian"
+     ],
+     "requires": [],
+     "sha256": "985dcdc14b9cd37cd07a598813d16f235b8b67e0ad5abfff36a032975c4f64f1",
+     "size": 2484,
+     "version": "1.2.0"
+    },
     {
      "archive": "modules/mysql/mysql-1.1.0.tar.gz",
      "category": "Databases",
@@ -852,6 +910,29 @@
      "requires": [],
      "sha256": "49562408edc207b9cd482e0dc0d6fa075f104826a3eda661938be3542246fb10",
      "size": 2235,
+     "version": "1.0.0"
+    }
+   ]
+  },
+  "mysql-database": {
+   "latest": "1.0.0",
+   "versions": [
+    {
+     "archive": "modules/mysql-database/mysql-database-1.0.0.tar.gz",
+     "category": "Databases",
+     "conflicts": [],
+     "description": "One database with its own user on a MariaDB or MySQL server that is there already, installed or in a container.",
+     "homepage": "",
+     "icon": "database",
+     "min_proxer": "0.13.0",
+     "name": "MariaDB or MySQL database for an app",
+     "os": [
+      "ubuntu",
+      "debian"
+     ],
+     "requires": [],
+     "sha256": "a97eb3ee3126007c7141278d29bbd5997eaa48ba90ae75c71cceaabef4b47444",
+     "size": 3265,
      "version": "1.0.0"
     }
    ]
@@ -898,8 +979,26 @@
    ]
   },
   "nfs": {
-   "latest": "1.1.0",
+   "latest": "1.2.0",
    "versions": [
+    {
+     "archive": "modules/nfs/nfs-1.2.0.tar.gz",
+     "category": "Storage",
+     "conflicts": [],
+     "description": "Mounts NFS shares (e.g. from a NAS) through /etc/fstab, optionally as systemd automounts.",
+     "homepage": "",
+     "icon": "database",
+     "min_proxer": "0.13.0",
+     "name": "NFS mounts",
+     "os": [
+      "ubuntu",
+      "debian"
+     ],
+     "requires": [],
+     "sha256": "37aaa7431ea3bf684f83e0b52541b71fb8971c6ae31cbd8bde9fb94623d25e87",
+     "size": 2511,
+     "version": "1.2.0"
+    },
     {
      "archive": "modules/nfs/nfs-1.1.0.tar.gz",
      "category": "Storage",
@@ -1115,8 +1214,26 @@
    ]
   },
   "postgresql": {
-   "latest": "1.1.0",
+   "latest": "1.2.0",
    "versions": [
+    {
+     "archive": "modules/postgresql/postgresql-1.2.0.tar.gz",
+     "category": "Databases",
+     "conflicts": [],
+     "description": "PostgreSQL from the distribution, with one database and its owner if you want.",
+     "homepage": "",
+     "icon": "database",
+     "min_proxer": "0.13.0",
+     "name": "PostgreSQL",
+     "os": [
+      "ubuntu",
+      "debian"
+     ],
+     "requires": [],
+     "sha256": "0be568e5ad8cea517d200b255270b47bd0008a506a04c0cdd9292bb90b4a755b",
+     "size": 1607,
+     "version": "1.2.0"
+    },
     {
      "archive": "modules/postgresql/postgresql-1.1.0.tar.gz",
      "category": "Databases",
@@ -1151,6 +1268,29 @@
      "requires": [],
      "sha256": "bcd11a8227af2799259bc27bc46b22676df58a43af99a224f27ee2861737a814",
      "size": 1449,
+     "version": "1.0.0"
+    }
+   ]
+  },
+  "postgresql-database": {
+   "latest": "1.0.0",
+   "versions": [
+    {
+     "archive": "modules/postgresql-database/postgresql-database-1.0.0.tar.gz",
+     "category": "Databases",
+     "conflicts": [],
+     "description": "One database with its own user on a PostgreSQL server that is there already, installed or in a container.",
+     "homepage": "",
+     "icon": "database",
+     "min_proxer": "0.13.0",
+     "name": "PostgreSQL database for an app",
+     "os": [
+      "ubuntu",
+      "debian"
+     ],
+     "requires": [],
+     "sha256": "66cbae06a0672af231b94c9398363a7bfaff11e92a0c3ec727ce9279602742ee",
+     "size": 3683,
      "version": "1.0.0"
     }
    ]
