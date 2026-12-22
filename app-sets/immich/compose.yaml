@@ -1,0 +1,55 @@
+# After the project's docker-compose.yml of v4.0.1
+services:
+  server:
+    image: ghcr.io/immich-app/immich-server:v4.0.1
+    restart: unless-stopped
+    depends_on:
+      redis: {condition: service_started}
+      database: {condition: service_healthy}
+    ports: ["{{ values.port }}:2283"]
+    volumes:
+      - {{ values.photos }}:/data
+      - ./cache:/cache
+      - /etc/localtime:/etc/localtime:ro
+    environment:
+      TZ: "{{ values.timezone }}"
+      DB_HOSTNAME: "{{ needs.database.host }}"
+      DB_USERNAME: "{{ needs.database.user }}"
+      DB_DATABASE_NAME: "{{ needs.database.name }}"
+      DB_PASSWORD: ${DB_PASSWORD}
+      REDIS_HOSTNAME: redis
+{% if not values.machine_learning %}
+      IMMICH_CONFIG_MACHINE_LEARNING_ENABLED: "false"
+{% endif %}
+{% if values.machine_learning %}
+
+  immich-machine-learning:
+    image: ghcr.io/immich-app/immich-machine-learning:v4.0.1
+    restart: unless-stopped
+    volumes:
+      - model-cache:/cache
+{% endif %}
+
+  redis:
+    image: docker.io/valkey/valkey:9@sha256:3add1a336a920ea54770a001ab6feb3da5fceea96a40373a3a2cd469b815f0b7
+    restart: unless-stopped
+    healthcheck:
+      test: redis-cli ping | grep -q PONG || exit 1
+
+  database:
+    image: ghcr.io/immich-app/postgres:19-vectorchord1.5.0
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: "{{ needs.database.name }}"
+      POSTGRES_USER: "{{ needs.database.user }}"
+      POSTGRES_PASSWORD: ${DB_PASSWORD}
+      POSTGRES_INITDB_ARGS: --data-checksums
+    volumes:
+      - database:/var/lib/postgresql/data
+    shm_size: 128mb
+
+volumes:
+  database:
+{% if values.machine_learning %}
+  model-cache:
+{% endif %}

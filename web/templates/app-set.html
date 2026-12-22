@@ -1,0 +1,83 @@
+{% extends "base.html" %}
+{% import "macros.html" as ui with context %}
+{% block main %}
+<p class="crumbs"><a href="../">App sets</a> / <a href="../?group={{ a.category | urlencode }}">{{ a.category }}</a></p>
+<div class="head">
+  {{ ui.tile(none, a.icon or look[0], look[1], wide=true) }}
+  <div>
+    <h1>{{ a.name }}</h1>
+    <p>{{ a.description }}</p>
+  </div>
+</div>
+<div class="module">
+  <article>
+    {% if notes %}
+    <section>
+      <h2>Good to know</h2>
+      <div class="text">{{ notes }}</div>
+    </section>
+    {% endif %}
+    <section>
+      <h2>What Proxer asks</h2>
+      {% if a.ask or meta.database or a.publish %}
+      <div class="glass">
+        {% if meta.database %}
+        <div class="input">
+          <div class="line"><h3>Database</h3><span>{{ engines }}</span></div>
+          {% for o in meta.database.options %}<p>{{ uses[o] }}{% if o == meta.database.get("default") and meta.database.options | length > 1 %} (default){% endif %}</p>{% endfor %}
+        </div>
+        {% endif %}
+        {% if a.publish %}
+        <div class="input">
+          <div class="line"><h3>Address</h3><span>optional</span></div>
+          <p>A DNS name, a host on your reverse proxy and a certificate, over the connections you have in Proxer.</p>
+        </div>
+        {% endif %}
+        {% for key, i in a.ask.items() %}
+        <div class="input">
+          <div class="line"><h3>{{ i.label or key }}</h3><code>{{ key }}</code><span>{{ 'folder or NAS share' if i.type == 'storage' else i.type }}{% if i.required %}, required{% endif %}</span></div>
+          {% if i.help %}<p>{{ i.help | inline_code }}</p>{% endif %}
+          {% if i.options %}<p>One of {% for o in i.options %}<code>{{ o }}</code>{% if not loop.last %}, {% endif %}{% endfor %}</p>{% endif %}
+          {% if i.default not in (none, '', []) %}<p>Default: <code>{{ i.default | value }}</code></p>{% endif %}
+        </div>
+        {% endfor %}
+      </div>
+      {% else %}
+      <p class="muted">There is nothing to answer.</p>
+      {% endif %}
+    </section>
+    <section>
+      <h2>Containers</h2>
+      <p class="hint">With the default answers.</p>
+      <ul class="files glass">
+        {% for i in meta.images -%}
+        <li><code>{{ i }}</code></li>
+        {% endfor %}
+      </ul>
+    </section>
+    <section>
+      <h2>Files of the set</h2>
+      <p class="hint">Everything the set consists of. The commands are in its modules.</p>
+      <ol class="steps glass">
+        {% for f in files -%}
+        <li><details><summary>{{ f.name }}</summary><pre tabindex="0">{{ f.text }}</pre></details></li>
+        {% endfor %}
+      </ol>
+    </section>
+  </article>
+  <aside class="side glass">
+    <h3>Install</h3>
+    {{ ui.command('proxer hub install --app-set ' ~ a.id) }}
+    <p>This puts the set into your workspace. Then make an app from it.</p>
+    <dl class="facts">
+      <dt>Modules</dt><dd>{{ links(meta.modules) }}</dd>
+      {% if a.machine %}<dt>A machine with</dt><dd>{{ a.machine.cores }} cores, {{ a.machine.memory_mb // 1024 }} GB of memory, {{ a.machine.root_gb }} GB disk</dd>{% endif %}
+      <dt>Needs</dt><dd>Proxer {{ a.min_proxer }} or newer</dd>
+      <dt>Versions</dt>
+      <dd>{% for v in versions %}<div><a href="{{ '../../' ~ v.archive }}">{{ v.version }}</a>{% if loop.first %}<small>SHA-256 {{ v.sha256 }}</small>{% endif %}</div>{% endfor %}</dd>
+      <dt>More</dt>
+      <dd><a href="{{ repo }}/tree/main/app-sets/{{ a.id }}">Source on GitHub</a>{% if a.homepage %}<br><a href="{{ a.homepage }}">Documentation of the software</a>{% endif %}</dd>
+    </dl>
+  </aside>
+</div>
+{% endblock %}

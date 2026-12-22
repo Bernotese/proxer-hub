@@ -1,16 +1,16 @@
 #!/usr/bin/env python3
 """Checks the hub and builds what Proxer downloads from it.
 
-    python tools/hub.py validate               every module, image and set is well formed
+    python tools/hub.py validate               every module, image, set and app set is well formed
     python tools/hub.py check --site SITE      no published version was changed, no version went down
-    python tools/hub.py build --site SITE      archives of new module versions, index.json and the website into SITE
-    python tools/hub.py readme [ID ...]        (re)write modules/<id>/README.md from module.yaml
+    python tools/hub.py build --site SITE      archives of new versions, index.json and the website into SITE
+    python tools/hub.py readme [ID ...]        (re)write the README.md of modules and app sets from their YAML
 
 SITE is a checkout of the branch the hub is published from (gh-pages). Versions already in it are never
 rebuilt or removed, so an archive keeps its URL and checksum for good.
 
-Needs Proxer installed (pip install "proxer @ git+https://github.com/Bernotese/proxer@main"): modules and
-images are validated with the code that later runs them.
+Needs Proxer installed (pip install "proxer @ git+https://github.com/Bernotese/proxer@main"): everything
+is validated with the code that later runs it.
 """
 from __future__ import annotations
 
@@ -20,8 +20,10 @@ import hashlib
 import io
 import json
 import re
+import shutil
 import sys
 import tarfile
+import tempfile
 from pathlib import Path
 
 import website
@@ -33,6 +35,7 @@ ID_RE = re.compile(r"^[a-z0-9][a-z0-9.-]{0,62}$")
 SEMVER_RE = re.compile(r"^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)$")
 ALLOWED_TOP = {"module.yaml", "README.md", "templates", "files"}
 MAX_FILE = 1024 * 1024  # one file of a module
+APP_SET_META = ("name", "description", "category", "icon", "homepage", "min_proxer")
 MODULE_META = ("name", "description", "category", "icon", "homepage", "os", "requires", "conflicts", "min_proxer")
 
 
@@ -42,6 +45,11 @@ def vt(v: str) -> tuple[int, ...]:
 
 def module_dirs() -> list[Path]:
     return sorted(d for d in (ROOT / "modules").iterdir() if d.is_dir())
+
+
+def app_set_dirs() -> list[Path]:
+    root = ROOT / "app-sets"
+    return sorted(d for d in root.iterdir() if d.is_dir()) if root.is_dir() else []
 
 
 def module_files(folder: Path) -> list[Path]:
@@ -177,6 +185,89 @@ def load_set(path: Path, modules: set[str], images: set[str]) -> tuple[dict, lis
              "images": imgs}, errors)
 
 
+def load_app_set(folder: Path, dest: Path):
+    """The app set as it loads in a workspace, where it is in app-sets/<id>/<version>/."""
+    from proxer.engine.appsets import load_set as load_from_workspace
+
+    data = yaml.safe_load((folder / "set.yaml").read_text())
+    version = str(data.get("version")) if isinstance(data, dict) else ""
+    target = dest / folder.name / (version if SEMVER_RE.match(version) else "0.0.0")
+    if target.exists():
+        shutil.rmtree(target)
+    shutil.copytree(folder, target)
+    return load_from_workspace(target)
+
+
+def database_choices(spec) -> list[str | None]:
+    return list(spec.needs.database.options) if spec.needs.database else [None]
+
+
+def validate_app_set(folder: Path, dest: Path, modules: dict) -> list[str]:
+    """It loads, gives modules with every choice of its database, and the hub has these modules and inputs."""
+    from proxer.engine.appsets import AppSetError, compose_services, example
+    from proxer.engine.modules import check_inputs
+
+    errors: list[str] = []
+    for p in folder.iterdir():
+        if not p.is_file() or p.is_symlink():
+            errors.append(f"{p.name}: an app set holds plain files side by side")
+    for name in ("set.yaml", "README.md"):
+        if not (folder / name).is_file():
+            errors.append(f"{name} is missing" + ("" if name == "set.yaml" else
+                                                  f" (python tools/hub.py readme {folder.name})"))
+    if not (folder / "set.yaml").is_file():
+        return errors
+    try:
+        found = load_app_set(folder, dest)
+    except (yaml.YAMLError, OSError, UnicodeDecodeError) as e:
+        return [*errors, f"set.yaml: {e}"]
+    errors += found.errors
+    if found.spec is None or found.errors:
+        return errors
+    spec = found.spec
+    data = yaml.safe_load((folder / "set.yaml").read_text())
+    errors += [f"{key} is missing" for key in ("description", "category", "min_proxer") if not data.get(key)]
+    errors += [f"question '{key}' has no label" for key, q in spec.ask.items() if not q.label]
+    for use in database_choices(spec):
+        where = f" (database: {use})" if use else ""
+        try:
+            derived = example(spec, Path(found.path), use)
+        except AppSetError as e:
+            errors.append(f"{e}{where}")
+            continue
+        for placed in [*derived.shared, *derived.own]:
+            mod = modules.get(placed.module.id)
+            if mod is None:
+                errors.append(f"module '{placed.module.id}' is not in the hub{where}")
+                continue
+            errors += [f"module '{mod.id}' has no input '{k}'{where}" for k in placed.module.inputs
+                       if k not in mod.inputs]
+            errors += [f"{e}{where}" for e in check_inputs(mod, placed.module.inputs)]
+        for value in (v for m in derived.modules for v in m.inputs.values()):
+            if isinstance(value, str) and "services:" in value:
+                try:
+                    yaml.safe_load(value)
+                except yaml.YAMLError as e:
+                    errors.append(f"the compose file is not valid YAML{where}: {' '.join(str(e).split())}")
+        errors += [f"service '{s['service']}': no fixed image version ({s['image']}){where}"
+                   for s in compose_services(derived.modules) if "no fixed image version" in s["risks"]]
+    return list(dict.fromkeys(errors))
+
+
+def app_set_meta(found) -> dict:
+    """What the index says about a version, so the hub can be browsed without the archives."""
+    from proxer.engine.appsets import compose_services, example
+
+    spec = found.spec
+    derived = example(spec, Path(found.path))
+    db = spec.needs.database
+    return {**{k: getattr(spec, k) for k in APP_SET_META},
+            "modules": list(dict.fromkeys(p.module.id for p in [*derived.shared, *derived.own])),
+            "images": list(dict.fromkeys(s["image"] for s in compose_services(derived.modules))),
+            "machine": spec.machine.model_dump() if spec.machine else None,
+            "database": db.model_dump(mode="json", exclude_defaults=True) if db else None}
+
+
 def validate() -> dict[str, list[str]]:
     problems: dict[str, list[str]] = {}
     ids = {d.name for d in module_dirs()}
@@ -197,36 +288,45 @@ def validate() -> dict[str, list[str]]:
         _, errors = load_set(p, ids, {i.stem for i in images})
         if errors:
             problems[f"sets/{p.name}"] = errors
+    loaded = {d.name: load(d) for d in module_dirs()}
+    with tempfile.TemporaryDirectory() as tmp:
+        for d in app_set_dirs():
+            if errors := validate_app_set(d, Path(tmp), loaded):
+                problems[f"app-sets/{d.name}"] = errors
     return problems
 
 
 # --- published versions -----------------------------------------------------------------------------
-def published(site: Path, mid: str) -> dict[str, dict]:
-    """version -> what was published for it (site/modules/<id>/<version>.json)."""
+def published(site: Path, mid: str, area: str = "modules") -> dict[str, dict]:
+    """version -> what was published for it (site/<area>/<id>/<version>.json)."""
     out = {}
-    for p in sorted((site / "modules" / mid).glob("*.json")):
+    for p in sorted((site / area / mid).glob("*.json")):
         meta = json.loads(p.read_text())
         out[meta["version"]] = meta
     return out
 
 
 def check(site: Path) -> list[str]:
-    """A module that changed needs a higher version; the version never goes down."""
+    """What changed needs a higher version; the version never goes down."""
     errors = []
-    for d in module_dirs():
-        mod = load(d)
-        if mod.errors or not isinstance(mod.version, str):
+    for area, meta, d in [*(("modules", "module.yaml", d) for d in module_dirs()),
+                          *(("app-sets", "set.yaml", d) for d in app_set_dirs())]:
+        try:
+            version = (yaml.safe_load((d / meta).read_text()) or {}).get("version")
+        except (yaml.YAMLError, OSError, UnicodeDecodeError, AttributeError):
             continue  # validate reports these
-        have = published(site, d.name)
+        if not isinstance(version, str) or not SEMVER_RE.match(version):
+            continue
+        have = published(site, d.name, area)
         if not have:
             continue
         newest = max(have, key=vt)
-        if mod.version in have:
-            if have[mod.version]["tree"] != tree_hash(d):
-                errors.append(f"modules/{d.name}: changed, but version {mod.version} is already published. "
-                              f"Raise the version in module.yaml (newest published: {newest})")
-        elif vt(mod.version) < vt(newest):
-            errors.append(f"modules/{d.name}: version {mod.version} is lower than the published {newest}")
+        if version in have:
+            if have[version]["tree"] != tree_hash(d):
+                errors.append(f"{area}/{d.name}: changed, but version {version} is already published. "
+                              f"Raise the version in {meta} (newest published: {newest})")
+        elif vt(version) < vt(newest):
+            errors.append(f"{area}/{d.name}: version {version} is lower than the published {newest}")
     index = site / "index.json"
     old_images = json.loads(index.read_text()).get("images", {}) if index.is_file() else {}
     for p in sorted((ROOT / "images").glob("*.yaml")):
@@ -242,6 +342,25 @@ def check(site: Path) -> list[str]:
     return errors
 
 
+def publish(site: Path, area: str, folder: Path, version: str, meta: dict) -> tuple[dict, bool]:
+    """Writes the archive of a version that is not published yet. (what the index says about it, is it new)"""
+    target = site / area / folder.name
+    target.mkdir(parents=True, exist_ok=True)
+    meta_file = target / f"{version}.json"
+    new = not meta_file.exists()
+    if new:
+        data = build_archive(folder)
+        archive = target / f"{folder.name}-{version}.tar.gz"
+        archive.write_bytes(data)
+        meta_file.write_text(json.dumps({
+            "version": version, **meta, "archive": archive.relative_to(site).as_posix(),
+            "sha256": hashlib.sha256(data).hexdigest(), "size": len(data), "tree": tree_hash(folder),
+        }, indent=2, sort_keys=True) + "\n")
+    versions = sorted(published(site, folder.name, area).values(), key=lambda m: vt(m["version"]), reverse=True)
+    return {"latest": versions[0]["version"],
+            "versions": [{k: v for k, v in m.items() if k != "tree"} for m in versions]}, new
+
+
 def build(site: Path) -> list[str]:
     """Writes archives and metadata of versions that are not published yet, then index.json and the website."""
     new = []
@@ -249,33 +368,28 @@ def build(site: Path) -> list[str]:
     loaded = {}
     for d in module_dirs():
         mod = loaded[d.name] = load(d)
-        target = site / "modules" / d.name
-        target.mkdir(parents=True, exist_ok=True)
-        meta_file = target / f"{mod.version}.json"
-        if not meta_file.exists():
-            data = build_archive(d)
-            archive = target / f"{d.name}-{mod.version}.tar.gz"
-            archive.write_bytes(data)
-            meta = {"version": mod.version, **{k: getattr(mod, k) for k in MODULE_META},
-                    "archive": archive.relative_to(site).as_posix(), "sha256": hashlib.sha256(data).hexdigest(),
-                    "size": len(data), "tree": tree_hash(d)}
-            meta_file.write_text(json.dumps(meta, indent=2, sort_keys=True) + "\n")
+        modules[d.name], fresh = publish(site, "modules", d, mod.version, {k: getattr(mod, k) for k in MODULE_META})
+        if fresh:
             new.append(f"{d.name} {mod.version}")
-        versions = sorted(published(site, d.name).values(), key=lambda m: vt(m["version"]), reverse=True)
-        modules[d.name] = {"latest": versions[0]["version"],
-                           "versions": [{k: v for k, v in m.items() if k != "tree"} for m in versions]}
     image_files = sorted((ROOT / "images").glob("*.yaml"))
     images = {p.stem: load_image(p)[0] for p in image_files}
     sets = {p.stem: load_set(p, set(modules), set(images))[0] for p in sorted((ROOT / "sets").glob("*.yaml"))}
-    index = {"format": INDEX_FORMAT, "name": "Proxer Hub", "homepage": "https://github.com/Bernotese/proxer-hub",
-             "modules": modules, "images": images, "sets": sets}
-    (site / "index.json").write_text(json.dumps(index, indent=1, sort_keys=True) + "\n")
-    (site / ".nojekyll").touch()
-    website.write(site, index, loaded)
+    with tempfile.TemporaryDirectory() as tmp:
+        found = {d.name: load_app_set(d, Path(tmp)) for d in app_set_dirs()}
+        app_sets = {}
+        for d in app_set_dirs():
+            app_sets[d.name], fresh = publish(site, "app-sets", d, found[d.name].version, app_set_meta(found[d.name]))
+            if fresh:
+                new.append(f"app set {d.name} {found[d.name].version}")
+        index = {"format": INDEX_FORMAT, "name": "Proxer Hub", "homepage": "https://github.com/Bernotese/proxer-hub",
+                 "modules": modules, "images": images, "sets": sets, "app_sets": app_sets}
+        (site / "index.json").write_text(json.dumps(index, indent=1, sort_keys=True) + "\n")
+        (site / ".nojekyll").touch()
+        website.write(site, index, loaded, found)
     return new
 
 
-# --- README of a module -----------------------------------------------------------------------------
+# --- README of a module or app set -----------------------------------------------------------------------------
 def readme(folder: Path) -> str:
     from proxer.engine.modules import describe_step
 
@@ -294,13 +408,7 @@ def readme(folder: Path) -> str:
     out += [f"- **{k}:** {v}" for k, v in facts if v] + [""]
     if mod.inputs:
         out += ["## Inputs", "", "| Input | Key | Type | Default | Notes |", "|---|---|---|---|---|"]
-        for key, spec in mod.inputs.items():
-            default = "" if spec.default in (None, "", []) else f"`{json.dumps(spec.default)}`".replace("|", "\\|")
-            kind = spec.type + (f": {', '.join(spec.options)}" if spec.options else "")
-            notes = " ".join(x for x in (spec.help.replace("|", "\\|").replace("\n", " "),
-                                         "Required." if spec.required else "") if x)
-            out.append(f"| {spec.label or key} | `{key}` | {kind} | {default} | {notes} |")
-        out.append("")
+        out += [input_row(key, spec) for key, spec in mod.inputs.items()] + [""]
     out += ["## What it does on the machine", ""]
     out += [f"{i}. {describe_step(s)}" for i, s in enumerate(mod.steps, 1)]
     if mod.checks:
@@ -311,6 +419,38 @@ def readme(folder: Path) -> str:
         out += ["", "## Removal", "", "What a run does to take it off a machine:", ""]
         out += [f"{i}. {describe_step(s)}" for i, s in enumerate(mod.remove, 1)]
     return "\n".join(out) + "\n"
+
+
+def app_set_readme(folder: Path) -> str:
+    with tempfile.TemporaryDirectory() as tmp:
+        found = load_app_set(folder, Path(tmp))
+        if found.errors or found.spec is None:
+            raise SystemExit(f"app-sets/{folder.name}: {'; '.join(found.errors)}")
+        spec, meta = found.spec, app_set_meta(found)
+    out = [f"# {spec.name}", "", spec.description, ""]
+    if spec.notes.strip():
+        out += [spec.notes.strip(), ""]
+    m = spec.machine
+    facts = [("Category", spec.category), ("Modules", ", ".join(f"[{i}](../../modules/{i})" for i in meta["modules"])),
+             ("Containers", ", ".join(f"`{i}`" for i in meta["images"])),
+             ("Database", f"{website.database_engines(meta['database'])}: "
+              + ", or ".join(website.DATABASE_USES[o].lower() for o in meta["database"]["options"])
+              if meta["database"] else ""),
+             ("Machine", f"{m.cores} cores, {m.memory_mb // 1024} GB of memory, {m.root_gb} GB disk" if m else ""),
+             ("More", spec.homepage)]
+    out += [f"- **{k}:** {v}" for k, v in facts if v] + [""]
+    if spec.ask:
+        out += ["## Questions", "", "| Question | Key | Type | Default | Notes |", "|---|---|---|---|---|"]
+        out += [input_row(key, q) for key, q in spec.ask.items()] + [""]
+    return "\n".join(out).rstrip() + "\n"
+
+
+def input_row(key: str, spec) -> str:
+    default = "" if spec.default in (None, "", []) else f"`{json.dumps(spec.default)}`".replace("|", "\\|")
+    kind = spec.type + (f": {', '.join(spec.options)}" if spec.options else "")
+    notes = " ".join(x for x in (spec.help.replace("|", "\\|").replace("\n", " "),
+                                 "Required." if spec.required else "") if x)
+    return f"| {spec.label or key} | `{key}` | {kind} | {default} | {notes} |"
 
 
 def main() -> int:
@@ -327,7 +467,7 @@ def main() -> int:
             for e in errors:
                 print(f"{where}: {e}")
         print(f"{len(module_dirs())} modules, {len(list((ROOT / 'images').glob('*.yaml')))} images, "
-              f"{len(list((ROOT / 'sets').glob('*.yaml')))} sets: "
+              f"{len(list((ROOT / 'sets').glob('*.yaml')))} sets, {len(app_set_dirs())} app sets: "
               + ("ok" if not problems else f"{sum(map(len, problems.values()))} problems"))
         return 1 if problems else 0
     if args.cmd == "check":
@@ -344,12 +484,16 @@ def main() -> int:
             return 1
         args.site.mkdir(parents=True, exist_ok=True)
         new = build(args.site)
-        print("published: " + (", ".join(new) if new else "no new module versions"))
+        print("published: " + (", ".join(new) if new else "no new versions"))
         return 0
     for d in module_dirs():
         if not args.ids or d.name in args.ids:
             (d / "README.md").write_text(readme(d))
             print(f"modules/{d.name}/README.md")
+    for d in app_set_dirs():
+        if not args.ids or d.name in args.ids:
+            (d / "README.md").write_text(app_set_readme(d))
+            print(f"app-sets/{d.name}/README.md")
     return 0
 
 

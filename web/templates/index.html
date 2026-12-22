@@ -4,14 +4,23 @@
 <div class="intro">
   <h1>Software and systems for your Proxmox machines</h1>
   <p><a class="link" href="{{ proxer }}">Proxer</a> manages the machines of a Proxmox homelab from one web
-    interface. It installs what you find here: open the hub in Proxer, or run the command on a module's page.</p>
+    interface. It installs what you find here: open the hub in Proxer, or run the command on its page.</p>
   <form class="find" action="modules/">
     {{ ui.icon('search') }}
     <input id="search" name="q" type="search" placeholder="Search modules" aria-label="Search modules" autocomplete="off">
   </form>
 </div>
 <div class="doors">
-  <section class="door glass">
+  <section class="door apps glass">
+    <h2><a href="app-sets/">App sets</a><span>{{ app_count }}</span></h2>
+    <p>Finished applications. Proxer asks a few questions and sets up everything they need.</p>
+    <ul>
+      {% for g in app_groups %}{% for r in g.rows -%}
+      <li><a class="c-{{ g.color }}" href="app-sets/{{ r.id }}/">{{ ui.icon(r.icon) }}{{ r.name }}<span>{{ g.name }}</span></a></li>
+      {% endfor %}{% endfor %}
+    </ul>
+  </section>
+  <section class="door tall glass">
     <h2><a href="modules/">Modules</a><span>{{ module_count }}</span></h2>
     <p>Each one installs and configures software on a machine. It checks first and changes only what differs.</p>
     <ul>
@@ -30,7 +39,7 @@
     </ul>
   </section>
   <section class="door glass">
-    <h2><a href="sets/">Sets</a><span>{{ sets | length }}</span></h2>
+    <h2><a href="sets/">Module sets</a><span>{{ sets | length }}</span></h2>
     <p>Modules that belong together, installed in one go.</p>
     <ul>
       {% for id, s in sets.items() -%}

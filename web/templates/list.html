@@ -13,13 +13,13 @@
 </div>
 <div class="browse">
   <div class="cats" role="group" aria-label="{{ filter_label }}">
-    <button type="button" data-filter="" aria-pressed="true">All {{ area }}</button>
+    <button type="button" data-filter="" aria-pressed="true">All {{ things }}</button>
     {% for g in groups -%}
     <button type="button" class="c-{{ g.color }}" data-filter="{{ g.name }}" aria-pressed="false">{{ ui.icon(g.icon) }}{{ g.name }}<span>{{ g.rows | length }}</span></button>
     {% endfor %}
   </div>
   <div id="results">
-    <p id="nothing" hidden>No {{ area }} match. <button type="button" id="reset">Show all {{ area }}</button></p>
+    <p id="nothing" hidden>No {{ things }} match. <button type="button" id="reset">Show all {{ things }}</button></p>
     {% for g in groups %}
     <section class="group glass" data-group>
       <h2 class="c-{{ g.color }}">{{ ui.icon(g.icon) }}{{ g.name }}</h2>

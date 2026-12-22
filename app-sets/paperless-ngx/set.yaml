@@ -1,0 +1,48 @@
+id: paperless-ngx
+name: Paperless-ngx
+version: 1.0.0
+min_proxer: 0.14.0
+description: Document archive with full-text search. Scans and PDFs are read, sorted and found again.
+category: Documents
+icon: file
+homepage: https://docs.paperless-ngx.com
+notes: |
+  Log in with the administrator you name here. Proxer generates the password: it is in the secret store under
+  `inputs/_app.<app>/admin_password`. Both are used on the first start only, so change them in Paperless-ngx
+  afterwards.
+
+  What you put into the inbox folder is read, filed and deleted from there. On a NAS share new files are looked
+  for every 60 seconds.
+
+  With a DNS name Paperless-ngx answers under that name only, no longer under the address of the machine.
+
+  Removing the app keeps the documents, the search index and the database.
+machine: {cores: 2, memory_mb: 4096, root_gb: 32}
+ask:
+  admin_user: {type: string, default: admin, required: true, label: Administrator, pattern: "[A-Za-z0-9_.-]+", max: 150}
+  documents: {type: storage, label: Where the documents live,
+              help: "Originals and archive versions. Empty: a folder next to the app"}
+  inbox: {type: storage, label: Inbox folder, help: "Files put here are read in. A scanner can write to a NAS share"}
+  ocr_language: {type: string, default: eng, label: Language of the documents, pattern: "[a-z_]+(\\+[a-z_]+)*",
+                 help: "Three letters, several with a plus: deu+eng. English, German, French, Italian and Spanish are there"}
+  timezone: {type: string, default: Etc/UTC, label: Time zone, pattern: "[A-Za-z0-9_+/-]+"}
+  port: {type: int, default: 8000, min: 1, max: 65535, label: Port}
+  uid: {type: int, default: 1000, min: 1, max: 65534, label: User ID of the files,
+        help: "On a NAS share: a user that may write there"}
+  gid: {type: int, default: 1000, min: 1, max: 65534, label: Group ID of the files}
+needs:
+  database: {engine: postgresql, options: [bundled, existing, new], default: bundled, min_version: "14"}
+publish: {port: "{{ values.port }}", websockets: true, max_upload_mb: 0, timeout_seconds: 300}
+secrets:
+  secret_key: {length: 64}
+  admin_password: {length: 20}
+modules:
+  - {id: docker, shared: true}
+  - id: compose-app
+    inputs:
+      compose: {template: compose.yaml}
+      env: |
+        DB_PASSWORD={{ needs.database.password }}
+        SECRET_KEY={{ secrets.secret_key }}
+        ADMIN_PASSWORD={{ secrets.admin_password }}
+      check_url: "http://127.0.0.1:{{ values.port }}/"
