@@ -7,7 +7,7 @@ root.classList.add('js')
 
 document.addEventListener('DOMContentLoaded', () => {
   const dark = matchMedia('(prefers-color-scheme: dark)')
-  document.querySelector('#theme').addEventListener('click', () => {
+  for (const button of document.querySelectorAll('[data-theme-switch]')) button.addEventListener('click', () => {
     const system = dark.matches ? 'dark' : 'light'
     const next = (root.dataset.theme || system) === 'dark' ? 'light' : 'dark'
     if (next === system) delete root.dataset.theme
@@ -30,8 +30,11 @@ document.addEventListener('DOMContentLoaded', () => {
   const search = document.querySelector('#search')
   const list = document.querySelector('#results')
   document.addEventListener('keydown', (e) => {
-    if (!search || e.key !== '/' || e.ctrlKey || e.metaKey || e.altKey || e.target.closest('input')) return
-    e.preventDefault(); search.focus()
+    const slash = e.key === '/' && !e.ctrlKey && !e.metaKey && !e.altKey && !e.target.closest('input')
+    if (!slash) return
+    const field = search || document.querySelector('.side-search input')
+    if (!field.offsetParent) return
+    e.preventDefault(); field.focus()
   })
   if (!search || !list) return
   const items = [...document.querySelectorAll('[data-search]')]
@@ -65,4 +68,5 @@ document.addEventListener('DOMContentLoaded', () => {
     search.value = ''; chosen = ''; update(); search.focus()
   })
   update()
+  if (list.dataset.focus !== undefined) search.focus()
 })

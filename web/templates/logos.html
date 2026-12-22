@@ -1,12 +1,12 @@
 {% extends "base.html" %}
 {% import "macros.html" as ui with context %}
 {% block main %}
-<div class="intro">
+<div class="page-head"><div>
   <h1>About the logos</h1>
   <p>A logo shows which software a module installs and links to its project. The projects are not involved in
     Proxer and do not endorse it. Only logos whose owners allow this use are shown; the others get an icon.</p>
-</div>
-<div class="sets glass">
+</div></div>
+<div class="stack-list sheet">
   {% for l in logos %}
   <div class="credit">
     {{ ui.tile(l, '', '', wide=true) }}

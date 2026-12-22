@@ -1,27 +1,27 @@
 {% extends "base.html" %}
 {% import "macros.html" as ui with context %}
+{% macro head(title, count, area) %}<div class="card-head"><h2>{{ title }}</h2><a href="{{ area }}/">All {{ count }}{{ ui.icon('right') }}</a></div>{% endmacro %}
 {% block main %}
-<div class="intro">
-  <h1>Software and systems for your Proxmox machines</h1>
-  <p><a class="link" href="{{ proxer }}">Proxer</a> manages the machines of a Proxmox homelab from one web
-    interface. It installs what you find here: open the hub in Proxer, or run the command on its page.</p>
-  <form class="find" action="modules/">
-    {{ ui.icon('search') }}
-    <input id="search" name="q" type="search" placeholder="Search modules" aria-label="Search modules" autocomplete="off">
-  </form>
+<div class="page-head">
+  <div>
+    <h1>Software and systems for your Proxmox machines</h1>
+    <p>Proxer manages the machines of a Proxmox homelab from one web interface. It installs what you find here:
+      open the hub in Proxer, or run the command on its page.</p>
+  </div>
+  <a class="btn primary" href="{{ proxer }}">Get Proxer</a>
 </div>
-<div class="doors">
-  <section class="door apps glass">
-    <h2><a href="app-sets/">App sets</a><span>{{ app_count }}</span></h2>
+<div class="overview">
+  <section class="card full sheet">
+    {{ head('App sets', app_count, 'app-sets') }}
     <p>Finished applications. Proxer asks a few questions and sets up everything they need.</p>
     <ul>
       {% for g in app_groups %}{% for r in g.rows -%}
-      <li><a class="c-{{ g.color }}" href="app-sets/{{ r.id }}/">{{ ui.icon(r.icon) }}{{ r.name }}<span>{{ g.name }}</span></a></li>
+      <li><a class="c-{{ g.color }}" href="app-sets/{{ r.id }}/">{{ ui.icon(r.icon) }}{{ r.name }}<p>{{ r.description }}</p><span>{{ g.name }}</span></a></li>
       {% endfor %}{% endfor %}
     </ul>
   </section>
-  <section class="door tall glass">
-    <h2><a href="modules/">Modules</a><span>{{ module_count }}</span></h2>
+  <section class="card tall sheet">
+    {{ head('Modules', module_count, 'modules') }}
     <p>Each one installs and configures software on a machine. It checks first and changes only what differs.</p>
     <ul>
       {% for g in module_groups -%}
@@ -29,8 +29,8 @@
       {% endfor %}
     </ul>
   </section>
-  <section class="door glass">
-    <h2><a href="images/">Images</a><span>{{ images | length }}</span></h2>
+  <section class="card sheet">
+    {{ head('Images', images | length, 'images') }}
     <p>Operating systems that Proxer turns into Proxmox templates.</p>
     <ul>
       {% for id, i in images.items() -%}
@@ -38,8 +38,8 @@
       {% endfor %}
     </ul>
   </section>
-  <section class="door glass">
-    <h2><a href="sets/">Module sets</a><span>{{ sets | length }}</span></h2>
+  <section class="card sheet">
+    {{ head('Module sets', sets | length, 'sets') }}
     <p>Modules that belong together, installed in one go.</p>
     <ul>
       {% for id, s in sets.items() -%}
