@@ -52,3 +52,9 @@ or give interface names such as ens18.
 7. Rules service
 8. Rules loaded
 9. ufw allows routing from the LAN to the WAN (only when ufw is installed)
+
+## What must answer afterwards
+
+Proxer checks this on the machine after every run and then every few minutes:
+
+- Routing and NAT

@@ -16,7 +16,7 @@ notes: |
   write files it does not own on the share.
 category: Storage
 icon: database
-version: 1.0.0
+version: 1.1.0
 min_proxer: 0.13.0
 order: 30
 inputs:
@@ -89,3 +89,18 @@ steps:
 handlers:
   reload:
     command: {cmd: systemctl daemon-reload}
+checks:
+  # Reads from the share: a mount whose server is gone stays in the list of mounts
+  - name: "Share {{ item[1] }}"
+    when: not inputs.automount
+    loop: "{{ inputs.mounts | lines | map('words') | list }}"
+    command: >-
+      mountpoint -q {{ item[1] | quote }} || { echo "not mounted"; exit 1; };
+      stat -f {{ item[1] | quote }} >/dev/null
+  # Not touched: every access would mount the share and keep the server awake
+  - name: "Automount {{ item[1] }}"
+    when: inputs.automount
+    loop: "{{ inputs.mounts | lines | map('words') | list }}"
+    command: >-
+      systemctl is-active --quiet "$(systemd-escape -p --suffix=automount {{ item[1] | quote }})"
+      || { echo "the automount is not active"; exit 1; }

@@ -17,7 +17,7 @@ notes: |
 category: Monitoring
 icon: activity
 homepage: https://github.com/prometheus/node_exporter
-version: 1.0.0
+version: 1.1.0
 min_proxer: 0.13.0
 ports:
   - {port: 9100, label: Metrics}
@@ -46,3 +46,5 @@ steps:
 handlers:
   restart:
     service: {name: prometheus-node-exporter, state: restarted}
+checks:
+  - {name: Metrics, http: "http://{{ inputs.listen_address or '127.0.0.1' }}:{{ inputs.port }}/metrics", expect: 200, contains: node_}

@@ -34,3 +34,10 @@ are written to /etc/default/prometheus-postgres-exporter; the service restarts w
 2. Database role for the exporter
 3. Settings
 4. PostgreSQL exporter running
+
+## What must answer afterwards
+
+Proxer checks this on the machine after every run and then every few minutes:
+
+- Metrics
+- Exporter reaches the database

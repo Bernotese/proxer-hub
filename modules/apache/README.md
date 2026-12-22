@@ -23,3 +23,10 @@ and headers modules are enabled. The configuration is tested (apache2ctl configt
 2. Proxy modules
 3. Site
 4. Apache running
+
+## What must answer afterwards
+
+Proxer checks this on the machine after every run and then every few minutes:
+
+- Web page
+- Page behind the proxy

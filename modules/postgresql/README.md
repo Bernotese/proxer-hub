@@ -28,3 +28,9 @@ localhost. The password is a secret, stored outside git, and set when the role i
 4. Allow remote clients
 5. Database user
 6. Database
+
+## What must answer afterwards
+
+Proxer checks this on the machine after every run and then every few minutes:
+
+- Database answers

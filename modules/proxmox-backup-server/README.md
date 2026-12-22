@@ -53,3 +53,10 @@ homelab, Proxmox recommends the enterprise repository for production.
 13. Datastore
 14. Datastore is complete
 15. Accounts and rights
+
+## What must answer afterwards
+
+Proxer checks this on the machine after every run and then every few minutes:
+
+- Web interface
+- Backup service

@@ -35,3 +35,9 @@ cron jobs and scripts can drop their own metrics. The settings are written to
 1. Install node exporter
 2. Settings
 3. Node exporter running
+
+## What must answer afterwards
+
+Proxer checks this on the machine after every run and then every few minutes:
+
+- Metrics

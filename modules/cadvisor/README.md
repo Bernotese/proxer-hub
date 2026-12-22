@@ -35,3 +35,9 @@ Proxer pulls the image and recreates the container.
 1. Stack folder
 2. compose.yaml
 3. Running
+
+## What must answer afterwards
+
+Proxer checks this on the machine after every run and then every few minutes:
+
+- Metrics

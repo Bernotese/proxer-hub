@@ -302,6 +302,10 @@ def readme(folder: Path) -> str:
         out.append("")
     out += ["## What it does on the machine", ""]
     out += [f"{i}. {describe_step(s)}" for i, s in enumerate(mod.steps, 1)]
+    if mod.checks:
+        out += ["", "## What must answer afterwards", "",
+                "Proxer checks this on the machine after every run and then every few minutes:", ""]
+        out += [f"- {website.check_title(c)}" for c in mod.checks]
     return "\n".join(out) + "\n"
 
 

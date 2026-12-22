@@ -19,7 +19,7 @@ notes: |
 category: Monitoring
 icon: activity
 homepage: https://grafana.com/docs/grafana/latest/
-version: 1.0.0
+version: 1.1.0
 min_proxer: 0.13.0
 ports:
   - {port: 3000, label: Web UI}
@@ -91,3 +91,8 @@ steps:
 handlers:
   restart:
     service: {name: grafana-server, state: restarted}
+checks:
+  - name: Web interface
+    http: "http://{{ inputs.listen_address or '127.0.0.1' }}:{{ inputs.port }}/api/health"
+    expect: 200
+    wait: 180

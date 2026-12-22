@@ -47,3 +47,9 @@ Grafana on the same or another machine: give the Grafana module this server's UR
 3. New configuration
 4. Configuration checked and in place
 5. Prometheus running
+
+## What must answer afterwards
+
+Proxer checks this on the machine after every run and then every few minutes:
+
+- Prometheus is ready

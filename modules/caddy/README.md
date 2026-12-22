@@ -54,3 +54,11 @@ without interruption. With the firewall module (ufw), allow
 6. Service settings folder
 7. Certificate for the service
 8. Caddy running
+
+## What must answer afterwards
+
+Proxer checks this on the machine after every run and then every few minutes:
+
+- Caddy
+- Welcome page
+- Site (each)

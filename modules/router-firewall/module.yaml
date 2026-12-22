@@ -16,7 +16,7 @@ notes: |
   192.168.1.20/32) under "Allowed from the WAN", or it cannot reach them any more.
 category: Network
 icon: shield
-version: 1.0.0
+version: 1.1.0
 min_proxer: 0.13.0
 order: 22
 requires: [router]
@@ -66,3 +66,5 @@ handlers:
     command: {cmd: systemctl daemon-reload}
   nft:
     command: {cmd: nft -c -f /etc/proxer/router-firewall.nft && systemctl daemon-reload && systemctl reload-or-restart proxer-router-firewall}
+checks:
+  - {name: Rules loaded, command: nft list table inet proxer_router_fw >/dev/null}

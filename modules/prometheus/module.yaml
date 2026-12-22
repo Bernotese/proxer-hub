@@ -20,7 +20,7 @@ notes: |
 category: Monitoring
 icon: activity
 homepage: https://prometheus.io
-version: 1.0.0
+version: 1.1.0
 min_proxer: 0.13.0
 ports:
   - {port: 9090, label: Web UI and API}
@@ -78,3 +78,8 @@ steps:
 handlers:
   restart:
     service: {name: prometheus, state: restarted}
+checks:
+  - name: Prometheus is ready
+    http: "http://{{ inputs.listen_address or '127.0.0.1' }}:{{ inputs.port }}{{ ('/' ~ inputs.external_url.split('/')[3:] | join('/')).rstrip('/') }}/-/ready"
+    expect: 200
+    wait: 120

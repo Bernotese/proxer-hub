@@ -35,3 +35,9 @@ Proxer configures the LAN machines through the router: list Proxer's address (e.
 2. Firewall rules
 3. Rules service
 4. Rules loaded
+
+## What must answer afterwards
+
+Proxer checks this on the machine after every run and then every few minutes:
+
+- Rules loaded

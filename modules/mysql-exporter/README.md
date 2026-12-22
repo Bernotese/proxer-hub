@@ -44,3 +44,10 @@ are written to /etc/default/prometheus-mysqld-exporter; the service restarts whe
 4. Database user for the exporter
 5. Settings
 6. MySQL exporter running
+
+## What must answer afterwards
+
+Proxer checks this on the machine after every run and then every few minutes:
+
+- Metrics
+- Exporter reaches the database

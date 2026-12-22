@@ -42,3 +42,9 @@ go back to an older release. The repository has packages for amd64 only.
 6. Bind address
 7. Database
 8. Database user
+
+## What must answer afterwards
+
+Proxer checks this on the machine after every run and then every few minutes:
+
+- Database answers

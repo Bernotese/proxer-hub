@@ -65,3 +65,9 @@ to the user's ~/.ssh/authorized_keys; keys taken out of the list stay until remo
 6. sshd settings checked and in place
 7. Extra authorized keys
 8. ufw allows the SSH port (only when ufw is installed)
+
+## What must answer afterwards
+
+Proxer checks this on the machine after every run and then every few minutes:
+
+- SSH port

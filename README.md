@@ -76,6 +76,8 @@ What a module must do:
 - **Check, then fix.** Running it twice changes nothing the second time. Every `command` step has
   `creates`, `unless` or `onlyif`.
 - **Quote** every value that goes into a shell line with `| quote`.
+- **Say what must answer** with `checks`: a page, a port or a command. Proxer asks after every run and then every
+  few minutes, so a run that ends green means that the service works. Without a login and without secrets.
 - **No secrets** in the files. Passwords are `secret` inputs or `secret('name', generate=True)`.
 - **Say what it changes** in `notes`, above all when it restarts a service or touches the network.
 - Ubuntu and Debian, unless `os:` says otherwise.

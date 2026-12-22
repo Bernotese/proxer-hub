@@ -25,3 +25,10 @@ forwarding headers (Host, X-Real-IP, X-Forwarded-For/Proto) and WebSocket upgrad
 2. Default site
 3. Default site enabled
 4. Nginx running
+
+## What must answer afterwards
+
+Proxer checks this on the machine after every run and then every few minutes:
+
+- Web page
+- Page behind the proxy

@@ -31,7 +31,7 @@ notes: |
 category: Backup
 icon: disc
 homepage: https://restic.net
-version: 1.0.0
+version: 1.1.0
 min_proxer: 0.13.0
 order: 90
 inputs:
@@ -124,3 +124,7 @@ steps:
 handlers:
   timer:
     command: {cmd: systemctl daemon-reload && systemctl restart proxer-restic.timer}
+checks:
+  - {name: Backup timer, service: proxer-restic.timer}
+  - name: Last backup
+    command: "! systemctl is-failed --quiet proxer-restic.service || { echo 'the last backup failed: journalctl -u proxer-restic'; exit 1; }"

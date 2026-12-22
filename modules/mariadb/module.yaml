@@ -11,7 +11,7 @@ notes: |
   two: the module stops with a message when MySQL is already installed, and never replaces it.
 category: Databases
 icon: database
-version: 1.1.0
+version: 1.2.0
 min_proxer: 0.13.0
 conflicts: [mysql]
 ports:
@@ -55,3 +55,6 @@ steps:
       unless: mariadb -N -e {{ ("SELECT 1 FROM mysql.user WHERE user=" ~ (inputs.db_user | sql)) | quote }} | grep -q 1
 handlers:
   restart: {service: {name: mariadb, state: restarted}}
+checks:
+  # Without a login: the server says "alive" to everyone who asks
+  - {name: Database answers, command: mariadb-admin --protocol=tcp --host=127.0.0.1 --connect-timeout=4 ping}
