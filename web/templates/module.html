@@ -73,6 +73,7 @@
     <dl class="facts">
       {% if m.requires %}<dt>Installs with it</dt><dd>{{ links(m.requires) }}</dd>{% endif %}
       {% if m.conflicts %}<dt>Not together with</dt><dd>{{ links(m.conflicts) }}</dd>{% endif %}
+      {% if in_apps %}<dt>Used by the app set</dt><dd>{% for id, name in in_apps %}<a href="../../app-sets/{{ id }}/">{{ name }}</a>{% if not loop.last %}, {% endif %}{% endfor %}</dd>{% endif %}
       {% if in_sets %}<dt>Part of the set</dt><dd>{% for id, name in in_sets %}<a href="../../sets/#{{ id }}">{{ name }}</a>{% if not loop.last %}, {% endif %}{% endfor %}</dd>{% endif %}
       {% if m.ports %}<dt>Ports</dt><dd>{% for p in m.ports %}<div>{{ p.port }}/{{ p.proto }}{% if p.label %} {{ p.label }}{% endif %}</div>{% endfor %}</dd>{% endif %}
       {% if m.instances %}<dt>Per machine</dt><dd>Several, told apart by {{ m.inputs[m.instances].label or m.instances }}</dd>{% endif %}

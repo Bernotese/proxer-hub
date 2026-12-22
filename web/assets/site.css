@@ -80,7 +80,7 @@ code { font-family: var(--mono); font-size: 0.88em; background: var(--panel-2); 
   box-shadow: 0 4px 10px -4px var(--accent);
 }
 .top nav { display: flex; gap: 22px; }
-.top nav a { color: var(--muted); padding: 6px 0; }
+.top nav a { color: var(--muted); padding: 6px 0; white-space: nowrap; }
 .top nav a:hover, .top nav a[aria-current] { color: var(--text); }
 .top nav a[aria-current] { box-shadow: inset 0 -2px 0 var(--accent); }
 #theme { display: none; place-items: center; width: 38px; height: 38px; border: 0; border-radius: 50%; background: none; color: var(--muted); cursor: pointer; }
@@ -94,7 +94,8 @@ main { flex: 1; padding-bottom: 72px !important; }
 .intro p { max-width: 62ch; margin-top: 14px; font-size: 18px; color: var(--muted); }
 .doors { display: grid; grid-template-columns: 1.6fr 1fr; gap: 20px; }
 .door { padding: 26px 28px 24px; }
-.door:first-child { grid-row: span 2; }
+.door.apps { grid-column: 1 / -1; }
+.door.tall { grid-row: span 2; }
 .door h2 { display: flex; align-items: baseline; gap: 10px; font-size: 28px; }
 .door h2 span { color: var(--muted); font-size: 18px; }
 .door h2 a:hover { text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 4px; }
@@ -183,6 +184,8 @@ html:not(.js) .find, html:not(.js) .cats { display: none; }
 .input .line { display: flex; flex-wrap: wrap; gap: 2px 12px; align-items: baseline; }
 .input .line > :last-child { margin-left: auto; color: var(--muted); font-size: 14px; }
 .input p { margin-top: 4px; color: var(--muted); }
+.files { list-style: none; margin: 0; padding: 10px 22px; }
+.files li { padding: 5px 0; overflow-wrap: anywhere; }
 .steps { list-style: none; margin: 0; padding: 0; counter-reset: step; overflow: hidden; }
 .steps li + li { border-top: 1px solid var(--rule); }
 .steps summary { display: flex; gap: 14px; align-items: baseline; padding: 12px 22px; cursor: pointer; list-style: none; counter-increment: step; }
@@ -212,7 +215,7 @@ html:not(.js) .find, html:not(.js) .cats { display: none; }
 }
 @media (max-width: 620px) {
   .top { flex-wrap: wrap; }
-  .top nav { order: 1; width: 100%; }
+  .top nav { order: 1; width: 100%; flex-wrap: wrap; gap: 0 20px; }
   .row { grid-template-columns: 44px minmax(0, 1fr) auto; }
   .row p { grid-column: 2 / -1; grid-row: 2; }
   .row .tile { grid-row: span 2; align-self: start; }

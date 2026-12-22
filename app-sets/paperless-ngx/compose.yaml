@@ -1,0 +1,66 @@
+# After the project's docker-compose.postgres.yml
+services:
+  paperless:
+    image: ghcr.io/paperless-ngx/paperless-ngx:3.6.3
+    restart: unless-stopped
+    depends_on:
+      broker: {condition: service_started}
+{% if needs.database.use == 'bundled' %}
+      database: {condition: service_healthy}
+{% endif %}
+    ports: ["{{ values.port }}:8000"]
+    volumes:
+      - data:/usr/src/paperless/data
+      - {{ values.documents }}:/usr/src/paperless/media
+      - {{ values.inbox }}:/usr/src/paperless/consume
+      - ./export:/usr/src/paperless/export
+    environment:
+      PAPERLESS_REDIS: redis://broker:6379
+      PAPERLESS_DBENGINE: postgresql
+      PAPERLESS_DBHOST: "{{ needs.database.host }}"
+      PAPERLESS_DBPORT: "{{ needs.database.port }}"
+      PAPERLESS_DBNAME: "{{ needs.database.name }}"
+      PAPERLESS_DBUSER: "{{ needs.database.user }}"
+      PAPERLESS_DBPASS: ${DB_PASSWORD}
+      PAPERLESS_SECRET_KEY: ${SECRET_KEY}
+      PAPERLESS_ADMIN_USER: "{{ values.admin_user }}"
+      PAPERLESS_ADMIN_PASSWORD: ${ADMIN_PASSWORD}
+{% if address.name %}
+      PAPERLESS_URL: "{{ address.url }}"
+{% endif %}
+      PAPERLESS_OCR_LANGUAGE: "{{ values.ocr_language }}"
+      PAPERLESS_TIME_ZONE: "{{ values.timezone }}"
+      # a NAS share does not report new files
+      PAPERLESS_CONSUMER_POLLING_INTERVAL: "{{ 60 if values.inbox.startswith('/mnt/') else 0 }}"
+      USERMAP_UID: "{{ values.uid }}"
+      USERMAP_GID: "{{ values.gid }}"
+
+  broker:
+    image: docker.io/valkey/valkey:9.1-alpine
+    restart: unless-stopped
+    volumes:
+      - broker:/data
+{% if needs.database.use == 'bundled' %}
+
+  database:
+    image: docker.io/library/postgres:18.4
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: "{{ needs.database.name }}"
+      POSTGRES_USER: "{{ needs.database.user }}"
+      POSTGRES_PASSWORD: ${DB_PASSWORD}
+    volumes:
+      - database:/var/lib/postgresql
+    healthcheck:
+      test: ["CMD", "pg_isready", "-U", "{{ needs.database.user }}", "-d", "{{ needs.database.name }}"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+{% endif %}
+
+volumes:
+  data:
+  broker:
+{% if needs.database.use == 'bundled' %}
+  database:
+{% endif %}

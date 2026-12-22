@@ -39,12 +39,12 @@ class Page(HTMLParser):
             self.links.append(a.get("href") or a["src"])
 
 
-@pytest.mark.parametrize("area", ["modules", "images"])
+@pytest.mark.parametrize("area", ["modules", "images", "app-sets"])
 def test_everything_has_a_page_and_is_in_its_own_list(site, area):
     index = json.loads((site / "index.json").read_text())
     listed = {link for link in Page(site / area / "index.html").links if re.fullmatch(r"[a-z0-9.-]+/", link)}
-    assert listed - {"../"} == {f"{i}/" for i in index[area]}
-    assert all((site / area / i / "index.html").is_file() for i in index[area])
+    assert listed - {"../"} == {f"{i}/" for i in index[area.replace("-", "_")]}
+    assert all((site / area / i / "index.html").is_file() for i in index[area.replace("-", "_")])
 
 
 def test_logos_are_credited_and_belong_to_something():

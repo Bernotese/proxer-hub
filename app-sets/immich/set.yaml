@@ -1,0 +1,39 @@
+id: immich
+name: Immich
+version: 1.0.0
+min_proxer: 0.14.0
+description: Photos and videos from your phones, backed up and browsed on your own server.
+category: Media
+icon: photo
+homepage: https://docs.immich.app
+notes: |
+  Whoever opens the page first creates the administrator. Do that right after the installation, before you give
+  Immich an address other people reach.
+
+  Immich needs PostgreSQL with VectorChord, so it always brings its own database. The database stays on the machine:
+  it does not work on a network share. The photos can be on a NAS.
+
+  Without machine learning there is no search by content and no face recognition, and 4 GB of memory are enough.
+
+  Backups need both, the folder with the photos and the database. Immich writes a copy of its database into the
+  folder "backups" next to the photos every night.
+
+  Removing the app keeps the photos and the database.
+machine: {cores: 4, memory_mb: 8192, root_gb: 64}
+ask:
+  photos: {type: storage, label: Where the photos live,
+           help: "Originals, thumbnails and converted videos. Empty: a folder next to the app"}
+  machine_learning: {type: bool, default: true, label: Search by content and faces, help: "Needs about 2 GB of memory more"}
+  timezone: {type: string, default: Etc/UTC, label: Time zone, pattern: "[A-Za-z0-9_+/-]+"}
+  port: {type: int, default: 2283, min: 1, max: 65535, label: Port}
+needs:
+  database: {engine: postgresql, options: [bundled]}
+publish: {port: "{{ values.port }}", websockets: true, max_upload_mb: 0, timeout_seconds: 600}
+modules:
+  - {id: docker, shared: true}
+  - id: compose-app
+    inputs:
+      compose: {template: compose.yaml}
+      env: |
+        DB_PASSWORD={{ needs.database.password }}
+      check_url: "http://127.0.0.1:{{ values.port }}/api/server/ping"

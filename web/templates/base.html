@@ -22,7 +22,7 @@
 <header class="top wide">
   <a class="brand" href="{{ root }}"><span class="orb"></span>Proxer Hub</a>
   <nav aria-label="Main">
-    {% for id, label in [('modules', 'Modules'), ('images', 'Images'), ('sets', 'Sets')] -%}
+    {% for id, label in [('app-sets', 'App sets'), ('modules', 'Modules'), ('images', 'Images'), ('sets', 'Module sets')] -%}
     <a href="{{ root }}{{ id }}/"{% if area == id %} aria-current="{{ 'page' if path == id ~ '/' else 'true' }}"{% endif %}>{{ label }}</a>
     {% endfor -%}
     <a href="{{ repo }}">GitHub</a>

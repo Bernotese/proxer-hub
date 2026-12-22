@@ -1,5 +1,5 @@
-"""The hub's website: static pages next to index.json: a start page, the lists of modules, images
-and sets, and one page per module and image.
+"""The hub's website: static pages next to index.json: a start page, the lists of modules, app sets,
+images and sets, and one page per module, app set and image.
 
 `hub.py build` calls write(); GitHub Pages serves the result. Templates, styles and icons are in web/.
 Proxer never reads these pages: index.json and the archives do not depend on them.
@@ -23,6 +23,7 @@ PROXER = "https://github.com/Bernotese/proxer"
 SITE_URL = "https://bernotese.github.io/proxer-hub/"
 # icon and colour per category, as in Proxer's UI (components/icons.tsx)
 CATEGORIES = {"backup": ("disc", "green"), "containers": ("box", "teal"), "databases": ("database", "purple"),
+              "documents": ("file", "blue"), "media": ("photo", "purple"),
               "monitoring": ("activity", "green"),
               "network": ("network", "teal"), "security": ("shield", "red"), "system": ("server", "blue"),
               "web": ("globe", "amber")}
@@ -79,12 +80,23 @@ def check_title(raw: dict) -> str:
     return f"{name} (each)" if raw.get("loop") is not None else name
 
 
+DATABASE_USES = {"bundled": "In a container of its own", "existing": "On a server you have already",
+                 "new": "On a new server that other apps can use too"}
+
+
+def database_engines(db: dict | None) -> str:
+    """The engines an app set works with, from its entry in the index: "PostgreSQL 14 or newer"."""
+    names = {"postgresql": "PostgreSQL", "mariadb": "MariaDB", "mysql": "MySQL"}
+    return " or ".join(names[e] + (f" {v} or newer" if (v := (db.get("min_version") or {}).get(e)) else "")
+                       for e in db["engine"]) if db else ""
+
+
 def value(v: object) -> str:
     return v if isinstance(v, str) else json.dumps(v, ensure_ascii=False)
 
 
-def write(site: Path, index: dict, modules: dict) -> None:
-    """Writes the pages into `site`. `index` is index.json, `modules` the loaded modules by id."""
+def write(site: Path, index: dict, modules: dict, app_sets: dict) -> None:
+    """Writes the pages into `site`. `index` is index.json, `modules` and `app_sets` the loaded ones by id."""
     from proxer.engine.modules import describe_step, step_kind
     from proxer.engine.servicechecks import check_type
 
@@ -103,6 +115,8 @@ def write(site: Path, index: dict, modules: dict) -> None:
                        site_url=SITE_URL, assets=digest.hexdigest()[:10])
     names = {mid: m.name for mid, m in modules.items()}
     images, sets = index["images"], index["sets"]
+    # after the names of the areas in index.json and in the addresses
+    areas = {"modules": index["modules"], "images": images, "app-sets": index["app_sets"]}
 
     def page(path: str, template: str, **context: object) -> None:
         """`path` is the page's address below the site, "" or "modules/docker/"."""
@@ -112,12 +126,12 @@ def write(site: Path, index: dict, modules: dict) -> None:
         _save(folder / "index.html", env.get_template(template).render(**context))
 
     def links(ids: list[str]) -> Markup:
-        return Markup(", ").join(Markup('<a href="../{}/">{}</a>').format(i, names[i]) for i in ids)
+        return Markup(", ").join(Markup('<a href="../../modules/{}/">{}</a>').format(i, names[i]) for i in ids)
 
-    # pages of modules, images and sets that are gone; the archives next to them stay
-    for area in ("modules", "images"):
+    # pages of what is gone; the archives next to them stay
+    for area, there in areas.items():
         for old in (site / area).glob("*/index.html"):
-            if old.parent.name not in index[area]:
+            if old.parent.name not in there:
                 old.unlink()
 
     by_category: dict[str, list] = {}
@@ -127,6 +141,14 @@ def write(site: Path, index: dict, modules: dict) -> None:
              "icon": m.icon or look(m.category)[0], "logo": logos.get(brand["modules"].get(m.id))})
     module_groups = [{"name": c, "icon": look(c)[0], "color": look(c)[1], "rows": rows}
                      for c, rows in sorted(by_category.items())]
+    by_category = {}
+    for sid, found in sorted(app_sets.items(), key=lambda x: x[1].spec.name.lower()):
+        a = found.spec
+        by_category.setdefault(a.category, []).append(
+            {"id": sid, "name": a.name, "description": a.description, "version": a.version,
+             "icon": a.icon or look(a.category)[0], "logo": None})
+    app_groups = [{"name": c, "icon": look(c)[0], "color": look(c)[1], "rows": rows}
+                  for c, rows in sorted(by_category.items())]
     by_os: dict[str, list] = {}
     for iid, i in images.items():
         by_os.setdefault(i["os"].capitalize(), []).append(
@@ -135,14 +157,18 @@ def write(site: Path, index: dict, modules: dict) -> None:
     image_groups = [{"name": o, "icon": "disc", "color": "gray", "rows": rows} for o, rows in sorted(by_os.items())]
 
     page("", "index.html", title="Proxer Hub", sets=sets, images=images, module_count=len(modules),
-         module_groups=module_groups,
-         description="Modules, sets and OS images for Proxer, the web interface for the machines of a Proxmox homelab.")
+         module_groups=module_groups, app_groups=app_groups, app_count=len(app_sets),
+         description="Apps, modules and OS images for Proxer, the web interface for the machines of a Proxmox homelab.")
     intro = "Each one installs and configures software on a machine. It checks first and changes only what differs."
     page("modules/", "list.html", title="Modules - Proxer Hub", description=intro, intro=intro, heading="Modules",
-         placeholder="Search modules", filter_label="Filter by category", groups=module_groups)
+         things="modules", placeholder="Search modules", filter_label="Filter by category", groups=module_groups)
     intro = "Cloud images of operating systems. Proxer turns them into Proxmox templates for new machines."
     page("images/", "list.html", title="Images - Proxer Hub", description=intro, intro=intro, heading="Images",
-         placeholder="Search images", filter_label="Filter by system", groups=image_groups)
+         things="images", placeholder="Search images", filter_label="Filter by system", groups=image_groups)
+    intro = ("Finished applications: Proxer asks a few questions and sets up everything they need. "
+             "It can use a database server, a NAS or a proxy you already have.")
+    page("app-sets/", "list.html", title="App sets - Proxer Hub", description=intro, intro=intro, heading="App sets",
+         things="app sets", placeholder="Search app sets", filter_label="Filter by category", groups=app_groups)
     page("sets/", "sets.html", title="Sets - Proxer Hub", sets=sets, images=images, names=names,
          description="Modules that belong together, installed in one go.")
     page("logos/", "logos.html", title="About the logos - Proxer Hub", logos=list(logos.values()),
@@ -155,10 +181,20 @@ def write(site: Path, index: dict, modules: dict) -> None:
         page(f"modules/{mid}/", "module.html", title=f"{m.name} - Proxer Hub", description=m.description, m=m,
              look=look(m.category), logo=logos.get(brand["modules"].get(mid)), notes=notes_html(m.notes), links=links,
              versions=index["modules"][mid]["versions"],
+             in_apps=[(sid, found.spec.name) for sid, found in app_sets.items()
+                      if mid in index["app_sets"][sid]["versions"][0]["modules"]],
              in_sets=[(sid, s["name"]) for sid, s in sets.items() if mid in s["modules"]],
              steps=[{"title": describe_step(s), "kind": step_kind(s), "source": step_source(s)} for s in m.steps],
              checks=[{"title": check_title(c), "kind": check_type(c), "source": step_source(c)} for c in m.checks],
              remove=[{"title": describe_step(s), "kind": step_kind(s), "source": step_source(s)} for s in m.remove])
+    for sid, found in app_sets.items():
+        a, meta = found.spec, index["app_sets"][sid]["versions"][0]
+        folder = Path(found.path)
+        files = sorted((p for p in folder.iterdir() if p.name not in ("README.md", "set.yaml")), key=lambda p: p.name)
+        page(f"app-sets/{sid}/", "app-set.html", title=f"{a.name} - Proxer Hub", description=a.description, a=a,
+             meta=meta, look=look(a.category), notes=notes_html(a.notes), links=links, uses=DATABASE_USES,
+             engines=database_engines(meta["database"]), versions=index["app_sets"][sid]["versions"],
+             files=[{"name": p.name, "text": p.read_text().rstrip()} for p in [folder / "set.yaml", *files]])
     for iid, i in images.items():
         page(f"images/{iid}/", "image.html", title=f"{i['name']} - Proxer Hub", description=i["description"], id=iid,
              i=i, group=i["os"].capitalize(), logo=logos.get(brand["os"].get(i["os"])))
