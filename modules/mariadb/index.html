@@ -49,7 +49,7 @@
 <div class="head">
   <span class="tile c-purple"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6c0-1.7 3.6-3 8-3s8 1.3 8 3-3.6 3-8 3-8-1.3-8-3z"/><path d="M4 6v12c0 1.7 3.6 3 8 3s8-1.3 8-3V6"/><path d="M4 12c0 1.7 3.6 3 8 3s8-1.3 8-3"/></svg></span>
   <div>
-    <div class="title-row"><h1>MariaDB</h1><span>1.3.0</span><span><a href="../?group=Databases">Databases</a></span></div>
+    <div class="title-row"><h1>MariaDB</h1><span>1.3.1</span><span><a href="../?group=Databases">Databases</a></span></div>
     <p>MariaDB server from the distribution with one database and user if you want.</p>
   </div>
 </div>
@@ -57,7 +57,7 @@
   <article>
     <section>
       <h2>Good to know</h2>
-      <div class="notes sheet"><div class="text"><p>Creates the database and a user with all privileges on it, reachable from any host (&#39;%&#39;). The password is a secret: it is stored outside git and only used when the user is created; changing it later does not change the existing user&#39;s password.</p>
+      <div class="notes sheet"><div class="text"><p>Creates the database and a user with all privileges on it, allowed from any host (&#39;%&#39;); other machines reach the server only with &#34;Listen on all interfaces&#34; on. The password is a secret: it is stored outside git and only used when the user is created; changing it later does not change the existing user&#39;s password.</p>
 <p>MariaDB started as a copy of MySQL and speaks its protocol, so most applications that ask for MySQL work with it. When one needs MySQL itself, use the module mysql. A machine can have only one of the two: the module stops with a message when MySQL is already installed, and never replaces it.</p></div></div>
     </section>
     <section>
@@ -136,7 +136,7 @@ command:
 <dt>Not together with</dt><dd><a href="../../modules/mysql/">MySQL</a></dd><dt>Ports</dt><dd><div>3306/tcp MariaDB</div></dd>      <dt>Runs on</dt><dd>Ubuntu, Debian</dd>
       <dt>Needs</dt><dd>Proxer 0.13.0 or newer</dd>
       <dt>Versions</dt>
-      <dd><div><a href="../../modules/mariadb/mariadb-1.3.0.tar.gz">1.3.0</a><small>SHA-256 8ebf664fb42645080ea5e42fe9e8c03eb98904a314718bae082adef19a2fcb72</small></div><div><a href="../../modules/mariadb/mariadb-1.2.0.tar.gz">1.2.0</a></div><div><a href="../../modules/mariadb/mariadb-1.1.0.tar.gz">1.1.0</a></div><div><a href="../../modules/mariadb/mariadb-1.0.0.tar.gz">1.0.0</a></div></dd>
+      <dd><div><a href="../../modules/mariadb/mariadb-1.3.1.tar.gz">1.3.1</a><small>SHA-256 c5a053301a47445144add752499e6688e80b4e5588f11a1c7766690692dcb6d4</small></div><div><a href="../../modules/mariadb/mariadb-1.3.0.tar.gz">1.3.0</a></div><div><a href="../../modules/mariadb/mariadb-1.2.0.tar.gz">1.2.0</a></div><div><a href="../../modules/mariadb/mariadb-1.1.0.tar.gz">1.1.0</a></div><div><a href="../../modules/mariadb/mariadb-1.0.0.tar.gz">1.0.0</a></div></dd>
       <dt>More</dt>
       <dd><a href="https://github.com/Bernotese/proxer-hub/tree/main/modules/mariadb">Source on GitHub</a></dd>
     </dl>

@@ -49,7 +49,7 @@
 <div class="head">
   <span class="tile c-blue"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 4 6v6c0 4.5 3.4 8.3 8 9 4.6-.7 8-4.5 8-9V6z"/><path d="m9 12 2 2 4-4"/></svg></span>
   <div>
-    <div class="title-row"><h1>Unattended upgrades</h1><span>1.0.0</span><span><a href="../?group=System">System</a></span></div>
+    <div class="title-row"><h1>Unattended upgrades</h1><span>1.0.1</span><span><a href="../?group=System">System</a></span></div>
     <p>Installs security updates automatically every day, with an optional reboot when one needs it.</p>
   </div>
 </div>
@@ -60,7 +60,7 @@
       <div class="notes sheet"><div class="text"><p>Installs unattended-upgrades and switches on the daily run (/etc/apt/apt.conf.d/20auto-upgrades). Its own settings are in /etc/apt/apt.conf.d/52proxer-unattended-upgrades, so the file of the distribution stays as it is.</p>
 <p>By default only security updates are installed. &#34;All updates&#34; adds every package source the machine has, also third-party ones such as Docker&#39;s. Packages under &#34;Never upgraded&#34; are held back (the names are regular expressions, as unattended-upgrades reads them).</p>
 <p>With automatic reboot on, the machine restarts at the given time (its local time, see the timezone module) when an update needs it. Without it, a pending reboot shows on the Updates page.</p>
-<p>Switching &#34;Enabled&#34; off removes the package and both files again. It is in the baseline by default (Modules → Baseline).</p></div></div>
+<p>Switching &#34;Enabled&#34; off removes the package and both files again. It is part of the set &#34;Base setup&#34; (<code>base</code>), which the setup at the first login puts into the baseline (Modules → Baseline).</p></div></div>
     </section>
     <section>
       <h2>Settings</h2>
@@ -127,7 +127,7 @@ file:
 <dt>Part of the set</dt><dd><a href="../../sets/#base">Base setup</a></dd>      <dt>Runs on</dt><dd>Ubuntu, Debian</dd>
       <dt>Needs</dt><dd>Proxer 0.13.0 or newer</dd>
       <dt>Versions</dt>
-      <dd><div><a href="../../modules/unattended-upgrades/unattended-upgrades-1.0.0.tar.gz">1.0.0</a><small>SHA-256 6406a5bb1c0a23ca247553e034107c21927b77703c059b9b2e0ef7c28d1f54ef</small></div></dd>
+      <dd><div><a href="../../modules/unattended-upgrades/unattended-upgrades-1.0.1.tar.gz">1.0.1</a><small>SHA-256 8b15ad87da57d38aa34cfee3b6d8b297c606d81ba63799d81f52e121a88386b0</small></div><div><a href="../../modules/unattended-upgrades/unattended-upgrades-1.0.0.tar.gz">1.0.0</a></div></dd>
       <dt>More</dt>
       <dd><a href="https://github.com/Bernotese/proxer-hub/tree/main/modules/unattended-upgrades">Source on GitHub</a><br><a href="https://wiki.debian.org/UnattendedUpgrades">Documentation of the software</a></dd>
     </dl>

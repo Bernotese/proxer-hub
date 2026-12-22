@@ -1,0 +1,19 @@
+{
+  "archive": "modules/ssh-hardening/ssh-hardening-1.0.1.tar.gz",
+  "category": "Security",
+  "conflicts": [],
+  "description": "SSH logins with keys only and no root password login.",
+  "homepage": "",
+  "icon": "terminal",
+  "min_proxer": "0.13.0",
+  "name": "SSH hardening",
+  "os": [
+    "ubuntu",
+    "debian"
+  ],
+  "requires": [],
+  "sha256": "953f44366219d4727d6c053587ef352b51dcc8e24fbf75469fe8159d6ad14192",
+  "size": 1026,
+  "tree": "a4ddcabf687aa7f555d66909d56401664bbbcedd24b7cb2907f48dbfe6e7cf85",
+  "version": "1.0.1"
+}

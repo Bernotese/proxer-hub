@@ -49,7 +49,7 @@
 <div class="head">
   <span class="tile c-blue"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12h4l3-8 4 16 3-8h4"/></svg></span>
   <div>
-    <div class="title-row"><h1>Journal (journald)</h1><span>1.0.0</span><span><a href="../?group=System">System</a></span></div>
+    <div class="title-row"><h1>Journal (journald)</h1><span>1.0.1</span><span><a href="../?group=System">System</a></span></div>
     <p>Limits how much disk space and time the systemd journal keeps.</p>
   </div>
 </div>
@@ -59,7 +59,7 @@
       <h2>Good to know</h2>
       <div class="notes sheet"><div class="text"><p>Writes /etc/systemd/journald.conf.d/10-proxer.conf and restarts systemd-journald when it changed. Only the settings you fill in are written; an empty field keeps the distribution&#39;s default. With every field empty the file is removed.</p>
 <p>Sizes are numbers with K, M or G (500M, 2G). &#34;Keep entries for&#34; takes systemd time spans such as 2week, 1month or 90d. Storage: persistent keeps the journal on disk (/var/log/journal), volatile only in memory until the next reboot, auto on disk when /var/log/journal exists.</p>
-<p>It is in the baseline by default (Modules → Baseline), so every machine gets it before its own modules.</p></div></div>
+<p>It is part of the set &#34;Base setup&#34; (<code>base</code>), which the setup at the first login puts into the baseline (Modules → Baseline), so every machine gets it before its own modules.</p></div></div>
     </section>
     <section>
       <h2>Settings</h2>
@@ -114,7 +114,7 @@ notify: journald</pre></details></li>
 <dt>Part of the set</dt><dd><a href="../../sets/#base">Base setup</a></dd>      <dt>Runs on</dt><dd>Ubuntu, Debian</dd>
       <dt>Needs</dt><dd>Proxer 0.13.0 or newer</dd>
       <dt>Versions</dt>
-      <dd><div><a href="../../modules/journald/journald-1.0.0.tar.gz">1.0.0</a><small>SHA-256 dadce0f28dd76161200a380e682bb9161681cdb03eef23f045ddfc4a67a416bf</small></div></dd>
+      <dd><div><a href="../../modules/journald/journald-1.0.1.tar.gz">1.0.1</a><small>SHA-256 bdbdf955ba224033ef856f1150c59a2cb890f0ee280df41c886a8a3d95786cb8</small></div><div><a href="../../modules/journald/journald-1.0.0.tar.gz">1.0.0</a></div></dd>
       <dt>More</dt>
       <dd><a href="https://github.com/Bernotese/proxer-hub/tree/main/modules/journald">Source on GitHub</a><br><a href="https://www.freedesktop.org/software/systemd/man/latest/journald.conf.html">Documentation of the software</a></dd>
     </dl>

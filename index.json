@@ -212,8 +212,26 @@
    ]
   },
   "apt": {
-   "latest": "1.0.0",
+   "latest": "1.0.1",
    "versions": [
+    {
+     "archive": "modules/apt/apt-1.0.1.tar.gz",
+     "category": "System",
+     "conflicts": [],
+     "description": "Packages every machine should have, package sources, an APT proxy and optional upgrades on every run.",
+     "homepage": "",
+     "icon": "box",
+     "min_proxer": "0.13.0",
+     "name": "APT packages",
+     "os": [
+      "ubuntu",
+      "debian"
+     ],
+     "requires": [],
+     "sha256": "7c346a050d0684437c8a334861b39072e7fda2a4f86af6c581d52b0610c1e940",
+     "size": 1930,
+     "version": "1.0.1"
+    },
     {
      "archive": "modules/apt/apt-1.0.0.tar.gz",
      "category": "System",
@@ -598,8 +616,26 @@
    ]
   },
   "disks": {
-   "latest": "1.0.0",
+   "latest": "1.0.1",
    "versions": [
+    {
+     "archive": "modules/disks/disks-1.0.1.tar.gz",
+     "category": "System",
+     "conflicts": [],
+     "description": "Partitions, formats and mounts the data disks of a VM as its disk layout says (Hardware tab of the machine).",
+     "homepage": "",
+     "icon": "database",
+     "min_proxer": "0.13.0",
+     "name": "Disks and file systems",
+     "os": [
+      "ubuntu",
+      "debian"
+     ],
+     "requires": [],
+     "sha256": "b95fdc535ca1bd1e0c1432d523c46e948f47fa4d77e78ee036063109264bdf88",
+     "size": 4068,
+     "version": "1.0.1"
+    },
     {
      "archive": "modules/disks/disks-1.0.0.tar.gz",
      "category": "System",
@@ -803,8 +839,26 @@
    ]
   },
   "journald": {
-   "latest": "1.0.0",
+   "latest": "1.0.1",
    "versions": [
+    {
+     "archive": "modules/journald/journald-1.0.1.tar.gz",
+     "category": "System",
+     "conflicts": [],
+     "description": "Limits how much disk space and time the systemd journal keeps.",
+     "homepage": "https://www.freedesktop.org/software/systemd/man/latest/journald.conf.html",
+     "icon": "activity",
+     "min_proxer": "0.13.0",
+     "name": "Journal (journald)",
+     "os": [
+      "ubuntu",
+      "debian"
+     ],
+     "requires": [],
+     "sha256": "bdbdf955ba224033ef856f1150c59a2cb890f0ee280df41c886a8a3d95786cb8",
+     "size": 1656,
+     "version": "1.0.1"
+    },
     {
      "archive": "modules/journald/journald-1.0.0.tar.gz",
      "category": "System",
@@ -849,8 +903,28 @@
    ]
   },
   "mariadb": {
-   "latest": "1.3.0",
+   "latest": "1.3.1",
    "versions": [
+    {
+     "archive": "modules/mariadb/mariadb-1.3.1.tar.gz",
+     "category": "Databases",
+     "conflicts": [
+      "mysql"
+     ],
+     "description": "MariaDB server from the distribution with one database and user if you want.",
+     "homepage": "",
+     "icon": "database",
+     "min_proxer": "0.13.0",
+     "name": "MariaDB",
+     "os": [
+      "ubuntu",
+      "debian"
+     ],
+     "requires": [],
+     "sha256": "c5a053301a47445144add752499e6688e80b4e5588f11a1c7766690692dcb6d4",
+     "size": 1967,
+     "version": "1.3.1"
+    },
     {
      "archive": "modules/mariadb/mariadb-1.3.0.tar.gz",
      "category": "Databases",
@@ -955,8 +1029,28 @@
    ]
   },
   "mysql": {
-   "latest": "1.2.0",
+   "latest": "1.2.1",
    "versions": [
+    {
+     "archive": "modules/mysql/mysql-1.2.1.tar.gz",
+     "category": "Databases",
+     "conflicts": [
+      "mariadb"
+     ],
+     "description": "MySQL Community Server from the official MySQL repository with one database and user if you want.",
+     "homepage": "https://dev.mysql.com/doc/",
+     "icon": "database",
+     "min_proxer": "0.13.0",
+     "name": "MySQL",
+     "os": [
+      "ubuntu",
+      "debian"
+     ],
+     "requires": [],
+     "sha256": "39a0f23326e78c93cdc26700de7d8e259bf8ee7749fe759e26e4eeb34bb87b88",
+     "size": 2515,
+     "version": "1.2.1"
+    },
     {
      "archive": "modules/mysql/mysql-1.2.0.tar.gz",
      "category": "Databases",
@@ -1537,8 +1631,26 @@
    ]
   },
   "qemu-guest-agent": {
-   "latest": "1.1.0",
+   "latest": "1.1.1",
    "versions": [
+    {
+     "archive": "modules/qemu-guest-agent/qemu-guest-agent-1.1.1.tar.gz",
+     "category": "System",
+     "conflicts": [],
+     "description": "The guest agent Proxmox uses to read addresses and shut the machine down cleanly.",
+     "homepage": "https://pve.proxmox.com/wiki/Qemu-guest-agent",
+     "icon": "server",
+     "min_proxer": "0.13.0",
+     "name": "QEMU guest agent",
+     "os": [
+      "ubuntu",
+      "debian"
+     ],
+     "requires": [],
+     "sha256": "78b2f596fd83ca1d5baf40589df71f2b3761080972e8c90f585a1e05e70a70da",
+     "size": 1214,
+     "version": "1.1.1"
+    },
     {
      "archive": "modules/qemu-guest-agent/qemu-guest-agent-1.1.0.tar.gz",
      "category": "System",
@@ -1745,8 +1857,26 @@
    ]
   },
   "ssh": {
-   "latest": "1.1.1",
+   "latest": "1.1.2",
    "versions": [
+    {
+     "archive": "modules/ssh/ssh-1.1.2.tar.gz",
+     "category": "Security",
+     "conflicts": [],
+     "description": "Configures the OpenSSH server (port, logins, forwarding, modern crypto, banner, extra keys) without locking Proxer out.",
+     "homepage": "",
+     "icon": "terminal",
+     "min_proxer": "0.13.0",
+     "name": "SSH server",
+     "os": [
+      "ubuntu",
+      "debian"
+     ],
+     "requires": [],
+     "sha256": "e9d76cd98dc3e511277f19292c6dfa8194c9a5128a28947fd6561bf699d6ff74",
+     "size": 4621,
+     "version": "1.1.2"
+    },
     {
      "archive": "modules/ssh/ssh-1.1.1.tar.gz",
      "category": "Security",
@@ -1804,8 +1934,26 @@
    ]
   },
   "ssh-hardening": {
-   "latest": "1.0.0",
+   "latest": "1.0.1",
    "versions": [
+    {
+     "archive": "modules/ssh-hardening/ssh-hardening-1.0.1.tar.gz",
+     "category": "Security",
+     "conflicts": [],
+     "description": "SSH logins with keys only and no root password login.",
+     "homepage": "",
+     "icon": "terminal",
+     "min_proxer": "0.13.0",
+     "name": "SSH hardening",
+     "os": [
+      "ubuntu",
+      "debian"
+     ],
+     "requires": [],
+     "sha256": "953f44366219d4727d6c053587ef352b51dcc8e24fbf75469fe8159d6ad14192",
+     "size": 1026,
+     "version": "1.0.1"
+    },
     {
      "archive": "modules/ssh-hardening/ssh-hardening-1.0.0.tar.gz",
      "category": "Security",
@@ -1891,8 +2039,26 @@
    ]
   },
   "timezone": {
-   "latest": "1.0.0",
+   "latest": "1.0.1",
    "versions": [
+    {
+     "archive": "modules/timezone/timezone-1.0.1.tar.gz",
+     "category": "System",
+     "conflicts": [],
+     "description": "Sets the machine's timezone.",
+     "homepage": "",
+     "icon": "server",
+     "min_proxer": "0.13.0",
+     "name": "Timezone",
+     "os": [
+      "ubuntu",
+      "debian"
+     ],
+     "requires": [],
+     "sha256": "281bb49737bb47fbfd4e4558d15c67375985940a11f813f10b957a87b5d07241",
+     "size": 752,
+     "version": "1.0.1"
+    },
     {
      "archive": "modules/timezone/timezone-1.0.0.tar.gz",
      "category": "System",
@@ -1914,8 +2080,26 @@
    ]
   },
   "unattended-upgrades": {
-   "latest": "1.0.0",
+   "latest": "1.0.1",
    "versions": [
+    {
+     "archive": "modules/unattended-upgrades/unattended-upgrades-1.0.1.tar.gz",
+     "category": "System",
+     "conflicts": [],
+     "description": "Installs security updates automatically every day, with an optional reboot when one needs it.",
+     "homepage": "https://wiki.debian.org/UnattendedUpgrades",
+     "icon": "shield",
+     "min_proxer": "0.13.0",
+     "name": "Unattended upgrades",
+     "os": [
+      "ubuntu",
+      "debian"
+     ],
+     "requires": [],
+     "sha256": "8b15ad87da57d38aa34cfee3b6d8b297c606d81ba63799d81f52e121a88386b0",
+     "size": 1910,
+     "version": "1.0.1"
+    },
     {
      "archive": "modules/unattended-upgrades/unattended-upgrades-1.0.0.tar.gz",
      "category": "System",
@@ -1937,8 +2121,26 @@
    ]
   },
   "users": {
-   "latest": "1.0.0",
+   "latest": "1.0.1",
    "versions": [
+    {
+     "archive": "modules/users/users-1.0.1.tar.gz",
+     "category": "System",
+     "conflicts": [],
+     "description": "Login users with their SSH keys and, if wanted, sudo. Removes the ones you list as gone.",
+     "homepage": "",
+     "icon": "users",
+     "min_proxer": "0.13.0",
+     "name": "Users",
+     "os": [
+      "ubuntu",
+      "debian"
+     ],
+     "requires": [],
+     "sha256": "e2e1227e0d633f1377625391fcfdf591d2235677bf9657ce227bfb58be73f180",
+     "size": 1833,
+     "version": "1.0.1"
+    },
     {
      "archive": "modules/users/users-1.0.0.tar.gz",
      "category": "System",

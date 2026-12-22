@@ -49,7 +49,7 @@
 <div class="head">
   <span class="tile c-red"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m5 7 5 5-5 5"/><path d="M12 18h7"/></svg></span>
   <div>
-    <div class="title-row"><h1>SSH server</h1><span>1.1.1</span><span><a href="../?group=Security">Security</a></span></div>
+    <div class="title-row"><h1>SSH server</h1><span>1.1.2</span><span><a href="../?group=Security">Security</a></span></div>
     <p>Configures the OpenSSH server (port, logins, forwarding, modern crypto, banner, extra keys) without locking Proxer out.</p>
   </div>
 </div>
@@ -74,7 +74,7 @@
 <p>Needed for any port other than 22</p><p>Default: <code>false</code></p>        </div>
         <div class="input">
           <div class="line"><h3>Allow password login</h3><code>password_auth</code><span>bool</span></div>
-<p>Default: <code>false</code></p>        </div>
+<p>Has an effect only with &#34;Public keys only&#34; off</p><p>Default: <code>false</code></p>        </div>
         <div class="input">
           <div class="line"><h3>Public keys only (no password, no keyboard-interactive)</h3><code>pubkey_only</code><span>bool</span></div>
 <p>Default: <code>true</code></p>        </div>
@@ -203,7 +203,7 @@ command:
 <dt>Ports</dt><dd><div>22/tcp SSH</div></dd>      <dt>Runs on</dt><dd>Ubuntu, Debian</dd>
       <dt>Needs</dt><dd>Proxer 0.13.0 or newer</dd>
       <dt>Versions</dt>
-      <dd><div><a href="../../modules/ssh/ssh-1.1.1.tar.gz">1.1.1</a><small>SHA-256 9524380f825907bc805fd2851615b1572acc93dabc2de38bb4cebad8857d8d0d</small></div><div><a href="../../modules/ssh/ssh-1.1.0.tar.gz">1.1.0</a></div><div><a href="../../modules/ssh/ssh-1.0.0.tar.gz">1.0.0</a></div></dd>
+      <dd><div><a href="../../modules/ssh/ssh-1.1.2.tar.gz">1.1.2</a><small>SHA-256 e9d76cd98dc3e511277f19292c6dfa8194c9a5128a28947fd6561bf699d6ff74</small></div><div><a href="../../modules/ssh/ssh-1.1.1.tar.gz">1.1.1</a></div><div><a href="../../modules/ssh/ssh-1.1.0.tar.gz">1.1.0</a></div><div><a href="../../modules/ssh/ssh-1.0.0.tar.gz">1.0.0</a></div></dd>
       <dt>More</dt>
       <dd><a href="https://github.com/Bernotese/proxer-hub/tree/main/modules/ssh">Source on GitHub</a></dd>
     </dl>

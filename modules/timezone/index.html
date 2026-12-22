@@ -49,7 +49,7 @@
 <div class="head">
   <span class="tile c-blue"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h16v6H4z"/><path d="M4 14h16v6H4z"/><path d="M8 7h.01"/><path d="M8 17h.01"/></svg></span>
   <div>
-    <div class="title-row"><h1>Timezone</h1><span>1.0.0</span><span><a href="../?group=System">System</a></span></div>
+    <div class="title-row"><h1>Timezone</h1><span>1.0.1</span><span><a href="../?group=System">System</a></span></div>
     <p>Sets the machine&#39;s timezone.</p>
   </div>
 </div>
@@ -58,7 +58,7 @@
     <section>
       <h2>Good to know</h2>
       <div class="notes sheet"><div class="text"><p>Sets the timezone with timedatectl. Logs, cron jobs and the reboot time of unattended upgrades use the machine&#39;s local time.</p>
-<p>It is in the baseline by default (Modules → Baseline), so every machine gets it before its own modules.</p></div></div>
+<p>It is part of the set &#34;Base setup&#34; (<code>base</code>), which the setup at the first login puts into the baseline (Modules → Baseline), so every machine gets it before its own modules.</p></div></div>
     </section>
     <section>
       <h2>Settings</h2>
@@ -86,7 +86,7 @@
 <dt>Part of the set</dt><dd><a href="../../sets/#base">Base setup</a></dd>      <dt>Runs on</dt><dd>Ubuntu, Debian</dd>
       <dt>Needs</dt><dd>Proxer 0.13.0 or newer</dd>
       <dt>Versions</dt>
-      <dd><div><a href="../../modules/timezone/timezone-1.0.0.tar.gz">1.0.0</a><small>SHA-256 e6acf5a55e7700fc7cb3a152ca6ec01e08290537805d6d634a116c1df46b062b</small></div></dd>
+      <dd><div><a href="../../modules/timezone/timezone-1.0.1.tar.gz">1.0.1</a><small>SHA-256 281bb49737bb47fbfd4e4558d15c67375985940a11f813f10b957a87b5d07241</small></div><div><a href="../../modules/timezone/timezone-1.0.0.tar.gz">1.0.0</a></div></dd>
       <dt>More</dt>
       <dd><a href="https://github.com/Bernotese/proxer-hub/tree/main/modules/timezone">Source on GitHub</a></dd>
     </dl>

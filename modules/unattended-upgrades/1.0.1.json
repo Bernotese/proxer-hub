@@ -1,0 +1,19 @@
+{
+  "archive": "modules/unattended-upgrades/unattended-upgrades-1.0.1.tar.gz",
+  "category": "System",
+  "conflicts": [],
+  "description": "Installs security updates automatically every day, with an optional reboot when one needs it.",
+  "homepage": "https://wiki.debian.org/UnattendedUpgrades",
+  "icon": "shield",
+  "min_proxer": "0.13.0",
+  "name": "Unattended upgrades",
+  "os": [
+    "ubuntu",
+    "debian"
+  ],
+  "requires": [],
+  "sha256": "8b15ad87da57d38aa34cfee3b6d8b297c606d81ba63799d81f52e121a88386b0",
+  "size": 1910,
+  "tree": "3cea2e973a4ad23c9f6a719a2ff3486629e37d35004c118380e79eb87922e7c1",
+  "version": "1.0.1"
+}

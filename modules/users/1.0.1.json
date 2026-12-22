@@ -1,0 +1,19 @@
+{
+  "archive": "modules/users/users-1.0.1.tar.gz",
+  "category": "System",
+  "conflicts": [],
+  "description": "Login users with their SSH keys and, if wanted, sudo. Removes the ones you list as gone.",
+  "homepage": "",
+  "icon": "users",
+  "min_proxer": "0.13.0",
+  "name": "Users",
+  "os": [
+    "ubuntu",
+    "debian"
+  ],
+  "requires": [],
+  "sha256": "e2e1227e0d633f1377625391fcfdf591d2235677bf9657ce227bfb58be73f180",
+  "size": 1833,
+  "tree": "1c3b5cc5498a4c220caf2c7194130cd71c377bf02c0e28988181da57f0f75554",
+  "version": "1.0.1"
+}

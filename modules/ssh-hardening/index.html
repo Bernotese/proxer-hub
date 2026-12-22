@@ -49,7 +49,7 @@
 <div class="head">
   <span class="tile c-red"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m5 7 5 5-5 5"/><path d="M12 18h7"/></svg></span>
   <div>
-    <div class="title-row"><h1>SSH hardening</h1><span>1.0.0</span><span><a href="../?group=Security">Security</a></span></div>
+    <div class="title-row"><h1>SSH hardening</h1><span>1.0.1</span><span><a href="../?group=Security">Security</a></span></div>
     <p>SSH logins with keys only and no root password login.</p>
   </div>
 </div>
@@ -59,7 +59,7 @@
       <h2>Good to know</h2>
       <div class="notes sheet"><div class="text"><p>Writes /etc/ssh/sshd_config.d/10-proxer.conf: no password and no keyboard-interactive logins, root only with a key. Proxer itself connects with its key, so it keeps access. The file is checked with <code>sshd -t</code> before sshd is reloaded.</p>
 <p>For everything else about sshd (port, allowed users, forwarding, crypto, banner) use the SSH server module; its settings win over this file. Switching &#34;Enabled&#34; off removes the file again.</p>
-<p>It is in the baseline by default (Modules → Baseline), so every machine gets it before its own modules.</p></div></div>
+<p>It is part of the set &#34;Base setup&#34; (<code>base</code>), which the setup at the first login puts into the baseline (Modules → Baseline), so every machine gets it before its own modules.</p></div></div>
     </section>
     <section>
       <h2>Settings</h2>
@@ -93,7 +93,7 @@ notify: ssh</pre></details></li>
 <dt>Part of the set</dt><dd><a href="../../sets/#base">Base setup</a></dd>      <dt>Runs on</dt><dd>Ubuntu, Debian</dd>
       <dt>Needs</dt><dd>Proxer 0.13.0 or newer</dd>
       <dt>Versions</dt>
-      <dd><div><a href="../../modules/ssh-hardening/ssh-hardening-1.0.0.tar.gz">1.0.0</a><small>SHA-256 1343e3a2efbc05fd640d116efc56b22f684612080fbc1e3ab69505133aa6e15f</small></div></dd>
+      <dd><div><a href="../../modules/ssh-hardening/ssh-hardening-1.0.1.tar.gz">1.0.1</a><small>SHA-256 953f44366219d4727d6c053587ef352b51dcc8e24fbf75469fe8159d6ad14192</small></div><div><a href="../../modules/ssh-hardening/ssh-hardening-1.0.0.tar.gz">1.0.0</a></div></dd>
       <dt>More</dt>
       <dd><a href="https://github.com/Bernotese/proxer-hub/tree/main/modules/ssh-hardening">Source on GitHub</a></dd>
     </dl>

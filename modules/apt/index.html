@@ -49,7 +49,7 @@
 <div class="head">
   <span class="tile c-blue"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 3 7.5v9L12 21l9-4.5v-9z"/><path d="M3 7.5 12 12l9-4.5"/><path d="M12 12v9"/></svg></span>
   <div>
-    <div class="title-row"><h1>APT packages</h1><span>1.0.0</span><span><a href="../?group=System">System</a></span></div>
+    <div class="title-row"><h1>APT packages</h1><span>1.0.1</span><span><a href="../?group=System">System</a></span></div>
     <p>Packages every machine should have, package sources, an APT proxy and optional upgrades on every run.</p>
   </div>
 </div>
@@ -60,7 +60,7 @@
       <div class="notes sheet"><div class="text"><p>Installs the listed packages and removes the ones under &#34;Removed packages&#34;. Optional: an APT proxy (for example apt-cacher-ng), extra package sources and whether recommended packages are installed along.</p>
 <p>Extra sources: one-line entries as in sources.list, written to /etc/apt/sources.list.d/proxer.list. The signing key of a third-party source must already be on the machine (<code>signed-by=</code> in the line); a module that needs its own repository uses an <code>apt_repo</code> step instead.</p>
 <p>&#34;Upgrade all packages on every run&#34; is off by default: updates are yours to roll out (Updates page, or a job with an upgrade step). With it on, every configure run upgrades everything and pending updates count as drift.</p>
-<p>It is in the baseline by default (Modules → Baseline), so every machine gets it before its own modules.</p></div></div>
+<p>It is part of the set &#34;Base setup&#34; (<code>base</code>), which the setup at the first login puts into the baseline (Modules → Baseline), so every machine gets it before its own modules.</p></div></div>
     </section>
     <section>
       <h2>Settings</h2>
@@ -138,7 +138,7 @@ command:
 <dt>Part of the set</dt><dd><a href="../../sets/#base">Base setup</a></dd>      <dt>Runs on</dt><dd>Ubuntu, Debian</dd>
       <dt>Needs</dt><dd>Proxer 0.13.0 or newer</dd>
       <dt>Versions</dt>
-      <dd><div><a href="../../modules/apt/apt-1.0.0.tar.gz">1.0.0</a><small>SHA-256 3425eb1672c8016252eab8f364dcecc90ef19ae7018653a6e4b8f5d10222c15d</small></div></dd>
+      <dd><div><a href="../../modules/apt/apt-1.0.1.tar.gz">1.0.1</a><small>SHA-256 7c346a050d0684437c8a334861b39072e7fda2a4f86af6c581d52b0610c1e940</small></div><div><a href="../../modules/apt/apt-1.0.0.tar.gz">1.0.0</a></div></dd>
       <dt>More</dt>
       <dd><a href="https://github.com/Bernotese/proxer-hub/tree/main/modules/apt">Source on GitHub</a></dd>
     </dl>

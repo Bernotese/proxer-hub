@@ -1,0 +1,19 @@
+{
+  "archive": "modules/disks/disks-1.0.1.tar.gz",
+  "category": "System",
+  "conflicts": [],
+  "description": "Partitions, formats and mounts the data disks of a VM as its disk layout says (Hardware tab of the machine).",
+  "homepage": "",
+  "icon": "database",
+  "min_proxer": "0.13.0",
+  "name": "Disks and file systems",
+  "os": [
+    "ubuntu",
+    "debian"
+  ],
+  "requires": [],
+  "sha256": "b95fdc535ca1bd1e0c1432d523c46e948f47fa4d77e78ee036063109264bdf88",
+  "size": 4068,
+  "tree": "0f17f11d2811cfa42a14d6000ee0fe131436f5921d75fb54413ffb3dc47635fa",
+  "version": "1.0.1"
+}

@@ -1,0 +1,19 @@
+{
+  "archive": "modules/ssh/ssh-1.1.2.tar.gz",
+  "category": "Security",
+  "conflicts": [],
+  "description": "Configures the OpenSSH server (port, logins, forwarding, modern crypto, banner, extra keys) without locking Proxer out.",
+  "homepage": "",
+  "icon": "terminal",
+  "min_proxer": "0.13.0",
+  "name": "SSH server",
+  "os": [
+    "ubuntu",
+    "debian"
+  ],
+  "requires": [],
+  "sha256": "e9d76cd98dc3e511277f19292c6dfa8194c9a5128a28947fd6561bf699d6ff74",
+  "size": 4621,
+  "tree": "22cd1cb1e89848feb815569bb96127da0e26485882c5caac5a459bdd27b2601c",
+  "version": "1.1.2"
+}

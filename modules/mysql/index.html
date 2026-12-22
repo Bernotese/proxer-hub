@@ -49,7 +49,7 @@
 <div class="head">
   <span class="tile c-purple"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6c0-1.7 3.6-3 8-3s8 1.3 8 3-3.6 3-8 3-8-1.3-8-3z"/><path d="M4 6v12c0 1.7 3.6 3 8 3s8-1.3 8-3V6"/><path d="M4 12c0 1.7 3.6 3 8 3s8-1.3 8-3"/></svg></span>
   <div>
-    <div class="title-row"><h1>MySQL</h1><span>1.2.0</span><span><a href="../?group=Databases">Databases</a></span></div>
+    <div class="title-row"><h1>MySQL</h1><span>1.2.1</span><span><a href="../?group=Databases">Databases</a></span></div>
     <p>MySQL Community Server from the official MySQL repository with one database and user if you want.</p>
   </div>
 </div>
@@ -57,7 +57,7 @@
   <article>
     <section>
       <h2>Good to know</h2>
-      <div class="notes sheet"><div class="text"><p>Installs an LTS release from repo.mysql.com, because Debian has no MySQL of its own. It creates the database and a user with all privileges on it, reachable from any host (&#39;%&#39;). The password is a secret: it is stored outside git and only used when the user is created; changing it later does not change the existing user&#39;s password.</p>
+      <div class="notes sheet"><div class="text"><p>Installs an LTS release from repo.mysql.com, because Debian has no MySQL of its own. It creates the database and a user with all privileges on it, allowed from any host (&#39;%&#39;); other machines reach the server only with &#34;Listen on all interfaces&#34; on. The password is a secret: it is stored outside git and only used when the user is created; changing it later does not change the existing user&#39;s password.</p>
 <p>MySQL and MariaDB use the same files and the same port, so a machine can have only one of them. The module stops with a message when MariaDB or a MySQL from the distribution is already installed. It never replaces them and never touches their data. For a new project without a preference take the module mariadb; take this one when an application asks for MySQL.</p>
 <p>root logs in without a password through the local socket (<code>sudo mysql</code>). Choosing a newer release later only switches the repository: the server follows with the next package update, and MySQL cannot go back to an older release. The repository has packages for amd64 only.</p></div></div>
     </section>
@@ -155,7 +155,7 @@ command:
 <dt>Not together with</dt><dd><a href="../../modules/mariadb/">MariaDB</a></dd><dt>Ports</dt><dd><div>3306/tcp MySQL</div></dd>      <dt>Runs on</dt><dd>Ubuntu, Debian</dd>
       <dt>Needs</dt><dd>Proxer 0.13.0 or newer</dd>
       <dt>Versions</dt>
-      <dd><div><a href="../../modules/mysql/mysql-1.2.0.tar.gz">1.2.0</a><small>SHA-256 985dcdc14b9cd37cd07a598813d16f235b8b67e0ad5abfff36a032975c4f64f1</small></div><div><a href="../../modules/mysql/mysql-1.1.0.tar.gz">1.1.0</a></div><div><a href="../../modules/mysql/mysql-1.0.0.tar.gz">1.0.0</a></div></dd>
+      <dd><div><a href="../../modules/mysql/mysql-1.2.1.tar.gz">1.2.1</a><small>SHA-256 39a0f23326e78c93cdc26700de7d8e259bf8ee7749fe759e26e4eeb34bb87b88</small></div><div><a href="../../modules/mysql/mysql-1.2.0.tar.gz">1.2.0</a></div><div><a href="../../modules/mysql/mysql-1.1.0.tar.gz">1.1.0</a></div><div><a href="../../modules/mysql/mysql-1.0.0.tar.gz">1.0.0</a></div></dd>
       <dt>More</dt>
       <dd><a href="https://github.com/Bernotese/proxer-hub/tree/main/modules/mysql">Source on GitHub</a><br><a href="https://dev.mysql.com/doc/">Documentation of the software</a></dd>
     </dl>

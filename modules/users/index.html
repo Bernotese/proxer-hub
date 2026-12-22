@@ -49,7 +49,7 @@
 <div class="head">
   <span class="tile c-blue"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8z"/><path d="M3 21v-1a6 6 0 0 1 12 0v1"/><path d="M16 3.1a4 4 0 0 1 0 7.8"/><path d="M21 21v-1a6 6 0 0 0-4-5.7"/></svg></span>
   <div>
-    <div class="title-row"><h1>Users</h1><span>1.0.0</span><span><a href="../?group=System">System</a></span></div>
+    <div class="title-row"><h1>Users</h1><span>1.0.1</span><span><a href="../?group=System">System</a></span></div>
     <p>Login users with their SSH keys and, if wanted, sudo. Removes the ones you list as gone.</p>
   </div>
 </div>
@@ -58,7 +58,7 @@
     <section>
       <h2>Good to know</h2>
       <div class="notes sheet"><div class="text"><p>Creates the users, puts the SSH keys into their authorized_keys and adds them to the groups. With several people who need different keys or rights, duplicate this module and give each copy its users.</p>
-<p>Keys are only ever added: a key you remove from the list stays on the machine until you delete it there. Users under &#34;Removed users&#34; lose their login (the account is deleted, the home directory stays). Proxer&#39;s own login cannot be removed here. Users get no password: they log in with a key, and sudo for them works without a password.</p></div></div>
+<p>Keys are only ever added: a key you remove from the list stays on the machine until you delete it there. Users under &#34;Removed users&#34; lose their login (the account is deleted, the home directory stays); root, system accounts (UID below 1000) and names that are also under &#34;Users&#34; are left alone. Proxer&#39;s own login cannot be removed here. Users get no password: they log in with a key, and with &#34;Allow sudo without a password&#34; on they may use sudo.</p></div></div>
     </section>
     <section>
       <h2>Settings</h2>
@@ -138,7 +138,7 @@ command:
       <dt>Runs on</dt><dd>Ubuntu, Debian</dd>
       <dt>Needs</dt><dd>Proxer 0.13.0 or newer</dd>
       <dt>Versions</dt>
-      <dd><div><a href="../../modules/users/users-1.0.0.tar.gz">1.0.0</a><small>SHA-256 48a71204fedfa12beb4609917a46f5af789cff015f5a552ed7cabd059551b19a</small></div></dd>
+      <dd><div><a href="../../modules/users/users-1.0.1.tar.gz">1.0.1</a><small>SHA-256 e2e1227e0d633f1377625391fcfdf591d2235677bf9657ce227bfb58be73f180</small></div><div><a href="../../modules/users/users-1.0.0.tar.gz">1.0.0</a></div></dd>
       <dt>More</dt>
       <dd><a href="https://github.com/Bernotese/proxer-hub/tree/main/modules/users">Source on GitHub</a></dd>
     </dl>
