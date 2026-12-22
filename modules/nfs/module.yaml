@@ -19,8 +19,8 @@ notes: |
   app that keeps its data on a NAS. Removing the module unmounts its shares; nothing on them changes.
 category: Storage
 icon: database
-version: 1.2.0
-min_proxer: 0.13.0
+version: 1.3.0
+min_proxer: 0.16.0
 order: 30
 instances: name
 inputs:
@@ -115,6 +115,7 @@ remove:
 checks:
   # Reads from the share: a mount whose server is gone stays in the list of mounts
   - name: "Share {{ item[1] }}"
+    isolated: false
     when: not inputs.automount
     loop: "{{ inputs.mounts | lines | map('words') | list }}"
     command: >-

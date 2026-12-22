@@ -31,8 +31,8 @@ notes: |
 category: Backup
 icon: disc
 homepage: https://restic.net
-version: 1.1.0
-min_proxer: 0.13.0
+version: 1.2.0
+min_proxer: 0.16.0
 order: 90
 inputs:
   repository: {type: string, default: "", required: true, label: Repository, placeholder: /mnt/nas/restic,
@@ -127,4 +127,5 @@ handlers:
 checks:
   - {name: Backup timer, service: proxer-restic.timer}
   - name: Last backup
+    isolated: false
     command: "! systemctl is-failed --quiet proxer-restic.service || { echo 'the last backup failed: journalctl -u proxer-restic'; exit 1; }"

@@ -55,3 +55,21 @@ def test_addresses_follow_the_inputs():
     assert list(checks("nginx", proxy_pass="http://127.0.0.1:3000")) == ["Page behind the proxy"]
     assert list(checks("container", check_url="http://127.0.0.1:8080/")) == ["Container runs", "Page of the container"]
     assert list(checks("container")) == ["Container runs"]
+
+
+def test_chrony_does_not_take_its_own_clock_for_a_time_source(tmp_path):
+    ask = script(checks("chrony")["Clock is synchronised"])
+    for ref, leap, ok in (("C0A80101 (192.168.1.1)", "Normal", True), ("7F7F0101 ()", "Normal", False),
+                          ("00000000 ()", "Not synchronised", False)):
+        text = f"Reference ID    : {ref}\nLeap status     : {leap}"
+        (tmp_path / "chronyc").write_text(f"#!/bin/sh\necho '{text}'\n")
+        (tmp_path / "chronyc").chmod(0o755)
+        r = subprocess.run(["bash"], input=ask, text=True, capture_output=True,
+                           env={"PATH": f"{tmp_path}:/usr/bin:/bin"})
+        assert ("@@check ok" in r.stdout) is ok, r.stdout + r.stderr
+
+
+def test_what_needs_the_network_is_not_asked_in_a_restore_test():
+    """The copy of a machine that Proxer restores to test a backup has no network."""
+    assert {m for m, mod in MODULES.items() if any(c.get("isolated") is False for c in mod.checks)} == \
+        {"chrony", "nfs", "mysql-exporter", "postgres-exporter", "restic-backup"}

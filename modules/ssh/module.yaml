@@ -28,7 +28,7 @@ notes: |
   to the user's ~/.ssh/authorized_keys; keys taken out of the list stay until removed by hand.
 category: Security
 icon: terminal
-version: 1.1.0
+version: 1.1.1
 min_proxer: 0.13.0
 order: 3
 ports:
@@ -128,6 +128,12 @@ handlers:
     command:
       cmd: |
         sshd -t
+        # Proxmox's Debian 13 container template enables sshd and its socket. They share the port until sshd is
+        # reloaded: then sshd cannot bind it again and stays down. Where both are on, the service alone remains.
+        if systemctl is-enabled --quiet ssh.service 2>/dev/null && systemctl is-enabled --quiet ssh.socket 2>/dev/null; then
+          systemctl disable --now ssh.socket
+          systemctl restart ssh.service
+        fi
         if systemctl is-enabled --quiet ssh.socket 2>/dev/null || systemctl is-active --quiet ssh.socket; then
           # Ubuntu 22.10+: the socket listens; its ports come from sshd_config via a generator.
           systemctl daemon-reload
