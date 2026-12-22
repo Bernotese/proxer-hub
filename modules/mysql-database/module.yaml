@@ -1,0 +1,60 @@
+id: mysql-database
+name: MariaDB or MySQL database for an app
+description: One database with its own user on a MariaDB or MySQL server that is there already, installed or in a container.
+notes: |
+  Proxer adds this module by itself when an app uses a database server. It creates a database and a user
+  with the app's name (dashes become underscores), and touches nothing else on the server. A database or
+  user of that name it did not create itself is left alone, and the run stops.
+
+  When a server installed on the machine answers on the machine itself only, it listens on the network
+  afterwards (70-proxer-apps.cnf), which restarts it once. The user may only come from the app's machine; an
+  app on the same machine comes from a Docker network whose address nobody knows before, so its user may come
+  from anywhere. A server in a container is not configured: it has to publish its port already, and it needs
+  the root password in its environment (MARIADB_ROOT_PASSWORD, MYSQL_ROOT_PASSWORD or the _FILE form).
+
+  Removing the module keeps the database and locks the user. Adding it again gives the same database back.
+category: Databases
+icon: database
+version: 1.0.0
+min_proxer: 0.13.0
+order: 45
+instances: name
+inputs:
+  name: {type: string, default: app, label: Name of the app, pattern: "[a-z][a-z0-9-]*", max: 32}
+  password: {type: secret, required: true, label: Password}
+  client: {type: string, default: local, label: Who connects, help: "The IP address of the app's machine, or local for programs and containers on the server's machine",
+           pattern: "local|[0-9]{1,3}(\\.[0-9]{1,3}){3}"}
+  container: {type: string, default: "", label: Container of the server, help: "Empty: the server is installed on the machine",
+              pattern: "([A-Za-z0-9][A-Za-z0-9_.-]*)?"}
+  port: {type: int, default: 3306, min: 1, max: 65535, label: Port}
+  min_version: {type: string, default: "", label: Oldest version that is enough, pattern: "([0-9]+(\\.[0-9]+)*)?"}
+steps:
+  - name: Folder for helpers
+    directory: {path: /usr/local/lib/proxer, mode: "0755"}
+  - name: Helper script
+    template: {src: mydb.sh.j2, dest: "/usr/local/lib/proxer/mydb-{{ inputs.name }}", mode: "0700"}
+  - name: Server is new enough
+    when: inputs.min_version
+    command:
+      cmd: "echo 'the server is older than {{ inputs.min_version }}, or does not answer' >&2; exit 1"
+      unless: "/usr/local/lib/proxer/mydb-{{ inputs.name }} version-ok"
+  - name: The name is free on the server
+    command:
+      cmd: "/usr/local/lib/proxer/mydb-{{ inputs.name }} taken; exit 1"
+      unless: "/usr/local/lib/proxer/mydb-{{ inputs.name }} free"
+  - name: Database and user of the app
+    command:
+      cmd: "printf '%s' {{ inputs.password | quote }} | /usr/local/lib/proxer/mydb-{{ inputs.name }} database"
+      unless: "printf '%s' {{ inputs.password | quote }} | /usr/local/lib/proxer/mydb-{{ inputs.name }} database-ok"
+  - name: The app may connect
+    when: not inputs.container
+    command:
+      cmd: "/usr/local/lib/proxer/mydb-{{ inputs.name }} network"
+      unless: "/usr/local/lib/proxer/mydb-{{ inputs.name }} network-ok"
+remove:
+  - name: The app may no longer connect (the database stays)
+    command:
+      cmd: "/usr/local/lib/proxer/mydb-{{ inputs.name }} off"
+      onlyif: "test -x /usr/local/lib/proxer/mydb-{{ inputs.name }}"
+  - name: Helper script
+    file: {dest: "/usr/local/lib/proxer/mydb-{{ inputs.name }}", state: absent}

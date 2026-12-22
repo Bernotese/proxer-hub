@@ -15,13 +15,18 @@ deleted. Taking it out of the list alone leaves it mounted. The NFS server must 
 machine's address (the export's client list); with root_squash, root on this machine cannot
 write files it does not own on the share.
 
+A machine can have the module several times, each with its own name and shares: Proxer adds a copy for an
+app that keeps its data on a NAS. Removing the module unmounts its shares; nothing on them changes.
+
 - **Category:** Storage
 - **Runs on:** ubuntu, debian
+- **Several on one machine:** yes, told apart by `name`
 
 ## Inputs
 
 | Input | Key | Type | Default | Notes |
 |---|---|---|---|---|
+| Name of this list | `name` | string | `"shares"` |  |
 | Shares | `mounts` | text |  | One per line: server:/export /mount/point [options]; # starts a comment |
 | Mount options | `options` | string | `"defaults,_netdev"` | Used for lines without options |
 | NFS version | `version` | choice: , 4.2, 4.1, 4, 3 |  | Empty = negotiate (newest the server offers) |
@@ -45,3 +50,10 @@ Proxer checks this on the machine after every run and then every few minutes:
 
 - Share (each)
 - Automount (each)
+
+## Removal
+
+What a run does to take it off a machine:
+
+1. Unmounted
+2. fstab entry

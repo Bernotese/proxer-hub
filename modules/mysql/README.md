@@ -1,6 +1,6 @@
 # MySQL
 
-MySQL Community Server from the official MySQL repository with one database and user.
+MySQL Community Server from the official MySQL repository with one database and user if you want.
 
 Installs an LTS release from repo.mysql.com, because Debian has no MySQL of its own. It creates the
 database and a user with all privileges on it, reachable from any host ('%'). The password is a
@@ -27,21 +27,22 @@ go back to an older release. The repository has packages for amd64 only.
 | Input | Key | Type | Default | Notes |
 |---|---|---|---|---|
 | Release | `release` | choice: 8.4-lts, 9.7-lts | `"8.4-lts"` |  |
-| Database | `db_name` | string | `"app"` |  |
+| Database | `db_name` | string | `"app"` | Empty: only the server, without a database or user |
 | User | `db_user` | string | `"app"` |  |
-| Password | `db_password` | secret |  | Required. |
+| Password | `db_password` | secret |  | Needed with a database |
 | Listen on all interfaces | `listen_all` | bool | `false` |  |
 
 ## What it does on the machine
 
-1. Processor supported by the MySQL repository
-2. No other MySQL or MariaDB server
-3. MySQL repository
-4. Install MySQL
-5. MySQL running
-6. Bind address
-7. Database
-8. Database user
+1. A database needs a password
+2. Processor supported by the MySQL repository
+3. No other MySQL or MariaDB server
+4. MySQL repository
+5. Install MySQL
+6. MySQL running
+7. Bind address
+8. Database
+9. Database user
 
 ## What must answer afterwards
 

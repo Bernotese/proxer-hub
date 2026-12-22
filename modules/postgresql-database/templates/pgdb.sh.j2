@@ -1,0 +1,119 @@
+#!/bin/bash
+# Managed by Proxer (module postgresql-database@{{ inputs.name }})
+set -euo pipefail
+cd /
+NAME={{ inputs.name | replace('-', '_') | quote }}
+CONTAINER={{ inputs.container | quote }}
+PORT={{ inputs.port }}
+CLIENT={{ ('samenet' if inputs.client == 'local' else inputs.client ~ '/32') | quote }}
+MIN_VERSION={{ inputs.min_version | quote }}
+EXTENSIONS={{ inputs.extensions | join(' ') | quote }}
+MARK="proxer: app {{ inputs.name }}"
+RULE="host \"$NAME\" \"$NAME\" $CLIENT scram-sha-256"
+
+die() { echo "$*" >&2; exit 1; }
+
+# SQL from stdin, as the server's administrator: sql <database>
+sql() {
+  if [ -n "$CONTAINER" ]; then
+    # shellcheck disable=SC2016  # expanded in the container
+    docker exec -i "$CONTAINER" sh -c \
+      'exec psql -X -q -tA -v ON_ERROR_STOP=1 -U "${POSTGRES_USER:-postgres}" -d "$1"' - "$1"
+  else
+    runuser -u postgres -- psql -X -q -tA -v ON_ERROR_STOP=1 -p "$PORT" -d "$1"
+  fi
+}
+ask() { printf '%s\n' "$2" | sql "$1"; }
+literal() { printf "'%s'" "${1//\'/\'\'}"; }
+
+role_exists() { [ "$(ask postgres "SELECT 1 FROM pg_roles WHERE rolname='$NAME'")" = 1 ]; }
+role_mark() { ask postgres "SELECT coalesce(shobj_description(oid, 'pg_authid'), '') FROM pg_roles WHERE rolname='$NAME'"; }
+owner() { ask postgres "SELECT pg_get_userbyid(datdba) FROM pg_database WHERE datname='$NAME'"; }
+
+# <version> <config folder> of the cluster on $PORT
+cluster() {
+  pg_lsclusters -h | awk -v p="$PORT" '$3 == p {print $1, $2}'
+}
+
+case "${1:-}" in
+  version-ok)
+    have=$(ask postgres "SHOW server_version") || die "the server does not answer"
+    have=${have%% *}
+    [ "$(printf '%s\n%s\n' "$MIN_VERSION" "$have" | sort -V | head -n 1)" = "$MIN_VERSION" ] ;;
+
+  free|taken)
+    if role_exists && [ "$(role_mark)" != "$MARK" ]; then what="a user"; fi
+    is=$(owner)
+    if [ -n "$is" ] && [ "$is" != "$NAME" ]; then what="a database"; fi
+    [ -z "${what:-}" ] || die "the server has $what '$NAME' that is not from Proxer: give the app another id" ;;
+
+  role-ok)
+    PGPASSWORD=$(cat); export PGPASSWORD
+    role_exists && [ "$(role_mark)" = "$MARK" ] || exit 1
+    [ "$(ask postgres "SELECT rolcanlogin FROM pg_roles WHERE rolname='$NAME'")" = t ] || exit 1
+    # Before the database exists there is nothing to log in to: the server's own database does for the password
+    if [ -n "$CONTAINER" ]; then
+      # shellcheck disable=SC2016  # expanded in the container; 127.0.0.1 needs no password there
+      out=$(docker exec -e PGPASSWORD "$CONTAINER" sh -c \
+        'psql -X -tA -h "$(hostname -i | cut -d" " -f1)" -U "$1" -d "$1" -c "SELECT 1" 2>&1' - "$NAME") || true
+    else
+      out=$(psql -X -tA -h 127.0.0.1 -p "$PORT" -U "$NAME" -d "$NAME" -c "SELECT 1" 2>&1) || true
+    fi
+    case "$out" in *"password authentication failed"*) exit 1 ;; esac ;;
+
+  role)
+    password=$(cat)
+    [ -n "$password" ] || die "the password is empty"
+    verb=CREATE
+    if role_exists; then verb=ALTER; fi
+    printf "SET password_encryption = 'scram-sha-256';\nBEGIN;\n%s ROLE \"%s\" LOGIN PASSWORD %s;\nCOMMENT ON ROLE \"%s\" IS %s;\nCOMMIT;\n" \
+      "$verb" "$NAME" "$(literal "$password")" "$NAME" "$(literal "$MARK")" | sql postgres ;;
+
+  database-ok) [ "$(owner)" = "$NAME" ] ;;
+
+  database)
+    ask postgres "CREATE DATABASE \"$NAME\" OWNER \"$NAME\" TEMPLATE template0 ENCODING 'UTF8'"
+    ask postgres "REVOKE CONNECT ON DATABASE \"$NAME\" FROM PUBLIC" ;;
+
+  extensions-ok)
+    for e in $EXTENSIONS; do
+      [ "$(ask "$NAME" "SELECT 1 FROM pg_extension WHERE extname='$e'")" = 1 ] || exit 1
+    done ;;
+
+  extensions)
+    for e in $EXTENSIONS; do ask "$NAME" "CREATE EXTENSION IF NOT EXISTS \"$e\""; done ;;
+
+  network-ok)
+    read -r ver cl <<< "$(cluster)"
+    [ -n "${ver:-}" ] || die "no PostgreSQL on port $PORT"
+    case "$(ask postgres "SHOW listen_addresses")" in ''|localhost|127.0.0.1|::1) exit 1 ;; esac
+    grep -qxF "$RULE" "/etc/postgresql/$ver/$cl/pg_hba.conf" ;;
+
+  network)
+    read -r ver cl <<< "$(cluster)"
+    dir="/etc/postgresql/$ver/$cl"
+    [ -f "$dir/pg_hba.conf" ] || die "no $dir/pg_hba.conf"
+    sed -i "/^host \"$NAME\" \"$NAME\" /d" "$dir/pg_hba.conf"
+    printf '%s\n' "$RULE" >> "$dir/pg_hba.conf"
+    case "$(ask postgres "SHOW listen_addresses")" in
+      ''|localhost|127.0.0.1|::1)
+        install -d -o postgres -g postgres -m 0755 "$dir/conf.d"
+        printf "# Managed by Proxer (module postgresql-database): apps connect over the network\nlisten_addresses = '*'\n" \
+          > "$dir/conf.d/70-proxer-apps.conf"
+        chmod 0644 "$dir/conf.d/70-proxer-apps.conf"
+        systemctl restart "postgresql@$ver-$cl" ;;
+      *) systemctl reload "postgresql@$ver-$cl" ;;
+    esac ;;
+
+  off)
+    if role_exists && [ "$(role_mark)" = "$MARK" ]; then ask postgres "ALTER ROLE \"$NAME\" NOLOGIN"; fi
+    if [ -z "$CONTAINER" ]; then
+      read -r ver cl <<< "$(cluster)"
+      if [ -n "${ver:-}" ]; then
+        sed -i "/^host \"$NAME\" \"$NAME\" /d" "/etc/postgresql/$ver/$cl/pg_hba.conf"
+        systemctl reload "postgresql@$ver-$cl"
+      fi
+    fi ;;
+
+  *) die "usage: $0 <what>" ;;
+esac
