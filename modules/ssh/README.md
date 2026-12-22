@@ -37,7 +37,7 @@ to the user's ~/.ssh/authorized_keys; keys taken out of the list stay until remo
 |---|---|---|---|---|
 | Port | `port` | int | `22` |  |
 | I changed the port on purpose (see notes) | `confirm_port` | bool | `false` | Needed for any port other than 22 |
-| Allow password login | `password_auth` | bool | `false` |  |
+| Allow password login | `password_auth` | bool | `false` | Has an effect only with "Public keys only" off |
 | Public keys only (no password, no keyboard-interactive) | `pubkey_only` | bool | `true` |  |
 | Root login | `permit_root_login` | choice: prohibit-password, no, forced-commands-only, yes | `"prohibit-password"` |  |
 | Allowed users | `allow_users` | list |  | Empty = everyone; the machine's user is always added |

@@ -10,7 +10,8 @@ On guests that build their initramfs with dracut (Ubuntu 26.04 and later) it als
 out of the initramfs: otherwise the initramfs takes a DHCP lease before cloud-init runs, and a static
 address no longer applies after a kernel update. That takes effect at the next boot.
 
-It is in the baseline by default (Modules → Baseline), so every VM gets it before its own modules.
+It is part of the set "Base setup" (`base`), which the
+setup at the first login puts into the baseline (Modules → Baseline), so every VM gets it before its own modules.
 
 - **Category:** System
 - **Runs on:** ubuntu, debian

@@ -6,9 +6,10 @@ Creates the users, puts the SSH keys into their authorized_keys and adds them to
 several people who need different keys or rights, duplicate this module and give each copy its users.
 
 Keys are only ever added: a key you remove from the list stays on the machine until you delete it
-there. Users under "Removed users" lose their login (the account is deleted, the home directory stays).
-Proxer's own login cannot be removed here. Users get no password: they log in with a key, and sudo
-for them works without a password.
+there. Users under "Removed users" lose their login (the account is deleted, the home directory stays);
+root, system accounts (UID below 1000) and names that are also under "Users" are left alone.
+Proxer's own login cannot be removed here. Users get no password: they log in with a key, and with
+"Allow sudo without a password" on they may use sudo.
 
 - **Category:** System
 - **Runs on:** ubuntu, debian

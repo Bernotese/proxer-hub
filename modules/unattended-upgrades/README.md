@@ -13,8 +13,8 @@ has, also third-party ones such as Docker's. Packages under "Never upgraded" are
 With automatic reboot on, the machine restarts at the given time (its local time, see the timezone
 module) when an update needs it. Without it, a pending reboot shows on the Updates page.
 
-Switching "Enabled" off removes the package and both files again. It is in the baseline by default
-(Modules → Baseline).
+Switching "Enabled" off removes the package and both files again. It is part of the set "Base setup"
+(`base`), which the setup at the first login puts into the baseline (Modules → Baseline).
 
 - **Category:** System
 - **Runs on:** ubuntu, debian

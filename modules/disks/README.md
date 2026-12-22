@@ -21,7 +21,8 @@ For /var/lib/docker put this module before Docker starts: it runs first by itsel
 
 The boot disk is not handled here: it keeps the partitions of its image, and its root file system
 grows with the disk size of the machine. On a physical host and on a machine without data disks
-the module does nothing. It is in the baseline by default (Modules → Baseline).
+the module does nothing. It is part of the set "Base setup" (`base`),
+which the setup at the first login puts into the baseline (Modules → Baseline).
 
 - **Category:** System
 - **Runs on:** ubuntu, debian

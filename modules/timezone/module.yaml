@@ -5,10 +5,11 @@ notes: |
   Sets the timezone with timedatectl. Logs, cron jobs and the reboot time of unattended upgrades use
   the machine's local time.
 
-  It is in the baseline by default (Modules → Baseline), so every machine gets it before its own modules.
+  It is part of the set "Base setup" (`base`), which the
+  setup at the first login puts into the baseline (Modules → Baseline), so every machine gets it before its own modules.
 category: System
 icon: server
-version: 1.0.0
+version: 1.0.1
 min_proxer: 0.13.0
 order: 0
 inputs:
