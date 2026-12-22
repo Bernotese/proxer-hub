@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self'; script-src 'self'; font-src 'self'; img-src 'self'; base-uri 'none'; form-action 'self'">
+<title>App sets - Proxer Hub</title>
+<meta name="description" content="Finished applications: Proxer asks a few questions and sets up everything they need. It can use a database server, a NAS or a proxy you already have.">
+<meta property="og:title" content="App sets - Proxer Hub">
+<meta property="og:description" content="Finished applications: Proxer asks a few questions and sets up everything they need. It can use a database server, a NAS or a proxy you already have.">
+<meta property="og:type" content="website">
+<link rel="canonical" href="https://bernotese.github.io/proxer-hub/app-sets/">
+<meta property="og:url" content="https://bernotese.github.io/proxer-hub/app-sets/">
+<link rel="icon" href="../assets/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../assets/site.css?v=6974a7c972">
+<script src="../assets/site.js?v=6974a7c972"></script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="top wide">
+  <a class="brand" href="../"><span class="orb"></span>Proxer Hub</a>
+  <nav aria-label="Main">
+<a href="../app-sets/" aria-current="page">App sets</a>
+<a href="../modules/">Modules</a>
+<a href="../images/">Images</a>
+<a href="../sets/">Module sets</a>
+<a href="https://github.com/Bernotese/proxer-hub">GitHub</a>
+  </nav>
+  <button id="theme" type="button" aria-label="Switch between light and dark"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z"/></svg></button>
+</header>
+<main id="main" class="wide">
+<div class="intro">
+  <h1>App sets</h1>
+  <p>Finished applications: Proxer asks a few questions and sets up everything they need. It can use a database server, a NAS or a proxy you already have.</p>
+  <div class="find">
+    <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M11 4a7 7 0 1 0 0 14 7 7 0 0 0 0-14z"/><path d="m20 20-4-4"/></svg>
+    <input id="search" type="search" placeholder="Search app sets" aria-label="Search app sets" autocomplete="off">
+    <span id="found" role="status"></span>
+  </div>
+</div>
+<div class="browse">
+  <div class="cats" role="group" aria-label="Filter by category">
+    <button type="button" data-filter="" aria-pressed="true">All app sets</button>
+<button type="button" class="c-blue" data-filter="Documents" aria-pressed="false"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M14 3H6v18h12V7z"/><path d="M14 3v4h4"/><path d="M9 13h6"/><path d="M9 17h6"/></svg>Documents<span>1</span></button>
+<button type="button" class="c-purple" data-filter="Media" aria-pressed="false"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v14H4z"/><path d="M8.5 8.5a1.5 1.5 0 1 0 0 3 1.5 1.5 0 0 0 0-3z"/><path d="m4 17 5-4 3 2.5 4-4.5 4 4"/></svg>Media<span>1</span></button>
+  </div>
+  <div id="results">
+    <p id="nothing" hidden>No app sets match. <button type="button" id="reset">Show all app sets</button></p>
+    <section class="group glass" data-group>
+      <h2 class="c-blue"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M14 3H6v18h12V7z"/><path d="M14 3v4h4"/><path d="M9 13h6"/><path d="M9 17h6"/></svg>Documents</h2>
+<div class="row" data-in="Documents" data-search="paperless-ngx paperless-ngx document archive with full-text search. scans and pdfs are read, sorted and found again. documents"><span class="tile c-blue"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M14 3H6v18h12V7z"/><path d="M14 3v4h4"/><path d="M9 13h6"/><path d="M9 17h6"/></svg></span><a class="name" href="paperless-ngx/">Paperless-ngx</a><p>Document archive with full-text search. Scans and PDFs are read, sorted and found again.</p><span class="ver">1.0.0</span></div>
+    </section>
+    <section class="group glass" data-group>
+      <h2 class="c-purple"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v14H4z"/><path d="M8.5 8.5a1.5 1.5 0 1 0 0 3 1.5 1.5 0 0 0 0-3z"/><path d="m4 17 5-4 3 2.5 4-4.5 4 4"/></svg>Media</h2>
+<div class="row" data-in="Media" data-search="immich immich photos and videos from your phones, backed up and browsed on your own server. media"><span class="tile c-purple"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v14H4z"/><path d="M8.5 8.5a1.5 1.5 0 1 0 0 3 1.5 1.5 0 0 0 0-3z"/><path d="m4 17 5-4 3 2.5 4-4.5 4 4"/></svg></span><a class="name" href="immich/">Immich</a><p>Photos and videos from your phones, backed up and browsed on your own server.</p><span class="ver">1.0.0</span></div>
+    </section>
+  </div>
+</div>
+</main>
+<footer class="foot wide">
+  Everything here is open source under the Apache License 2.0.
+  <a href="https://github.com/Bernotese/proxer-hub#contributing-a-module">Contribute a module</a> or
+  <a href="https://github.com/Bernotese/proxer">get Proxer</a>.
+  Product names and logos belong to their owners, who do not endorse this site.
+  <a href="../logos/">About the logos</a>
+</footer>
+</body>
+</html>

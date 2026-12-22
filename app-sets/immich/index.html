@@ -1,0 +1,208 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self'; script-src 'self'; font-src 'self'; img-src 'self'; base-uri 'none'; form-action 'self'">
+<title>Immich - Proxer Hub</title>
+<meta name="description" content="Photos and videos from your phones, backed up and browsed on your own server.">
+<meta property="og:title" content="Immich - Proxer Hub">
+<meta property="og:description" content="Photos and videos from your phones, backed up and browsed on your own server.">
+<meta property="og:type" content="website">
+<link rel="canonical" href="https://bernotese.github.io/proxer-hub/app-sets/immich/">
+<meta property="og:url" content="https://bernotese.github.io/proxer-hub/app-sets/immich/">
+<link rel="icon" href="../../assets/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../../assets/site.css?v=6974a7c972">
+<script src="../../assets/site.js?v=6974a7c972"></script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="top wide">
+  <a class="brand" href="../../"><span class="orb"></span>Proxer Hub</a>
+  <nav aria-label="Main">
+<a href="../../app-sets/" aria-current="true">App sets</a>
+<a href="../../modules/">Modules</a>
+<a href="../../images/">Images</a>
+<a href="../../sets/">Module sets</a>
+<a href="https://github.com/Bernotese/proxer-hub">GitHub</a>
+  </nav>
+  <button id="theme" type="button" aria-label="Switch between light and dark"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z"/></svg></button>
+</header>
+<main id="main" class="wide">
+<p class="crumbs"><a href="../">App sets</a> / <a href="../?group=Media">Media</a></p>
+<div class="head">
+  <span class="tile c-purple"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v14H4z"/><path d="M8.5 8.5a1.5 1.5 0 1 0 0 3 1.5 1.5 0 0 0 0-3z"/><path d="m4 17 5-4 3 2.5 4-4.5 4 4"/></svg></span>
+  <div>
+    <h1>Immich</h1>
+    <p>Photos and videos from your phones, backed up and browsed on your own server.</p>
+  </div>
+</div>
+<div class="module">
+  <article>
+    <section>
+      <h2>Good to know</h2>
+      <div class="text"><p>Whoever opens the page first creates the administrator. Do that right after the installation, before you give Immich an address other people reach.</p>
+<p>Immich needs PostgreSQL with VectorChord, so it always brings its own database. The database stays on the machine: it does not work on a network share. The photos can be on a NAS.</p>
+<p>Without machine learning there is no search by content and no face recognition, and 4 GB of memory are enough.</p>
+<p>Backups need both, the folder with the photos and the database. Immich writes a copy of its database into the folder &#34;backups&#34; next to the photos every night.</p>
+<p>Removing the app keeps the photos and the database.</p></div>
+    </section>
+    <section>
+      <h2>What Proxer asks</h2>
+      <div class="glass">
+        <div class="input">
+          <div class="line"><h3>Database</h3><span>PostgreSQL</span></div>
+<p>In a container of its own</p>        </div>
+        <div class="input">
+          <div class="line"><h3>Address</h3><span>optional</span></div>
+          <p>A DNS name, a host on your reverse proxy and a certificate, over the connections you have in Proxer.</p>
+        </div>
+        <div class="input">
+          <div class="line"><h3>Where the photos live</h3><code>photos</code><span>folder or NAS share</span></div>
+<p>Originals, thumbnails and converted videos. Empty: a folder next to the app</p>        </div>
+        <div class="input">
+          <div class="line"><h3>Search by content and faces</h3><code>machine_learning</code><span>bool</span></div>
+<p>Needs about 2 GB of memory more</p><p>Default: <code>true</code></p>        </div>
+        <div class="input">
+          <div class="line"><h3>Time zone</h3><code>timezone</code><span>string</span></div>
+<p>Default: <code>Etc/UTC</code></p>        </div>
+        <div class="input">
+          <div class="line"><h3>Port</h3><code>port</code><span>int</span></div>
+<p>Default: <code>2283</code></p>        </div>
+      </div>
+    </section>
+    <section>
+      <h2>Containers</h2>
+      <p class="hint">With the default answers.</p>
+      <ul class="files glass">
+<li><code>ghcr.io/immich-app/immich-server:v4.0.1</code></li>
+<li><code>ghcr.io/immich-app/immich-machine-learning:v4.0.1</code></li>
+<li><code>docker.io/valkey/valkey:9@sha256:3add1a336a920ea54770a001ab6feb3da5fceea96a40373a3a2cd469b815f0b7</code></li>
+<li><code>ghcr.io/immich-app/postgres:19-vectorchord1.5.0</code></li>
+      </ul>
+    </section>
+    <section>
+      <h2>Files of the set</h2>
+      <p class="hint">Everything the set consists of. The commands are in its modules.</p>
+      <ol class="steps glass">
+<li><details><summary>set.yaml</summary><pre tabindex="0">id: immich
+name: Immich
+version: 1.0.0
+min_proxer: 0.14.0
+description: Photos and videos from your phones, backed up and browsed on your own server.
+category: Media
+icon: photo
+homepage: https://docs.immich.app
+notes: |
+  Whoever opens the page first creates the administrator. Do that right after the installation, before you give
+  Immich an address other people reach.
+
+  Immich needs PostgreSQL with VectorChord, so it always brings its own database. The database stays on the machine:
+  it does not work on a network share. The photos can be on a NAS.
+
+  Without machine learning there is no search by content and no face recognition, and 4 GB of memory are enough.
+
+  Backups need both, the folder with the photos and the database. Immich writes a copy of its database into the
+  folder &#34;backups&#34; next to the photos every night.
+
+  Removing the app keeps the photos and the database.
+machine: {cores: 4, memory_mb: 8192, root_gb: 64}
+ask:
+  photos: {type: storage, label: Where the photos live,
+           help: &#34;Originals, thumbnails and converted videos. Empty: a folder next to the app&#34;}
+  machine_learning: {type: bool, default: true, label: Search by content and faces, help: &#34;Needs about 2 GB of memory more&#34;}
+  timezone: {type: string, default: Etc/UTC, label: Time zone, pattern: &#34;[A-Za-z0-9_+/-]+&#34;}
+  port: {type: int, default: 2283, min: 1, max: 65535, label: Port}
+needs:
+  database: {engine: postgresql, options: [bundled]}
+publish: {port: &#34;{{ values.port }}&#34;, websockets: true, max_upload_mb: 0, timeout_seconds: 600}
+modules:
+  - {id: docker, shared: true}
+  - id: compose-app
+    inputs:
+      compose: {template: compose.yaml}
+      env: |
+        DB_PASSWORD={{ needs.database.password }}
+      check_url: &#34;http://127.0.0.1:{{ values.port }}/api/server/ping&#34;</pre></details></li>
+<li><details><summary>compose.yaml</summary><pre tabindex="0"># After the project&#39;s docker-compose.yml of v4.0.1
+services:
+  server:
+    image: ghcr.io/immich-app/immich-server:v4.0.1
+    restart: unless-stopped
+    depends_on:
+      redis: {condition: service_started}
+      database: {condition: service_healthy}
+    ports: [&#34;{{ values.port }}:2283&#34;]
+    volumes:
+      - {{ values.photos }}:/data
+      - ./cache:/cache
+      - /etc/localtime:/etc/localtime:ro
+    environment:
+      TZ: &#34;{{ values.timezone }}&#34;
+      DB_HOSTNAME: &#34;{{ needs.database.host }}&#34;
+      DB_USERNAME: &#34;{{ needs.database.user }}&#34;
+      DB_DATABASE_NAME: &#34;{{ needs.database.name }}&#34;
+      DB_PASSWORD: ${DB_PASSWORD}
+      REDIS_HOSTNAME: redis
+{% if not values.machine_learning %}
+      IMMICH_CONFIG_MACHINE_LEARNING_ENABLED: &#34;false&#34;
+{% endif %}
+{% if values.machine_learning %}
+
+  immich-machine-learning:
+    image: ghcr.io/immich-app/immich-machine-learning:v4.0.1
+    restart: unless-stopped
+    volumes:
+      - model-cache:/cache
+{% endif %}
+
+  redis:
+    image: docker.io/valkey/valkey:9@sha256:3add1a336a920ea54770a001ab6feb3da5fceea96a40373a3a2cd469b815f0b7
+    restart: unless-stopped
+    healthcheck:
+      test: redis-cli ping | grep -q PONG || exit 1
+
+  database:
+    image: ghcr.io/immich-app/postgres:19-vectorchord1.5.0
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: &#34;{{ needs.database.name }}&#34;
+      POSTGRES_USER: &#34;{{ needs.database.user }}&#34;
+      POSTGRES_PASSWORD: ${DB_PASSWORD}
+      POSTGRES_INITDB_ARGS: --data-checksums
+    volumes:
+      - database:/var/lib/postgresql/data
+    shm_size: 128mb
+
+volumes:
+  database:
+{% if values.machine_learning %}
+  model-cache:
+{% endif %}</pre></details></li>
+      </ol>
+    </section>
+  </article>
+  <aside class="side glass">
+    <h3>Install</h3>
+    <div class="cmd"><code>proxer hub install --app-set immich</code><button type="button" data-copy="proxer hub install --app-set immich">Copy</button></div>
+    <p>This puts the set into your workspace. Then make an app from it.</p>
+    <dl class="facts">
+      <dt>Modules</dt><dd><a href="../../modules/docker/">Docker</a>, <a href="../../modules/compose-app/">Docker Compose app</a></dd>
+<dt>A machine with</dt><dd>4 cores, 8 GB of memory, 64 GB disk</dd>      <dt>Needs</dt><dd>Proxer 0.14.0 or newer</dd>
+      <dt>Versions</dt>
+      <dd><div><a href="../../app-sets/immich/immich-1.0.0.tar.gz">1.0.0</a><small>SHA-256 6b20a5231ac9ff78ea9b56f7112bace08042a22fd50b05d35d9dfa6d0203a881</small></div></dd>
+      <dt>More</dt>
+      <dd><a href="https://github.com/Bernotese/proxer-hub/tree/main/app-sets/immich">Source on GitHub</a><br><a href="https://docs.immich.app">Documentation of the software</a></dd>
+    </dl>
+  </aside>
+</div>
+</main>
+<footer class="foot wide">
+  Everything here is open source under the Apache License 2.0.
+  <a href="https://github.com/Bernotese/proxer-hub#contributing-a-module">Contribute a module</a> or
+  <a href="https://github.com/Bernotese/proxer">get Proxer</a>.
+  Product names and logos belong to their owners, who do not endorse this site.
+  <a href="../../logos/">About the logos</a>
+</footer>
+</body>
+</html>

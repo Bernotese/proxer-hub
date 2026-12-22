@@ -1,4 +1,91 @@
 {
+ "app_sets": {
+  "immich": {
+   "latest": "1.0.0",
+   "versions": [
+    {
+     "archive": "app-sets/immich/immich-1.0.0.tar.gz",
+     "category": "Media",
+     "database": {
+      "engine": [
+       "postgresql"
+      ],
+      "options": [
+       "bundled"
+      ]
+     },
+     "description": "Photos and videos from your phones, backed up and browsed on your own server.",
+     "homepage": "https://docs.immich.app",
+     "icon": "photo",
+     "images": [
+      "ghcr.io/immich-app/immich-server:v4.0.1",
+      "ghcr.io/immich-app/immich-machine-learning:v4.0.1",
+      "docker.io/valkey/valkey:9@sha256:3add1a336a920ea54770a001ab6feb3da5fceea96a40373a3a2cd469b815f0b7",
+      "ghcr.io/immich-app/postgres:19-vectorchord1.5.0"
+     ],
+     "machine": {
+      "cores": 4,
+      "memory_mb": 8192,
+      "root_gb": 64
+     },
+     "min_proxer": "0.14.0",
+     "modules": [
+      "docker",
+      "compose-app"
+     ],
+     "name": "Immich",
+     "sha256": "6b20a5231ac9ff78ea9b56f7112bace08042a22fd50b05d35d9dfa6d0203a881",
+     "size": 2032,
+     "version": "1.0.0"
+    }
+   ]
+  },
+  "paperless-ngx": {
+   "latest": "1.0.0",
+   "versions": [
+    {
+     "archive": "app-sets/paperless-ngx/paperless-ngx-1.0.0.tar.gz",
+     "category": "Documents",
+     "database": {
+      "default": "bundled",
+      "engine": [
+       "postgresql"
+      ],
+      "min_version": {
+       "postgresql": "14"
+      },
+      "options": [
+       "bundled",
+       "existing",
+       "new"
+      ]
+     },
+     "description": "Document archive with full-text search. Scans and PDFs are read, sorted and found again.",
+     "homepage": "https://docs.paperless-ngx.com",
+     "icon": "file",
+     "images": [
+      "ghcr.io/paperless-ngx/paperless-ngx:3.6.3",
+      "docker.io/valkey/valkey:9.1-alpine",
+      "docker.io/library/postgres:18.4"
+     ],
+     "machine": {
+      "cores": 2,
+      "memory_mb": 4096,
+      "root_gb": 32
+     },
+     "min_proxer": "0.14.0",
+     "modules": [
+      "docker",
+      "compose-app"
+     ],
+     "name": "Paperless-ngx",
+     "sha256": "657dd0851618988509134170ed1e8305808ccca793c8398243752b3916316297",
+     "size": 2430,
+     "version": "1.0.0"
+    }
+   ]
+  }
+ },
  "format": 1,
  "homepage": "https://github.com/Bernotese/proxer-hub",
  "images": {

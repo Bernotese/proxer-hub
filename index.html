@@ -5,24 +5,25 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self'; script-src 'self'; font-src 'self'; img-src 'self'; base-uri 'none'; form-action 'self'">
 <title>Proxer Hub</title>
-<meta name="description" content="Modules, sets and OS images for Proxer, the web interface for the machines of a Proxmox homelab.">
+<meta name="description" content="Apps, modules and OS images for Proxer, the web interface for the machines of a Proxmox homelab.">
 <meta property="og:title" content="Proxer Hub">
-<meta property="og:description" content="Modules, sets and OS images for Proxer, the web interface for the machines of a Proxmox homelab.">
+<meta property="og:description" content="Apps, modules and OS images for Proxer, the web interface for the machines of a Proxmox homelab.">
 <meta property="og:type" content="website">
 <link rel="canonical" href="https://bernotese.github.io/proxer-hub/">
 <meta property="og:url" content="https://bernotese.github.io/proxer-hub/">
 <link rel="icon" href="./assets/favicon.svg" type="image/svg+xml">
-<link rel="stylesheet" href="./assets/site.css?v=19812aef1c">
-<script src="./assets/site.js?v=19812aef1c"></script>
+<link rel="stylesheet" href="./assets/site.css?v=6974a7c972">
+<script src="./assets/site.js?v=6974a7c972"></script>
 </head>
 <body>
 <a class="skip" href="#main">Skip to content</a>
 <header class="top wide">
   <a class="brand" href="./"><span class="orb"></span>Proxer Hub</a>
   <nav aria-label="Main">
+<a href="./app-sets/">App sets</a>
 <a href="./modules/">Modules</a>
 <a href="./images/">Images</a>
-<a href="./sets/">Sets</a>
+<a href="./sets/">Module sets</a>
 <a href="https://github.com/Bernotese/proxer-hub">GitHub</a>
   </nav>
   <button id="theme" type="button" aria-label="Switch between light and dark"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z"/></svg></button>
@@ -31,14 +32,22 @@
 <div class="intro">
   <h1>Software and systems for your Proxmox machines</h1>
   <p><a class="link" href="https://github.com/Bernotese/proxer">Proxer</a> manages the machines of a Proxmox homelab from one web
-    interface. It installs what you find here: open the hub in Proxer, or run the command on a module's page.</p>
+    interface. It installs what you find here: open the hub in Proxer, or run the command on its page.</p>
   <form class="find" action="modules/">
     <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M11 4a7 7 0 1 0 0 14 7 7 0 0 0 0-14z"/><path d="m20 20-4-4"/></svg>
     <input id="search" name="q" type="search" placeholder="Search modules" aria-label="Search modules" autocomplete="off">
   </form>
 </div>
 <div class="doors">
-  <section class="door glass">
+  <section class="door apps glass">
+    <h2><a href="app-sets/">App sets</a><span>2</span></h2>
+    <p>Finished applications. Proxer asks a few questions and sets up everything they need.</p>
+    <ul>
+<li><a class="c-blue" href="app-sets/paperless-ngx/"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M14 3H6v18h12V7z"/><path d="M14 3v4h4"/><path d="M9 13h6"/><path d="M9 17h6"/></svg>Paperless-ngx<span>Documents</span></a></li>
+<li><a class="c-purple" href="app-sets/immich/"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v14H4z"/><path d="M8.5 8.5a1.5 1.5 0 1 0 0 3 1.5 1.5 0 0 0 0-3z"/><path d="m4 17 5-4 3 2.5 4-4.5 4 4"/></svg>Immich<span>Media</span></a></li>
+    </ul>
+  </section>
+  <section class="door tall glass">
     <h2><a href="modules/">Modules</a><span>43</span></h2>
     <p>Each one installs and configures software on a machine. It checks first and changes only what differs.</p>
     <ul>
@@ -65,7 +74,7 @@
     </ul>
   </section>
   <section class="door glass">
-    <h2><a href="sets/">Sets</a><span>2</span></h2>
+    <h2><a href="sets/">Module sets</a><span>2</span></h2>
     <p>Modules that belong together, installed in one go.</p>
     <ul>
 <li><a href="sets/#base">Base setup<span>7 modules</span></a></li>

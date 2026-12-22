@@ -1,0 +1,238 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self'; script-src 'self'; font-src 'self'; img-src 'self'; base-uri 'none'; form-action 'self'">
+<title>Paperless-ngx - Proxer Hub</title>
+<meta name="description" content="Document archive with full-text search. Scans and PDFs are read, sorted and found again.">
+<meta property="og:title" content="Paperless-ngx - Proxer Hub">
+<meta property="og:description" content="Document archive with full-text search. Scans and PDFs are read, sorted and found again.">
+<meta property="og:type" content="website">
+<link rel="canonical" href="https://bernotese.github.io/proxer-hub/app-sets/paperless-ngx/">
+<meta property="og:url" content="https://bernotese.github.io/proxer-hub/app-sets/paperless-ngx/">
+<link rel="icon" href="../../assets/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../../assets/site.css?v=6974a7c972">
+<script src="../../assets/site.js?v=6974a7c972"></script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="top wide">
+  <a class="brand" href="../../"><span class="orb"></span>Proxer Hub</a>
+  <nav aria-label="Main">
+<a href="../../app-sets/" aria-current="true">App sets</a>
+<a href="../../modules/">Modules</a>
+<a href="../../images/">Images</a>
+<a href="../../sets/">Module sets</a>
+<a href="https://github.com/Bernotese/proxer-hub">GitHub</a>
+  </nav>
+  <button id="theme" type="button" aria-label="Switch between light and dark"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z"/></svg></button>
+</header>
+<main id="main" class="wide">
+<p class="crumbs"><a href="../">App sets</a> / <a href="../?group=Documents">Documents</a></p>
+<div class="head">
+  <span class="tile c-blue"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M14 3H6v18h12V7z"/><path d="M14 3v4h4"/><path d="M9 13h6"/><path d="M9 17h6"/></svg></span>
+  <div>
+    <h1>Paperless-ngx</h1>
+    <p>Document archive with full-text search. Scans and PDFs are read, sorted and found again.</p>
+  </div>
+</div>
+<div class="module">
+  <article>
+    <section>
+      <h2>Good to know</h2>
+      <div class="text"><p>Log in with the administrator you name here. Proxer generates the password: it is in the secret store under <code>inputs/_app.&lt;app&gt;/admin_password</code>. Both are used on the first start only, so change them in Paperless-ngx afterwards.</p>
+<p>What you put into the inbox folder is read, filed and deleted from there. On a NAS share new files are looked for every 60 seconds.</p>
+<p>With a DNS name Paperless-ngx answers under that name only, no longer under the address of the machine.</p>
+<p>Removing the app keeps the documents, the search index and the database.</p></div>
+    </section>
+    <section>
+      <h2>What Proxer asks</h2>
+      <div class="glass">
+        <div class="input">
+          <div class="line"><h3>Database</h3><span>PostgreSQL 14 or newer</span></div>
+<p>In a container of its own (default)</p><p>On a server you have already</p><p>On a new server that other apps can use too</p>        </div>
+        <div class="input">
+          <div class="line"><h3>Address</h3><span>optional</span></div>
+          <p>A DNS name, a host on your reverse proxy and a certificate, over the connections you have in Proxer.</p>
+        </div>
+        <div class="input">
+          <div class="line"><h3>Administrator</h3><code>admin_user</code><span>string, required</span></div>
+<p>Default: <code>admin</code></p>        </div>
+        <div class="input">
+          <div class="line"><h3>Where the documents live</h3><code>documents</code><span>folder or NAS share</span></div>
+<p>Originals and archive versions. Empty: a folder next to the app</p>        </div>
+        <div class="input">
+          <div class="line"><h3>Inbox folder</h3><code>inbox</code><span>folder or NAS share</span></div>
+<p>Files put here are read in. A scanner can write to a NAS share</p>        </div>
+        <div class="input">
+          <div class="line"><h3>Language of the documents</h3><code>ocr_language</code><span>string</span></div>
+<p>Three letters, several with a plus: deu+eng. English, German, French, Italian and Spanish are there</p><p>Default: <code>eng</code></p>        </div>
+        <div class="input">
+          <div class="line"><h3>Time zone</h3><code>timezone</code><span>string</span></div>
+<p>Default: <code>Etc/UTC</code></p>        </div>
+        <div class="input">
+          <div class="line"><h3>Port</h3><code>port</code><span>int</span></div>
+<p>Default: <code>8000</code></p>        </div>
+        <div class="input">
+          <div class="line"><h3>User ID of the files</h3><code>uid</code><span>int</span></div>
+<p>On a NAS share: a user that may write there</p><p>Default: <code>1000</code></p>        </div>
+        <div class="input">
+          <div class="line"><h3>Group ID of the files</h3><code>gid</code><span>int</span></div>
+<p>Default: <code>1000</code></p>        </div>
+      </div>
+    </section>
+    <section>
+      <h2>Containers</h2>
+      <p class="hint">With the default answers.</p>
+      <ul class="files glass">
+<li><code>ghcr.io/paperless-ngx/paperless-ngx:3.6.3</code></li>
+<li><code>docker.io/valkey/valkey:9.1-alpine</code></li>
+<li><code>docker.io/library/postgres:18.4</code></li>
+      </ul>
+    </section>
+    <section>
+      <h2>Files of the set</h2>
+      <p class="hint">Everything the set consists of. The commands are in its modules.</p>
+      <ol class="steps glass">
+<li><details><summary>set.yaml</summary><pre tabindex="0">id: paperless-ngx
+name: Paperless-ngx
+version: 1.0.0
+min_proxer: 0.14.0
+description: Document archive with full-text search. Scans and PDFs are read, sorted and found again.
+category: Documents
+icon: file
+homepage: https://docs.paperless-ngx.com
+notes: |
+  Log in with the administrator you name here. Proxer generates the password: it is in the secret store under
+  `inputs/_app.&lt;app&gt;/admin_password`. Both are used on the first start only, so change them in Paperless-ngx
+  afterwards.
+
+  What you put into the inbox folder is read, filed and deleted from there. On a NAS share new files are looked
+  for every 60 seconds.
+
+  With a DNS name Paperless-ngx answers under that name only, no longer under the address of the machine.
+
+  Removing the app keeps the documents, the search index and the database.
+machine: {cores: 2, memory_mb: 4096, root_gb: 32}
+ask:
+  admin_user: {type: string, default: admin, required: true, label: Administrator, pattern: &#34;[A-Za-z0-9_.-]+&#34;, max: 150}
+  documents: {type: storage, label: Where the documents live,
+              help: &#34;Originals and archive versions. Empty: a folder next to the app&#34;}
+  inbox: {type: storage, label: Inbox folder, help: &#34;Files put here are read in. A scanner can write to a NAS share&#34;}
+  ocr_language: {type: string, default: eng, label: Language of the documents, pattern: &#34;[a-z_]+(\\+[a-z_]+)*&#34;,
+                 help: &#34;Three letters, several with a plus: deu+eng. English, German, French, Italian and Spanish are there&#34;}
+  timezone: {type: string, default: Etc/UTC, label: Time zone, pattern: &#34;[A-Za-z0-9_+/-]+&#34;}
+  port: {type: int, default: 8000, min: 1, max: 65535, label: Port}
+  uid: {type: int, default: 1000, min: 1, max: 65534, label: User ID of the files,
+        help: &#34;On a NAS share: a user that may write there&#34;}
+  gid: {type: int, default: 1000, min: 1, max: 65534, label: Group ID of the files}
+needs:
+  database: {engine: postgresql, options: [bundled, existing, new], default: bundled, min_version: &#34;14&#34;}
+publish: {port: &#34;{{ values.port }}&#34;, websockets: true, max_upload_mb: 0, timeout_seconds: 300}
+secrets:
+  secret_key: {length: 64}
+  admin_password: {length: 20}
+modules:
+  - {id: docker, shared: true}
+  - id: compose-app
+    inputs:
+      compose: {template: compose.yaml}
+      env: |
+        DB_PASSWORD={{ needs.database.password }}
+        SECRET_KEY={{ secrets.secret_key }}
+        ADMIN_PASSWORD={{ secrets.admin_password }}
+      check_url: &#34;http://127.0.0.1:{{ values.port }}/&#34;</pre></details></li>
+<li><details><summary>compose.yaml</summary><pre tabindex="0"># After the project&#39;s docker-compose.postgres.yml
+services:
+  paperless:
+    image: ghcr.io/paperless-ngx/paperless-ngx:3.6.3
+    restart: unless-stopped
+    depends_on:
+      broker: {condition: service_started}
+{% if needs.database.use == &#39;bundled&#39; %}
+      database: {condition: service_healthy}
+{% endif %}
+    ports: [&#34;{{ values.port }}:8000&#34;]
+    volumes:
+      - data:/usr/src/paperless/data
+      - {{ values.documents }}:/usr/src/paperless/media
+      - {{ values.inbox }}:/usr/src/paperless/consume
+      - ./export:/usr/src/paperless/export
+    environment:
+      PAPERLESS_REDIS: redis://broker:6379
+      PAPERLESS_DBENGINE: postgresql
+      PAPERLESS_DBHOST: &#34;{{ needs.database.host }}&#34;
+      PAPERLESS_DBPORT: &#34;{{ needs.database.port }}&#34;
+      PAPERLESS_DBNAME: &#34;{{ needs.database.name }}&#34;
+      PAPERLESS_DBUSER: &#34;{{ needs.database.user }}&#34;
+      PAPERLESS_DBPASS: ${DB_PASSWORD}
+      PAPERLESS_SECRET_KEY: ${SECRET_KEY}
+      PAPERLESS_ADMIN_USER: &#34;{{ values.admin_user }}&#34;
+      PAPERLESS_ADMIN_PASSWORD: ${ADMIN_PASSWORD}
+{% if address.name %}
+      PAPERLESS_URL: &#34;{{ address.url }}&#34;
+{% endif %}
+      PAPERLESS_OCR_LANGUAGE: &#34;{{ values.ocr_language }}&#34;
+      PAPERLESS_TIME_ZONE: &#34;{{ values.timezone }}&#34;
+      # a NAS share does not report new files
+      PAPERLESS_CONSUMER_POLLING_INTERVAL: &#34;{{ 60 if values.inbox.startswith(&#39;/mnt/&#39;) else 0 }}&#34;
+      USERMAP_UID: &#34;{{ values.uid }}&#34;
+      USERMAP_GID: &#34;{{ values.gid }}&#34;
+
+  broker:
+    image: docker.io/valkey/valkey:9.1-alpine
+    restart: unless-stopped
+    volumes:
+      - broker:/data
+{% if needs.database.use == &#39;bundled&#39; %}
+
+  database:
+    image: docker.io/library/postgres:18.4
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: &#34;{{ needs.database.name }}&#34;
+      POSTGRES_USER: &#34;{{ needs.database.user }}&#34;
+      POSTGRES_PASSWORD: ${DB_PASSWORD}
+    volumes:
+      - database:/var/lib/postgresql
+    healthcheck:
+      test: [&#34;CMD&#34;, &#34;pg_isready&#34;, &#34;-U&#34;, &#34;{{ needs.database.user }}&#34;, &#34;-d&#34;, &#34;{{ needs.database.name }}&#34;]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+{% endif %}
+
+volumes:
+  data:
+  broker:
+{% if needs.database.use == &#39;bundled&#39; %}
+  database:
+{% endif %}</pre></details></li>
+      </ol>
+    </section>
+  </article>
+  <aside class="side glass">
+    <h3>Install</h3>
+    <div class="cmd"><code>proxer hub install --app-set paperless-ngx</code><button type="button" data-copy="proxer hub install --app-set paperless-ngx">Copy</button></div>
+    <p>This puts the set into your workspace. Then make an app from it.</p>
+    <dl class="facts">
+      <dt>Modules</dt><dd><a href="../../modules/docker/">Docker</a>, <a href="../../modules/compose-app/">Docker Compose app</a></dd>
+<dt>A machine with</dt><dd>2 cores, 4 GB of memory, 32 GB disk</dd>      <dt>Needs</dt><dd>Proxer 0.14.0 or newer</dd>
+      <dt>Versions</dt>
+      <dd><div><a href="../../app-sets/paperless-ngx/paperless-ngx-1.0.0.tar.gz">1.0.0</a><small>SHA-256 657dd0851618988509134170ed1e8305808ccca793c8398243752b3916316297</small></div></dd>
+      <dt>More</dt>
+      <dd><a href="https://github.com/Bernotese/proxer-hub/tree/main/app-sets/paperless-ngx">Source on GitHub</a><br><a href="https://docs.paperless-ngx.com">Documentation of the software</a></dd>
+    </dl>
+  </aside>
+</div>
+</main>
+<footer class="foot wide">
+  Everything here is open source under the Apache License 2.0.
+  <a href="https://github.com/Bernotese/proxer-hub#contributing-a-module">Contribute a module</a> or
+  <a href="https://github.com/Bernotese/proxer">get Proxer</a>.
+  Product names and logos belong to their owners, who do not endorse this site.
+  <a href="../../logos/">About the logos</a>
+</footer>
+</body>
+</html>
