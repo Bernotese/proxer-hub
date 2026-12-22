@@ -1,14 +1,16 @@
 {% extends "base.html" %}
 {% import "macros.html" as ui with context %}
 {% block main %}
-<div class="intro">
-  <h1>Module sets</h1>
-  <p>Modules that belong together, installed in one go. A finished application is an <a class="link" href="../app-sets/">app set</a>.</p>
+<div class="page-head">
+  <div>
+    <div class="title-row"><h1>Module sets</h1><span><b>{{ sets | length }}</b> sets</span></div>
+    <p>Modules that belong together, installed in one go.</p>
+  </div>
 </div>
-<div class="sets">
+<div class="stack">
   {% for id, s in sets.items() %}
-  <section id="{{ id }}" class="group glass set">
-    <h3>{{ s.name }}</h3>
+  <section id="{{ id }}" class="set sheet">
+    <h2>{{ s.name }}</h2>
     <p>{{ s.description }}</p>
     <div class="chips">{% for m in s.modules %}<a href="../modules/{{ m }}/">{{ names[m] }}</a>{% endfor %}{% for i in s.images %}<a href="../images/{{ i }}/">{{ images[i].name }}</a>{% endfor %}</div>
     {{ ui.command('proxer hub install --set ' ~ id ~ (' --images' if s.images else '')) }}

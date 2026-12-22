@@ -47,6 +47,14 @@ def test_everything_has_a_page_and_is_in_its_own_list(site, area):
     assert all((site / area / i / "index.html").is_file() for i in index[area.replace("-", "_")])
 
 
+def test_the_search_page_finds_everything(site):
+    index = json.loads((site / "index.json").read_text())
+    links = set(Page(site / "search" / "index.html").links)
+    for area in ("modules", "images", "app_sets"):
+        assert {f"../{area.replace('_', '-')}/{i}/" for i in index[area]} <= links
+    assert {f"../sets/#{i}" for i in index["sets"]} <= links
+
+
 def test_logos_are_credited_and_belong_to_something():
     brand = json.loads((website.WEB / "logos.json").read_text())
     ids = {d.name for d in hub.module_dirs()}

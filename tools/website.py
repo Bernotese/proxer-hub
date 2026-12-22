@@ -122,7 +122,8 @@ def write(site: Path, index: dict, modules: dict, app_sets: dict) -> None:
         """`path` is the page's address below the site, "" or "modules/docker/"."""
         folder = site / path
         folder.mkdir(parents=True, exist_ok=True)
-        context = {"root": "../" * path.count("/") or "./", "path": path, "area": path.partition("/")[0], **context}
+        context = {"root": "../" * path.count("/") or "./", "path": path, "area": path.partition("/")[0], "base": "",
+                   **context}
         _save(folder / "index.html", env.get_template(template).render(**context))
 
     def links(ids: list[str]) -> Markup:
@@ -137,23 +138,24 @@ def write(site: Path, index: dict, modules: dict, app_sets: dict) -> None:
     by_category: dict[str, list] = {}
     for m in sorted(modules.values(), key=lambda m: m.name.lower()):
         by_category.setdefault(m.category, []).append(
-            {"id": m.id, "name": m.name, "description": m.description, "version": m.version,
-             "icon": m.icon or look(m.category)[0], "logo": logos.get(brand["modules"].get(m.id))})
+            {"id": m.id, "href": f"{m.id}/", "name": m.name, "description": m.description, "version": m.version,
+             "group": m.category, "color": look(m.category)[1], "icon": m.icon or look(m.category)[0],
+             "logo": logos.get(brand["modules"].get(m.id))})
     module_groups = [{"name": c, "icon": look(c)[0], "color": look(c)[1], "rows": rows}
                      for c, rows in sorted(by_category.items())]
     by_category = {}
     for sid, found in sorted(app_sets.items(), key=lambda x: x[1].spec.name.lower()):
         a = found.spec
         by_category.setdefault(a.category, []).append(
-            {"id": sid, "name": a.name, "description": a.description, "version": a.version,
-             "icon": a.icon or look(a.category)[0], "logo": None})
+            {"id": sid, "href": f"{sid}/", "name": a.name, "description": a.description, "version": a.version,
+             "group": a.category, "color": look(a.category)[1], "icon": a.icon or look(a.category)[0], "logo": None})
     app_groups = [{"name": c, "icon": look(c)[0], "color": look(c)[1], "rows": rows}
                   for c, rows in sorted(by_category.items())]
     by_os: dict[str, list] = {}
     for iid, i in images.items():
         by_os.setdefault(i["os"].capitalize(), []).append(
-            {"id": iid, "name": i["name"], "description": i["description"], "version": i["version"],
-             "icon": "disc", "logo": logos.get(brand["os"].get(i["os"]))})
+            {"id": iid, "href": f"{iid}/", "name": i["name"], "description": i["description"], "version": i["version"],
+             "group": i["os"], "color": "gray", "icon": "disc", "logo": logos.get(brand["os"].get(i["os"]))})
     image_groups = [{"name": o, "icon": "disc", "color": "gray", "rows": rows} for o, rows in sorted(by_os.items())]
 
     page("", "index.html", title="Proxer Hub", sets=sets, images=images, module_count=len(modules),
@@ -169,6 +171,17 @@ def write(site: Path, index: dict, modules: dict, app_sets: dict) -> None:
              "It can use a database server, a NAS or a proxy you already have.")
     page("app-sets/", "list.html", title="App sets - Proxer Hub", description=intro, intro=intro, heading="App sets",
          things="app sets", placeholder="Search app sets", filter_label="Filter by category", groups=app_groups)
+    # the search over everything, where the side bar's search field leads
+    everything = [{"name": name, "icon": icon, "color": "gray", "rows": [
+        {**r, "href": f"{area}/{r['href']}"} for g in groups for r in g["rows"]]} for name, area, icon, groups in (
+            ("App sets", "app-sets", "grid", app_groups), ("Modules", "modules", "modules", module_groups),
+            ("Images", "images", "disc", image_groups))]
+    everything.append({"name": "Module sets", "icon": "layers", "color": "gray", "rows": [
+        {"id": sid, "href": f"sets/#{sid}", "name": s["name"], "description": s["description"], "version": "",
+         "group": " ".join(s["modules"]), "color": "blue", "icon": "layers", "logo": None} for sid, s in sets.items()]})
+    intro = "App sets, modules, images and module sets in one list."
+    page("search/", "list.html", title="Search - Proxer Hub", description=intro, intro=intro, heading="Search",
+         things="entries", placeholder="Search the hub", filter_label="Filter by kind", groups=everything, base="../")
     page("sets/", "sets.html", title="Sets - Proxer Hub", sets=sets, images=images, names=names,
          description="Modules that belong together, installed in one go.")
     page("logos/", "logos.html", title="About the logos - Proxer Hub", logos=list(logos.values()),

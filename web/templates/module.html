@@ -1,26 +1,26 @@
 {% extends "base.html" %}
 {% import "macros.html" as ui with context %}
 {% block main %}
-<p class="crumbs"><a href="../">Modules</a> / <a href="../?group={{ m.category | urlencode }}">{{ m.category }}</a></p>
+<a class="back" href="../">{{ ui.icon('right') }}Modules</a>
 <div class="head">
   {{ ui.tile(logo, m.icon or look[0], look[1], wide=true) }}
   <div>
-    <h1>{{ m.name }}</h1>
+    <div class="title-row"><h1>{{ m.name }}</h1><span>{{ m.version }}</span><span><a href="../?group={{ m.category | urlencode }}">{{ m.category }}</a></span></div>
     <p>{{ m.description }}</p>
   </div>
 </div>
-<div class="module">
+<div class="detail">
   <article>
     {% if notes %}
     <section>
       <h2>Good to know</h2>
-      <div class="text">{{ notes }}</div>
+      <div class="notes sheet"><div class="text">{{ notes }}</div></div>
     </section>
     {% endif %}
     <section>
       <h2>Settings</h2>
       {% if m.inputs %}
-      <div class="glass">
+      <div class="sheet">
         {% for key, i in m.inputs.items() %}
         <div class="input">
           <div class="line"><h3>{{ i.label or key }}</h3><code>{{ key }}</code><span>{{ i.type }}{% if i.required %}, required{% endif %}</span></div>
@@ -37,7 +37,7 @@
     <section>
       <h2>What it does on the machine</h2>
       <p class="hint">The steps run in this order. Open one to see exactly what it does.</p>
-      <ol class="steps glass">
+      <ol class="steps sheet">
         {% for s in steps -%}
         <li><details><summary>{{ s.title }}<span>{{ s.kind }}</span></summary><pre tabindex="0">{{ s.source }}</pre></details></li>
         {% endfor %}
@@ -47,7 +47,7 @@
     <section>
       <h2>What must answer afterwards</h2>
       <p class="hint">Proxer checks this on the machine after every run and then every few minutes.</p>
-      <ol class="steps glass">
+      <ol class="steps sheet">
         {% for c in checks -%}
         <li><details><summary>{{ c.title }}<span>{{ c.kind }}</span></summary><pre tabindex="0">{{ c.source }}</pre></details></li>
         {% endfor %}
@@ -58,7 +58,7 @@
     <section>
       <h2>Removal</h2>
       <p class="hint">What a run does to take it off a machine again.</p>
-      <ol class="steps glass">
+      <ol class="steps sheet">
         {% for s in remove -%}
         <li><details><summary>{{ s.title }}<span>{{ s.kind }}</span></summary><pre tabindex="0">{{ s.source }}</pre></details></li>
         {% endfor %}
@@ -66,7 +66,7 @@
     </section>
     {% endif %}
   </article>
-  <aside class="side glass">
+  <aside class="aside sheet">
     <h3>Install</h3>
     {{ ui.command('proxer hub install ' ~ m.id) }}
     <p>Or in Proxer under Modules, Hub.</p>

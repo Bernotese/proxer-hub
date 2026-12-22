@@ -1,9 +1,15 @@
 {% import "macros.html" as ui with context %}
+{% set nav = [('', 'Overview', 'Overview', 'dashboard'), ('app-sets', 'App sets', 'App sets', 'grid'),
+              ('modules', 'Modules', 'Modules', 'modules'), ('images', 'Images', 'Images', 'disc'),
+              ('sets', 'Module sets', 'Sets', 'layers')] %}
+{% macro nav_link(id, label, icon) %}<a class="nav-link" href="{{ root }}{{ id ~ '/' if id }}"{% if area == id and path is not none %} aria-current="{{ 'page' if path == (id ~ '/' if id else '') else 'true' }}"{% endif %}>{{ ui.icon(icon) }}<span>{{ label }}</span></a>{% endmacro %}
+{% macro theme_switch() %}<button class="icon-btn" type="button" data-theme-switch aria-label="Switch between light and dark" title="Light or dark">{{ ui.icon('moon') }}</button>{% endmacro %}
 <!doctype html>
 <html lang="en">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self'; script-src 'self'; font-src 'self'; img-src 'self'; base-uri 'none'; form-action 'self'">
 <title>{{ title }}</title>
 <meta name="description" content="{{ description }}">
@@ -19,25 +25,46 @@
 </head>
 <body>
 <a class="skip" href="#main">Skip to content</a>
-<header class="top wide">
-  <a class="brand" href="{{ root }}"><span class="orb"></span>Proxer Hub</a>
-  <nav aria-label="Main">
-    {% for id, label in [('app-sets', 'App sets'), ('modules', 'Modules'), ('images', 'Images'), ('sets', 'Module sets')] -%}
-    <a href="{{ root }}{{ id }}/"{% if area == id %} aria-current="{{ 'page' if path == id ~ '/' else 'true' }}"{% endif %}>{{ label }}</a>
-    {% endfor -%}
-    <a href="{{ repo }}">GitHub</a>
-  </nav>
-  <button id="theme" type="button" aria-label="Switch between light and dark">{{ ui.icon('moon') }}</button>
-</header>
-<main id="main" class="wide">
+<div class="shell">
+  <header class="phone-bar">
+    <a class="brand" href="{{ root }}">Proxer Hub</a>
+    <a class="icon-btn" href="{{ root }}search/" aria-label="Search the hub">{{ ui.icon('search') }}</a>
+    <a class="icon-btn" href="{{ repo }}" aria-label="GitHub">{{ ui.icon('code') }}</a>
+    {{ theme_switch() }}
+  </header>
+  <aside class="side">
+    <a class="brand" href="{{ root }}">Proxer Hub</a>
+    <form class="side-search" action="{{ root }}search/" role="search">
+      {{ ui.icon('search') }}<input name="q" type="search" placeholder="Search" aria-label="Search the hub" autocomplete="off"><kbd>/</kbd>
+    </form>
+    <nav aria-label="Main">
+      {% for id, label, short, icon in nav %}
+      {{ nav_link(id, label, icon) }}
+      {% endfor %}
+    </nav>
+    <div class="side-foot">
+      <a class="nav-link" href="{{ repo }}">{{ ui.icon('code') }}<span>GitHub</span></a>
+      <a class="nav-link" href="{{ proxer }}">{{ ui.icon('download') }}<span>Get Proxer</span></a>
+      <div class="side-line">{{ theme_switch() }}</div>
+    </div>
+  </aside>
+  <div class="page">
+    <main id="main">
 {% block main %}{% endblock %}
-</main>
-<footer class="foot wide">
-  Everything here is open source under the Apache License 2.0.
-  <a href="{{ repo }}#contributing-a-module">Contribute a module</a> or
-  <a href="{{ proxer }}">get Proxer</a>.
-  Product names and logos belong to their owners, who do not endorse this site.
-  <a href="{{ root }}logos/">About the logos</a>
-</footer>
+    </main>
+    <footer class="foot">
+      Everything here is open source under the Apache License 2.0.
+      <a href="{{ repo }}#contributing-a-module">Contribute a module</a> or
+      <a href="{{ proxer }}">get Proxer</a>.
+      Product names and logos belong to their owners, who do not endorse this site.
+      <a href="{{ root }}logos/">About the logos</a>
+    </footer>
+  </div>
+  <nav class="bottom-bar" aria-label="Main, short">
+    {% for id, label, short, icon in nav %}
+    {{ nav_link(id, short, icon) }}
+    {% endfor %}
+  </nav>
+</div>
 </body>
 </html>
