@@ -281,8 +281,28 @@
    ]
   },
   "compose-app": {
-   "latest": "1.1.0",
+   "latest": "1.2.0",
    "versions": [
+    {
+     "archive": "modules/compose-app/compose-app-1.2.0.tar.gz",
+     "category": "Containers",
+     "conflicts": [],
+     "description": "Runs one Docker Compose stack from a compose file you paste in. Needs the docker module.",
+     "homepage": "",
+     "icon": "layers",
+     "min_proxer": "0.13.0",
+     "name": "Docker Compose app",
+     "os": [
+      "ubuntu",
+      "debian"
+     ],
+     "requires": [
+      "docker"
+     ],
+     "sha256": "07bfecf14376cd68f6ea070ec7224b515d65cf61b400f566ef6d4af6b65ffaf5",
+     "size": 2045,
+     "version": "1.2.0"
+    },
     {
      "archive": "modules/compose-app/compose-app-1.1.0.tar.gz",
      "category": "Containers",
@@ -326,8 +346,28 @@
    ]
   },
   "container": {
-   "latest": "1.1.0",
+   "latest": "1.2.0",
    "versions": [
+    {
+     "archive": "modules/container/container-1.2.0.tar.gz",
+     "category": "Containers",
+     "conflicts": [],
+     "description": "Runs one container with docker run, without a compose file. Needs the docker module.",
+     "homepage": "",
+     "icon": "box",
+     "min_proxer": "0.13.0",
+     "name": "Docker container",
+     "os": [
+      "ubuntu",
+      "debian"
+     ],
+     "requires": [
+      "docker"
+     ],
+     "sha256": "088b204ff01df35b3f203925648273f6277b4c3080f98d3873f2ddb332936379",
+     "size": 2209,
+     "version": "1.2.0"
+    },
     {
      "archive": "modules/container/container-1.1.0.tar.gz",
      "category": "Containers",

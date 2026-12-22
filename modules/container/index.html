@@ -40,7 +40,9 @@
   <article>
     <section>
       <h2>Good to know</h2>
-      <div class="text"><p>The container is called like the &#34;Container name&#34; input. Its settings are kept in /etc/proxer-containers/&lt;name&gt;.spec and .env on the guest and stamped on the container as the label proxer.spec. When an input changes, Proxer pulls the image and recreates the container; on every run it starts the container again if it is not running. For several containers that belong together use the Docker Compose app module instead.</p></div>
+      <div class="text"><p>The container is called like the &#34;Container name&#34; input. Its settings are kept in /etc/proxer-containers/&lt;name&gt;.spec and .env on the guest and stamped on the container as the label proxer.spec. When an input changes, Proxer pulls the image and recreates the container; on every run it starts the container again if it is not running. For several containers that belong together use the Docker Compose app module instead.</p>
+<p>A machine can have several containers: add the module once per container, each with its own name.</p>
+<p>Removing it from a machine deletes the container and its settings. Volumes and images stay.</p></div>
     </section>
     <section>
       <h2>Settings</h2>
@@ -114,16 +116,31 @@ expect:
 wait: 180</pre></details></li>
       </ol>
     </section>
+    <section>
+      <h2>Removal</h2>
+      <p class="hint">What a run does to take it off a machine again.</p>
+      <ol class="steps glass">
+<li><details><summary>Container (volumes stay)<span>command</span></summary><pre tabindex="0">command:
+  cmd: docker rm -f {{ inputs.name | quote }}
+  onlyif: docker container inspect {{ inputs.name | quote }} &gt;/dev/null 2&gt;&amp;1</pre></details></li>
+<li><details><summary>Container environment<span>file</span></summary><pre tabindex="0">file:
+  dest: /etc/proxer-containers/{{ inputs.name }}.env
+  state: absent</pre></details></li>
+<li><details><summary>Container settings<span>file</span></summary><pre tabindex="0">file:
+  dest: /etc/proxer-containers/{{ inputs.name }}.spec
+  state: absent</pre></details></li>
+      </ol>
+    </section>
   </article>
   <aside class="side glass">
     <h3>Install</h3>
     <div class="cmd"><code>proxer hub install container</code><button type="button" data-copy="proxer hub install container">Copy</button></div>
     <p>Or in Proxer under Modules, Hub.</p>
     <dl class="facts">
-<dt>Installs with it</dt><dd><a href="../docker/">Docker</a></dd>      <dt>Runs on</dt><dd>Ubuntu, Debian</dd>
+<dt>Installs with it</dt><dd><a href="../docker/">Docker</a></dd><dt>Per machine</dt><dd>Several, told apart by Container name</dd>      <dt>Runs on</dt><dd>Ubuntu, Debian</dd>
       <dt>Needs</dt><dd>Proxer 0.13.0 or newer</dd>
       <dt>Versions</dt>
-      <dd><div><a href="../../modules/container/container-1.1.0.tar.gz">1.1.0</a><small>SHA-256 7e1cfc505c7842520430bffdb87c5b74e4c0e86cb74b6371e8ce504c59986553</small></div><div><a href="../../modules/container/container-1.0.0.tar.gz">1.0.0</a></div></dd>
+      <dd><div><a href="../../modules/container/container-1.2.0.tar.gz">1.2.0</a><small>SHA-256 088b204ff01df35b3f203925648273f6277b4c3080f98d3873f2ddb332936379</small></div><div><a href="../../modules/container/container-1.1.0.tar.gz">1.1.0</a></div><div><a href="../../modules/container/container-1.0.0.tar.gz">1.0.0</a></div></dd>
       <dt>More</dt>
       <dd><a href="https://github.com/Bernotese/proxer-hub/tree/main/modules/container">Source on GitHub</a></dd>
     </dl>
