@@ -21,8 +21,8 @@ notes: |
 category: System
 icon: server
 homepage: https://chrony-project.org
-version: 1.1.0
-min_proxer: 0.13.0
+version: 1.2.0
+min_proxer: 0.16.0
 order: 2
 ports:
   - {port: 123, proto: udp, label: NTP}
@@ -59,8 +59,12 @@ handlers:
     service: {name: chrony, state: restarted}
 checks:
   - {name: Time server, service: chrony}
+  # 7F7F0101 is chrony's own clock (`local`): it calls itself synchronised without any source
   - name: Clock is synchronised
-    command: chronyc -n tracking | grep -q '^Leap status *. Normal' || { echo "no time source has answered yet"; exit 1; }
+    isolated: false
+    command: |
+      t=$(chronyc -n tracking) && grep -q '^Leap status *. Normal' <<<"$t" && ! grep -q '^Reference ID *. 7F7F0101' <<<"$t" ||
+        { echo "no time source has answered yet"; exit 1; }
     wait: 180
   - name: Answers the network
     when: inputs.allow | length > 0

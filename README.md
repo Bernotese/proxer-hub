@@ -85,6 +85,7 @@ What a module must do:
 - **Quote** every value that goes into a shell line with `| quote`.
 - **Say what must answer** with `checks`: a page, a port or a command. Proxer asks after every run and then every
   few minutes, so a run that ends green means that the service works. Without a login and without secrets.
+  A check that needs something outside the machine gets `isolated: false`: a restore test leaves it out.
 - **No secrets** in the files. Passwords are `secret` inputs or `secret('name', generate=True)`.
 - **Say how it goes away again** where that makes sense: `remove` steps undo what the module set up and keep
   the user's data; `notes` says what stays. A module that can be on a machine more than once names the input
