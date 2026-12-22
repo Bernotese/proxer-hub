@@ -97,6 +97,13 @@ notify: restart</pre></details></li>
     | grep -q 1</pre></details></li>
       </ol>
     </section>
+    <section>
+      <h2>What must answer afterwards</h2>
+      <p class="hint">Proxer checks this on the machine after every run and then every few minutes.</p>
+      <ol class="steps glass">
+<li><details><summary>Database answers<span>command</span></summary><pre tabindex="0">command: mariadb-admin --protocol=tcp --host=127.0.0.1 --connect-timeout=4 ping</pre></details></li>
+      </ol>
+    </section>
   </article>
   <aside class="side glass">
     <h3>Install</h3>
@@ -106,7 +113,7 @@ notify: restart</pre></details></li>
 <dt>Not together with</dt><dd><a href="../mysql/">MySQL</a></dd><dt>Ports</dt><dd><div>3306/tcp MariaDB</div></dd>      <dt>Runs on</dt><dd>Ubuntu, Debian</dd>
       <dt>Needs</dt><dd>Proxer 0.13.0 or newer</dd>
       <dt>Versions</dt>
-      <dd><div><a href="../../modules/mariadb/mariadb-1.1.0.tar.gz">1.1.0</a><small>SHA-256 1e477551ea0c3580ce2e9b578e6b9c57416a6b6a31baee6d99324fca52cc53bd</small></div><div><a href="../../modules/mariadb/mariadb-1.0.0.tar.gz">1.0.0</a></div></dd>
+      <dd><div><a href="../../modules/mariadb/mariadb-1.2.0.tar.gz">1.2.0</a><small>SHA-256 b922f3a9defc5a8f5ee1138e82306937beee9dfa5c776cf871450d9520388873</small></div><div><a href="../../modules/mariadb/mariadb-1.1.0.tar.gz">1.1.0</a></div><div><a href="../../modules/mariadb/mariadb-1.0.0.tar.gz">1.0.0</a></div></dd>
       <dt>More</dt>
       <dd><a href="https://github.com/Bernotese/proxer-hub/tree/main/modules/mariadb">Source on GitHub</a></dd>
     </dl>

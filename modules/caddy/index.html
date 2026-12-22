@@ -138,6 +138,26 @@ notify: apply</pre></details></li>
   daemon_reload: true</pre></details></li>
       </ol>
     </section>
+    <section>
+      <h2>What must answer afterwards</h2>
+      <p class="hint">Proxer checks this on the machine after every run and then every few minutes.</p>
+      <ol class="steps glass">
+<li><details><summary>Caddy<span>service</span></summary><pre tabindex="0">service: caddy</pre></details></li>
+<li><details><summary>Welcome page<span>http</span></summary><pre tabindex="0">http: http://127.0.0.1/
+when: not (inputs.sites | lines) and not (inputs.extra | trim)</pre></details></li>
+<li><details><summary>Site (each)<span>http</span></summary><pre tabindex="0">loop: &#39;{{ inputs.sites | lines }}&#39;
+when: not item.strip().startswith(&#39;*&#39;)
+http: &#39;{%- set site = item.split(&#39;&#39;=&#39;&#39;)[0].split(&#39;&#39;,&#39;&#39;)[0] | trim -%} {{ &#39;&#39;http://127.0.0.1&#39;&#39; if site.startswith(&#39;&#39;:&#39;&#39;)
+  else (&#39;&#39;http://&#39;&#39; if inputs.https == &#39;&#39;off&#39;&#39; else &#39;&#39;https://&#39;&#39;) }}{{ site }}/&#39;
+address: 127.0.0.1
+verify: &#39;{{ inputs.https == &#39;&#39;public&#39;&#39; }}&#39;
+expect:
+- 2xx
+- 3xx
+- 4xx
+wait: 120</pre></details></li>
+      </ol>
+    </section>
   </article>
   <aside class="side glass">
     <h3>Install</h3>
@@ -147,7 +167,7 @@ notify: apply</pre></details></li>
 <dt>Not together with</dt><dd><a href="../nginx/">Nginx</a>, <a href="../apache/">Apache</a></dd><dt>Ports</dt><dd><div>80/tcp HTTP</div><div>443/tcp HTTPS</div><div>443/udp HTTP/3</div></dd>      <dt>Runs on</dt><dd>Ubuntu, Debian</dd>
       <dt>Needs</dt><dd>Proxer 0.13.0 or newer</dd>
       <dt>Versions</dt>
-      <dd><div><a href="../../modules/caddy/caddy-1.0.0.tar.gz">1.0.0</a><small>SHA-256 7c66a6249be6a2a0099ed5f346505387e26fcf419f540600b548dca282bcb685</small></div></dd>
+      <dd><div><a href="../../modules/caddy/caddy-1.1.0.tar.gz">1.1.0</a><small>SHA-256 d67d3852b7a1643027de7e0a48d100a0d1da55ff2d41d9c7edbddcd7d73c39d5</small></div><div><a href="../../modules/caddy/caddy-1.0.0.tar.gz">1.0.0</a></div></dd>
       <dt>More</dt>
       <dd><a href="https://github.com/Bernotese/proxer-hub/tree/main/modules/caddy">Source on GitHub</a><br><a href="https://caddyserver.com">Documentation of the software</a></dd>
     </dl>

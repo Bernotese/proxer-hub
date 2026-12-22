@@ -142,6 +142,15 @@ notify: restart</pre></details></li>
   daemon_reload: true</pre></details></li>
       </ol>
     </section>
+    <section>
+      <h2>What must answer afterwards</h2>
+      <p class="hint">Proxer checks this on the machine after every run and then every few minutes.</p>
+      <ol class="steps glass">
+<li><details><summary>Web interface<span>http</span></summary><pre tabindex="0">http: http://{{ inputs.listen_address or &#39;127.0.0.1&#39; }}:{{ inputs.port }}/api/health
+expect: 200
+wait: 180</pre></details></li>
+      </ol>
+    </section>
   </article>
   <aside class="side glass">
     <h3>Install</h3>
@@ -151,7 +160,7 @@ notify: restart</pre></details></li>
 <dt>Ports</dt><dd><div>3000/tcp Web UI</div></dd>      <dt>Runs on</dt><dd>Ubuntu, Debian</dd>
       <dt>Needs</dt><dd>Proxer 0.13.0 or newer</dd>
       <dt>Versions</dt>
-      <dd><div><a href="../../modules/grafana/grafana-1.0.0.tar.gz">1.0.0</a><small>SHA-256 31d8baf327c8670d506f40b248e591d93a0546ca8851cea4d3ce7117bdf35ec7</small></div></dd>
+      <dd><div><a href="../../modules/grafana/grafana-1.1.0.tar.gz">1.1.0</a><small>SHA-256 1dc943a06ba20cc6151f346bb1169e8e26e13812341a2a73fa3799fbc269c520</small></div><div><a href="../../modules/grafana/grafana-1.0.0.tar.gz">1.0.0</a></div></dd>
       <dt>More</dt>
       <dd><a href="https://github.com/Bernotese/proxer-hub/tree/main/modules/grafana">Source on GitHub</a><br><a href="https://grafana.com/docs/grafana/latest/">Documentation of the software</a></dd>
     </dl>

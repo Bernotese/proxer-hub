@@ -1,0 +1,19 @@
+{
+  "archive": "modules/mysql-exporter/mysql-exporter-1.1.0.tar.gz",
+  "category": "Monitoring",
+  "conflicts": [],
+  "description": "Prometheus metrics of the MariaDB or MySQL server on the same machine, on port 9104.",
+  "homepage": "https://github.com/prometheus/mysqld_exporter",
+  "icon": "activity",
+  "min_proxer": "0.13.0",
+  "name": "MySQL and MariaDB exporter",
+  "os": [
+    "ubuntu",
+    "debian"
+  ],
+  "requires": [],
+  "sha256": "21d520fa8702d1278952f69ed62af16e79a944f00b491ad734aedd472064b0fd",
+  "size": 2748,
+  "tree": "6b550ae27534d5b64b9a20017feea7111fd8b35035d906fd657656f361ecd3a7",
+  "version": "1.1.0"
+}

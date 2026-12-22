@@ -84,6 +84,13 @@ command:
   unless: &#39;ufw status | grep -q &#39;&#39;^Status: active&#39;&#39;&#39;</pre></details></li>
       </ol>
     </section>
+    <section>
+      <h2>What must answer afterwards</h2>
+      <p class="hint">Proxer checks this on the machine after every run and then every few minutes.</p>
+      <ol class="steps glass">
+<li><details><summary>Firewall is on<span>command</span></summary><pre tabindex="0">command: &#39;ufw status | grep -q &#39;&#39;^Status: active&#39;&#39; || { echo &#39;&#39;ufw is not active&#39;&#39;; exit 1; }&#39;</pre></details></li>
+      </ol>
+    </section>
   </article>
   <aside class="side glass">
     <h3>Install</h3>
@@ -93,7 +100,7 @@ command:
       <dt>Runs on</dt><dd>Ubuntu, Debian</dd>
       <dt>Needs</dt><dd>Proxer 0.13.0 or newer</dd>
       <dt>Versions</dt>
-      <dd><div><a href="../../modules/firewall/firewall-1.0.0.tar.gz">1.0.0</a><small>SHA-256 1fcb7981437ca0a360826b12e05a021e7c8da62a28b41792bd7c1c189fe3a7f3</small></div></dd>
+      <dd><div><a href="../../modules/firewall/firewall-1.1.0.tar.gz">1.1.0</a><small>SHA-256 23a421b3a30b87f006f51d0200c748e1d95c2279a44f41da635503f217eebb68</small></div><div><a href="../../modules/firewall/firewall-1.0.0.tar.gz">1.0.0</a></div></dd>
       <dt>More</dt>
       <dd><a href="https://github.com/Bernotese/proxer-hub/tree/main/modules/firewall">Source on GitHub</a></dd>
     </dl>

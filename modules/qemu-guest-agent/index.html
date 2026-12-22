@@ -67,6 +67,14 @@ command:
   onlyif: command -v dracut &gt;/dev/null 2&gt;&amp;1 &amp;&amp; ! grep -qs dyn-netconf /etc/dracut.conf.d/90-proxer-no-network.conf</pre></details></li>
       </ol>
     </section>
+    <section>
+      <h2>What must answer afterwards</h2>
+      <p class="hint">Proxer checks this on the machine after every run and then every few minutes.</p>
+      <ol class="steps glass">
+<li><details><summary>Guest agent<span>service</span></summary><pre tabindex="0">service: qemu-guest-agent
+when: vm.kind == &#39;vm&#39;</pre></details></li>
+      </ol>
+    </section>
   </article>
   <aside class="side glass">
     <h3>Install</h3>
@@ -76,7 +84,7 @@ command:
 <dt>Part of the set</dt><dd><a href="../../sets/#base">Base setup</a></dd>      <dt>Runs on</dt><dd>Ubuntu, Debian</dd>
       <dt>Needs</dt><dd>Proxer 0.13.0 or newer</dd>
       <dt>Versions</dt>
-      <dd><div><a href="../../modules/qemu-guest-agent/qemu-guest-agent-1.0.0.tar.gz">1.0.0</a><small>SHA-256 d7f5ce1612e3849320f3b0e3b7461beb6870d8a457e54ea9eeaf125637032d88</small></div></dd>
+      <dd><div><a href="../../modules/qemu-guest-agent/qemu-guest-agent-1.1.0.tar.gz">1.1.0</a><small>SHA-256 68d28e0d30d3dd2be1cb46ff89efc31c42ec19794e55d7a69c3ada392e8cb05b</small></div><div><a href="../../modules/qemu-guest-agent/qemu-guest-agent-1.0.0.tar.gz">1.0.0</a></div></dd>
       <dt>More</dt>
       <dd><a href="https://github.com/Bernotese/proxer-hub/tree/main/modules/qemu-guest-agent">Source on GitHub</a><br><a href="https://pve.proxmox.com/wiki/Qemu-guest-agent">Documentation of the software</a></dd>
     </dl>

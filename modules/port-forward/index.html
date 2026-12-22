@@ -104,6 +104,13 @@ command:
     proto &#39;&#39; ~ (item.split(&#39;&#39;=&#39;&#39;)[0].split(&#39;&#39;/&#39;&#39;) + [&#39;&#39;tcp&#39;&#39;])[1]) | quote }}&#39;</pre></details></li>
       </ol>
     </section>
+    <section>
+      <h2>What must answer afterwards</h2>
+      <p class="hint">Proxer checks this on the machine after every run and then every few minutes.</p>
+      <ol class="steps glass">
+<li><details><summary>Rules loaded<span>command</span></summary><pre tabindex="0">command: nft list table inet proxer_portfwd &gt;/dev/null</pre></details></li>
+      </ol>
+    </section>
   </article>
   <aside class="side glass">
     <h3>Install</h3>
@@ -113,7 +120,7 @@ command:
 <dt>Installs with it</dt><dd><a href="../router/">Router (forwarding and NAT)</a></dd><dt>Part of the set</dt><dd><a href="../../sets/#router">Router</a></dd>      <dt>Runs on</dt><dd>Ubuntu, Debian</dd>
       <dt>Needs</dt><dd>Proxer 0.13.0 or newer</dd>
       <dt>Versions</dt>
-      <dd><div><a href="../../modules/port-forward/port-forward-1.0.0.tar.gz">1.0.0</a><small>SHA-256 abd0cf3e1793e8f8be2ed019e18e5173699cc6a2b5324f685519975d488b43ea</small></div></dd>
+      <dd><div><a href="../../modules/port-forward/port-forward-1.1.0.tar.gz">1.1.0</a><small>SHA-256 441e09371c4489503a259a74d54a412f1627454f230371ab825157ce9791a87c</small></div><div><a href="../../modules/port-forward/port-forward-1.0.0.tar.gz">1.0.0</a></div></dd>
       <dt>More</dt>
       <dd><a href="https://github.com/Bernotese/proxer-hub/tree/main/modules/port-forward">Source on GitHub</a></dd>
     </dl>

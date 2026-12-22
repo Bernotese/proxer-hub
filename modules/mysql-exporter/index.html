@@ -122,6 +122,16 @@ notify: restart</pre></details></li>
   enabled: true</pre></details></li>
       </ol>
     </section>
+    <section>
+      <h2>What must answer afterwards</h2>
+      <p class="hint">Proxer checks this on the machine after every run and then every few minutes.</p>
+      <ol class="steps glass">
+<li><details><summary>Metrics<span>http</span></summary><pre tabindex="0">http: http://{{ inputs.listen_address or &#39;127.0.0.1&#39; }}:{{ inputs.port }}/metrics
+expect: 200</pre></details></li>
+<li><details><summary>Exporter reaches the database<span>http</span></summary><pre tabindex="0">http: http://{{ inputs.listen_address or &#39;127.0.0.1&#39; }}:{{ inputs.port }}/metrics
+contains: mysql_up 1</pre></details></li>
+      </ol>
+    </section>
   </article>
   <aside class="side glass">
     <h3>Install</h3>
@@ -131,7 +141,7 @@ notify: restart</pre></details></li>
 <dt>Ports</dt><dd><div>9104/tcp Metrics</div></dd>      <dt>Runs on</dt><dd>Ubuntu, Debian</dd>
       <dt>Needs</dt><dd>Proxer 0.13.0 or newer</dd>
       <dt>Versions</dt>
-      <dd><div><a href="../../modules/mysql-exporter/mysql-exporter-1.0.0.tar.gz">1.0.0</a><small>SHA-256 595bba795b9dffe22d5596586731ed0a56aa16cefe001a2610b1797ddcbca2b2</small></div></dd>
+      <dd><div><a href="../../modules/mysql-exporter/mysql-exporter-1.1.0.tar.gz">1.1.0</a><small>SHA-256 21d520fa8702d1278952f69ed62af16e79a944f00b491ad734aedd472064b0fd</small></div><div><a href="../../modules/mysql-exporter/mysql-exporter-1.0.0.tar.gz">1.0.0</a></div></dd>
       <dt>More</dt>
       <dd><a href="https://github.com/Bernotese/proxer-hub/tree/main/modules/mysql-exporter">Source on GitHub</a><br><a href="https://github.com/prometheus/mysqld_exporter">Documentation of the software</a></dd>
     </dl>

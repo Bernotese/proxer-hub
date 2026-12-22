@@ -63,6 +63,9 @@
         <div class="input">
           <div class="line"><h3>Restart policy</h3><code>restart</code><span>choice</span></div>
 <p>One of <code>unless-stopped</code>, <code>always</code>, <code>on-failure</code>, <code>no</code></p><p>Default: <code>unless-stopped</code></p>        </div>
+        <div class="input">
+          <div class="line"><h3>Page that must answer (optional)</h3><code>check_url</code><span>string</span></div>
+<p>Asked on the machine after every run and then every few minutes</p>        </div>
       </div>
     </section>
     <section>
@@ -93,6 +96,24 @@
     }}&#39; &#34;$n&#34; 2&gt;/dev/null)&#34; = &#34;true $sha&#34; ]</pre></details></li>
       </ol>
     </section>
+    <section>
+      <h2>What must answer afterwards</h2>
+      <p class="hint">Proxer checks this on the machine after every run and then every few minutes.</p>
+      <ol class="steps glass">
+<li><details><summary>Container runs<span>command</span></summary><pre tabindex="0">wait: 180
+command: |
+  state=$(docker inspect -f &#39;{{ &#39;{{.State.Status}} {{if .State.Health}}{{.State.Health.Status}}{{end}}&#39; }}&#39; {{ inputs.name | quote }}) || exit 1
+  case &#34;$state&#34; in &#34;running &#34;|&#34;running healthy&#34;) ;; *) echo &#34;the container is $state&#34;; exit 1 ;; esac</pre></details></li>
+<li><details><summary>Page of the container<span>http</span></summary><pre tabindex="0">when: inputs.check_url
+http: &#39;{{ inputs.check_url }}&#39;
+verify: false
+expect:
+- 2xx
+- 3xx
+- 4xx
+wait: 180</pre></details></li>
+      </ol>
+    </section>
   </article>
   <aside class="side glass">
     <h3>Install</h3>
@@ -102,7 +123,7 @@
 <dt>Installs with it</dt><dd><a href="../docker/">Docker</a></dd>      <dt>Runs on</dt><dd>Ubuntu, Debian</dd>
       <dt>Needs</dt><dd>Proxer 0.13.0 or newer</dd>
       <dt>Versions</dt>
-      <dd><div><a href="../../modules/container/container-1.0.0.tar.gz">1.0.0</a><small>SHA-256 0aa3bfb314f521566c659fd4a61d07390a2e5330f161699350239c5e4c133c1d</small></div></dd>
+      <dd><div><a href="../../modules/container/container-1.1.0.tar.gz">1.1.0</a><small>SHA-256 7e1cfc505c7842520430bffdb87c5b74e4c0e86cb74b6371e8ce504c59986553</small></div><div><a href="../../modules/container/container-1.0.0.tar.gz">1.0.0</a></div></dd>
       <dt>More</dt>
       <dd><a href="https://github.com/Bernotese/proxer-hub/tree/main/modules/container">Source on GitHub</a></dd>
     </dl>

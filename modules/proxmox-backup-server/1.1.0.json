@@ -1,0 +1,18 @@
+{
+  "archive": "modules/proxmox-backup-server/proxmox-backup-server-1.1.0.tar.gz",
+  "category": "Backup",
+  "conflicts": [],
+  "description": "Proxmox Backup Server with a datastore on a NAS (NFS), and the accounts Proxer and Proxmox VE need.",
+  "homepage": "https://www.proxmox.com/en/products/proxmox-backup-server/overview",
+  "icon": "disc",
+  "min_proxer": "0.13.0",
+  "name": "Proxmox Backup Server",
+  "os": [
+    "debian"
+  ],
+  "requires": [],
+  "sha256": "0f76008f3a308a125ef632b23e6b87573d2e85a21fdf380d123e263b57f7e920",
+  "size": 5302,
+  "tree": "53bc8690d12d70caaab596cbb31e061e1c1fdd43db9fd451d62fc76db2f27888",
+  "version": "1.1.0"
+}

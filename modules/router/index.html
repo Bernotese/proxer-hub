@@ -120,6 +120,14 @@ notify: units</pre></details></li>
     &#39;&#39; ~ nic(inputs.lan) ~ &#39;&#39; out on &#39;&#39; ~ nic(inputs.wan)) | quote }}&#39;</pre></details></li>
       </ol>
     </section>
+    <section>
+      <h2>What must answer afterwards</h2>
+      <p class="hint">Proxer checks this on the machine after every run and then every few minutes.</p>
+      <ol class="steps glass">
+<li><details><summary>Routing and NAT<span>command</span></summary><pre tabindex="0">command: &#39;[ &#34;$(sysctl -n net.ipv4.ip_forward)&#34; = 1 ] || { echo &#34;IPv4 forwarding is off&#34;; exit 1; }; nft
+  list table inet proxer_router &gt;/dev/null&#39;</pre></details></li>
+      </ol>
+    </section>
   </article>
   <aside class="side glass">
     <h3>Install</h3>
@@ -129,7 +137,7 @@ notify: units</pre></details></li>
 <dt>Part of the set</dt><dd><a href="../../sets/#router">Router</a></dd>      <dt>Runs on</dt><dd>Ubuntu, Debian</dd>
       <dt>Needs</dt><dd>Proxer 0.13.0 or newer</dd>
       <dt>Versions</dt>
-      <dd><div><a href="../../modules/router/router-1.0.0.tar.gz">1.0.0</a><small>SHA-256 b53347ccbdda99787c59c1e8e1cf3f28706720be6c96030fc3781125d8acbeaf</small></div></dd>
+      <dd><div><a href="../../modules/router/router-1.1.0.tar.gz">1.1.0</a><small>SHA-256 a2a2e8be6249fdb75dfb3fa924635f8066baec0d195ab03a26f8709934404715</small></div><div><a href="../../modules/router/router-1.0.0.tar.gz">1.0.0</a></div></dd>
       <dt>More</dt>
       <dd><a href="https://github.com/Bernotese/proxer-hub/tree/main/modules/router">Source on GitHub</a></dd>
     </dl>

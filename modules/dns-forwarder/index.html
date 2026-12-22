@@ -95,6 +95,14 @@ notify: dnsmasq</pre></details></li>
     ~ &#39;&#39; to any port 53&#39;&#39;) | quote }}&#39;</pre></details></li>
       </ol>
     </section>
+    <section>
+      <h2>What must answer afterwards</h2>
+      <p class="hint">Proxer checks this on the machine after every run and then every few minutes.</p>
+      <ol class="steps glass">
+<li><details><summary>DNS answers<span>command</span></summary><pre tabindex="0">command: exec 3&lt;&gt;/dev/udp/{{ nic_address(inputs.interface) | ip_address }}/53 &amp;&amp; printf &#39;\x12\x34\x01\x00\x00\x01\x00\x00\x00\x00\x00\x00\x09localhost\x00\x00\x01\x00\x01&#39;
+  &gt;&amp;3 &amp;&amp; [ &#34;$(head -c 2 &lt;&amp;3 | od -An -tx1 | tr -d &#39; &#39;)&#34; = 1234 ]</pre></details></li>
+      </ol>
+    </section>
   </article>
   <aside class="side glass">
     <h3>Install</h3>
@@ -104,7 +112,7 @@ notify: dnsmasq</pre></details></li>
 <dt>Part of the set</dt><dd><a href="../../sets/#router">Router</a></dd><dt>Ports</dt><dd><div>53/udp DNS</div><div>53/tcp DNS</div></dd>      <dt>Runs on</dt><dd>Ubuntu, Debian</dd>
       <dt>Needs</dt><dd>Proxer 0.13.0 or newer</dd>
       <dt>Versions</dt>
-      <dd><div><a href="../../modules/dns-forwarder/dns-forwarder-1.0.0.tar.gz">1.0.0</a><small>SHA-256 dea0d79a8a7e132a66f91cd75099a5064e71602e1b59af45b1b4c1834aeb07e4</small></div></dd>
+      <dd><div><a href="../../modules/dns-forwarder/dns-forwarder-1.1.0.tar.gz">1.1.0</a><small>SHA-256 ee7176a29106ef88581e00bf28b3476d7272f4c5b93b84624bd35f7fe3c2ec4c</small></div><div><a href="../../modules/dns-forwarder/dns-forwarder-1.0.0.tar.gz">1.0.0</a></div></dd>
       <dt>More</dt>
       <dd><a href="https://github.com/Bernotese/proxer-hub/tree/main/modules/dns-forwarder">Source on GitHub</a></dd>
     </dl>

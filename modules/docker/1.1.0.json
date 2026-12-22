@@ -1,0 +1,19 @@
+{
+  "archive": "modules/docker/docker-1.1.0.tar.gz",
+  "category": "Containers",
+  "conflicts": [],
+  "description": "Docker Engine and the compose plugin from the official Docker repository, with log rotation.",
+  "homepage": "https://docs.docker.com/engine/install/",
+  "icon": "box",
+  "min_proxer": "0.13.0",
+  "name": "Docker",
+  "os": [
+    "ubuntu",
+    "debian"
+  ],
+  "requires": [],
+  "sha256": "d9d3bcfe0e49641a7e563367fc3be4c1d67958ec19d52b8a2e65dbafb6d93ee5",
+  "size": 1354,
+  "tree": "538f49fda7aaa229dc2ece7ec5f8ed37b788bab8df2fbbe0c34b6be0132d02f4",
+  "version": "1.1.0"
+}

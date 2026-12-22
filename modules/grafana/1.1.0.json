@@ -1,0 +1,19 @@
+{
+  "archive": "modules/grafana/grafana-1.1.0.tar.gz",
+  "category": "Monitoring",
+  "conflicts": [],
+  "description": "Grafana dashboards from the official Grafana repository, with an optional Prometheus data source.",
+  "homepage": "https://grafana.com/docs/grafana/latest/",
+  "icon": "activity",
+  "min_proxer": "0.13.0",
+  "name": "Grafana",
+  "os": [
+    "ubuntu",
+    "debian"
+  ],
+  "requires": [],
+  "sha256": "1dc943a06ba20cc6151f346bb1169e8e26e13812341a2a73fa3799fbc269c520",
+  "size": 2657,
+  "tree": "cfa30ec34ab9108c42988606a658f586deed37b29aafb2fa4fae87b81add9218",
+  "version": "1.1.0"
+}

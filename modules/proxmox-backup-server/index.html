@@ -165,6 +165,17 @@ command:
   unless: proxer-pbs ready users</pre></details></li>
       </ol>
     </section>
+    <section>
+      <h2>What must answer afterwards</h2>
+      <p class="hint">Proxer checks this on the machine after every run and then every few minutes.</p>
+      <ol class="steps glass">
+<li><details><summary>Web interface<span>http</span></summary><pre tabindex="0">http: https://127.0.0.1:8007/
+verify: false
+expect: 200
+wait: 120</pre></details></li>
+<li><details><summary>Backup service<span>service</span></summary><pre tabindex="0">service: proxmox-backup</pre></details></li>
+      </ol>
+    </section>
   </article>
   <aside class="side glass">
     <h3>Install</h3>
@@ -174,7 +185,7 @@ command:
 <dt>Ports</dt><dd><div>8007/tcp Web UI</div></dd>      <dt>Runs on</dt><dd>Debian</dd>
       <dt>Needs</dt><dd>Proxer 0.13.0 or newer</dd>
       <dt>Versions</dt>
-      <dd><div><a href="../../modules/proxmox-backup-server/proxmox-backup-server-1.0.0.tar.gz">1.0.0</a><small>SHA-256 bf1cb4ed874f13cef7cdb5b8b96b436727fd6134b7e064fdb52283ab8c70c011</small></div></dd>
+      <dd><div><a href="../../modules/proxmox-backup-server/proxmox-backup-server-1.1.0.tar.gz">1.1.0</a><small>SHA-256 0f76008f3a308a125ef632b23e6b87573d2e85a21fdf380d123e263b57f7e920</small></div><div><a href="../../modules/proxmox-backup-server/proxmox-backup-server-1.0.0.tar.gz">1.0.0</a></div></dd>
       <dt>More</dt>
       <dd><a href="https://github.com/Bernotese/proxer-hub/tree/main/modules/proxmox-backup-server">Source on GitHub</a><br><a href="https://www.proxmox.com/en/products/proxmox-backup-server/overview">Documentation of the software</a></dd>
     </dl>

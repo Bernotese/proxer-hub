@@ -1,0 +1,21 @@
+{
+  "archive": "modules/cadvisor/cadvisor-1.1.0.tar.gz",
+  "category": "Monitoring",
+  "conflicts": [],
+  "description": "Prometheus metrics of every Docker container (CPU, memory, network, disk) on port 9338. Needs the docker module.",
+  "homepage": "https://github.com/google/cadvisor",
+  "icon": "activity",
+  "min_proxer": "0.13.0",
+  "name": "Container exporter (cAdvisor)",
+  "os": [
+    "ubuntu",
+    "debian"
+  ],
+  "requires": [
+    "docker"
+  ],
+  "sha256": "3650c33294e0325391ba2fcad13b39712957753285f76f77d3b9d45aa3fe66a3",
+  "size": 1904,
+  "tree": "4955a9b4f47ee686702fd7b62bb8a62548e5a2ce7f2b9541eb7016452175820f",
+  "version": "1.1.0"
+}

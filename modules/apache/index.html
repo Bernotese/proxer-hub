@@ -74,6 +74,21 @@ notify: reload</pre></details></li>
   enabled: true</pre></details></li>
       </ol>
     </section>
+    <section>
+      <h2>What must answer afterwards</h2>
+      <p class="hint">Proxer checks this on the machine after every run and then every few minutes.</p>
+      <ol class="steps glass">
+<li><details><summary>Web page<span>http</span></summary><pre tabindex="0">http: http://127.0.0.1/
+expect: any
+when: not inputs.proxy_pass</pre></details></li>
+<li><details><summary>Page behind the proxy<span>http</span></summary><pre tabindex="0">http: http://127.0.0.1/
+expect:
+- 2xx
+- 3xx
+- 4xx
+when: inputs.proxy_pass</pre></details></li>
+      </ol>
+    </section>
   </article>
   <aside class="side glass">
     <h3>Install</h3>
@@ -83,7 +98,7 @@ notify: reload</pre></details></li>
 <dt>Not together with</dt><dd><a href="../nginx/">Nginx</a></dd><dt>Ports</dt><dd><div>80/tcp HTTP</div></dd>      <dt>Runs on</dt><dd>Ubuntu, Debian</dd>
       <dt>Needs</dt><dd>Proxer 0.13.0 or newer</dd>
       <dt>Versions</dt>
-      <dd><div><a href="../../modules/apache/apache-1.0.0.tar.gz">1.0.0</a><small>SHA-256 82bf4d165dc78ae58cbaf98e34902f66d1b23017c0849f5de20b50c6f67d6018</small></div></dd>
+      <dd><div><a href="../../modules/apache/apache-1.1.0.tar.gz">1.1.0</a><small>SHA-256 b43d1e2ca6f9daee9842b29f147e18cc2d3ef8f66803c0c6c73ab351d2ceb6b8</small></div><div><a href="../../modules/apache/apache-1.0.0.tar.gz">1.0.0</a></div></dd>
       <dt>More</dt>
       <dd><a href="https://github.com/Bernotese/proxer-hub/tree/main/modules/apache">Source on GitHub</a></dd>
     </dl>

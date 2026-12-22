@@ -117,6 +117,16 @@ notify: restart</pre></details></li>
   enabled: true</pre></details></li>
       </ol>
     </section>
+    <section>
+      <h2>What must answer afterwards</h2>
+      <p class="hint">Proxer checks this on the machine after every run and then every few minutes.</p>
+      <ol class="steps glass">
+<li><details><summary>Prometheus is ready<span>http</span></summary><pre tabindex="0">http: http://{{ inputs.listen_address or &#39;127.0.0.1&#39; }}:{{ inputs.port }}{{ (&#39;/&#39; ~ inputs.external_url.split(&#39;/&#39;)[3:]
+  | join(&#39;/&#39;)).rstrip(&#39;/&#39;) }}/-/ready
+expect: 200
+wait: 120</pre></details></li>
+      </ol>
+    </section>
   </article>
   <aside class="side glass">
     <h3>Install</h3>
@@ -126,7 +136,7 @@ notify: restart</pre></details></li>
 <dt>Ports</dt><dd><div>9090/tcp Web UI and API</div></dd>      <dt>Runs on</dt><dd>Ubuntu, Debian</dd>
       <dt>Needs</dt><dd>Proxer 0.13.0 or newer</dd>
       <dt>Versions</dt>
-      <dd><div><a href="../../modules/prometheus/prometheus-1.0.0.tar.gz">1.0.0</a><small>SHA-256 7fa30371be50446a8b39cd529bf854f11a0bb9f05b256fb3f03de1cc9e513f59</small></div></dd>
+      <dd><div><a href="../../modules/prometheus/prometheus-1.1.0.tar.gz">1.1.0</a><small>SHA-256 bda2b8ba98bc48ff88fc50f45b7fc8de927406ab60ce77be06a5f700dddf0c77</small></div><div><a href="../../modules/prometheus/prometheus-1.0.0.tar.gz">1.0.0</a></div></dd>
       <dt>More</dt>
       <dd><a href="https://github.com/Bernotese/proxer-hub/tree/main/modules/prometheus">Source on GitHub</a><br><a href="https://prometheus.io">Documentation of the software</a></dd>
     </dl>

@@ -98,6 +98,13 @@ notify: restart</pre></details></li>
     | sql)) | quote }} | grep -q 1</pre></details></li>
       </ol>
     </section>
+    <section>
+      <h2>What must answer afterwards</h2>
+      <p class="hint">Proxer checks this on the machine after every run and then every few minutes.</p>
+      <ol class="steps glass">
+<li><details><summary>Database answers<span>command</span></summary><pre tabindex="0">command: pg_isready -h 127.0.0.1 -t 4</pre></details></li>
+      </ol>
+    </section>
   </article>
   <aside class="side glass">
     <h3>Install</h3>
@@ -107,7 +114,7 @@ notify: restart</pre></details></li>
 <dt>Ports</dt><dd><div>5432/tcp PostgreSQL</div></dd>      <dt>Runs on</dt><dd>Ubuntu, Debian</dd>
       <dt>Needs</dt><dd>Proxer 0.13.0 or newer</dd>
       <dt>Versions</dt>
-      <dd><div><a href="../../modules/postgresql/postgresql-1.0.0.tar.gz">1.0.0</a><small>SHA-256 bcd11a8227af2799259bc27bc46b22676df58a43af99a224f27ee2861737a814</small></div></dd>
+      <dd><div><a href="../../modules/postgresql/postgresql-1.1.0.tar.gz">1.1.0</a><small>SHA-256 77ec5c8798780a9578817f48609cb7f56e2b9144234384db678f6110851fd9e6</small></div><div><a href="../../modules/postgresql/postgresql-1.0.0.tar.gz">1.0.0</a></div></dd>
       <dt>More</dt>
       <dd><a href="https://github.com/Bernotese/proxer-hub/tree/main/modules/postgresql">Source on GitHub</a></dd>
     </dl>

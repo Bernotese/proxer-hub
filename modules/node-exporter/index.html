@@ -82,6 +82,15 @@ notify: restart</pre></details></li>
   enabled: true</pre></details></li>
       </ol>
     </section>
+    <section>
+      <h2>What must answer afterwards</h2>
+      <p class="hint">Proxer checks this on the machine after every run and then every few minutes.</p>
+      <ol class="steps glass">
+<li><details><summary>Metrics<span>http</span></summary><pre tabindex="0">http: http://{{ inputs.listen_address or &#39;127.0.0.1&#39; }}:{{ inputs.port }}/metrics
+expect: 200
+contains: node_</pre></details></li>
+      </ol>
+    </section>
   </article>
   <aside class="side glass">
     <h3>Install</h3>
@@ -91,7 +100,7 @@ notify: restart</pre></details></li>
 <dt>Ports</dt><dd><div>9100/tcp Metrics</div></dd>      <dt>Runs on</dt><dd>Ubuntu, Debian</dd>
       <dt>Needs</dt><dd>Proxer 0.13.0 or newer</dd>
       <dt>Versions</dt>
-      <dd><div><a href="../../modules/node-exporter/node-exporter-1.0.0.tar.gz">1.0.0</a><small>SHA-256 0fa2d39f288d8d5fc86e9bc5e62ee4e68ba3dde1311d2820df7c31b9fdd7c721</small></div></dd>
+      <dd><div><a href="../../modules/node-exporter/node-exporter-1.1.0.tar.gz">1.1.0</a><small>SHA-256 9114d8ed1c5d535c996cdf621a3f3b7a3511b5a41b77761005da50b65f50cf82</small></div><div><a href="../../modules/node-exporter/node-exporter-1.0.0.tar.gz">1.0.0</a></div></dd>
       <dt>More</dt>
       <dd><a href="https://github.com/Bernotese/proxer-hub/tree/main/modules/node-exporter">Source on GitHub</a><br><a href="https://github.com/prometheus/node_exporter">Documentation of the software</a></dd>
     </dl>

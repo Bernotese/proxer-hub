@@ -116,6 +116,13 @@ notify: restart</pre></details></li>
     | grep -q 1</pre></details></li>
       </ol>
     </section>
+    <section>
+      <h2>What must answer afterwards</h2>
+      <p class="hint">Proxer checks this on the machine after every run and then every few minutes.</p>
+      <ol class="steps glass">
+<li><details><summary>Database answers<span>command</span></summary><pre tabindex="0">command: mysqladmin --protocol=tcp --host=127.0.0.1 --connect-timeout=4 ping</pre></details></li>
+      </ol>
+    </section>
   </article>
   <aside class="side glass">
     <h3>Install</h3>
@@ -125,7 +132,7 @@ notify: restart</pre></details></li>
 <dt>Not together with</dt><dd><a href="../mariadb/">MariaDB</a></dd><dt>Ports</dt><dd><div>3306/tcp MySQL</div></dd>      <dt>Runs on</dt><dd>Ubuntu, Debian</dd>
       <dt>Needs</dt><dd>Proxer 0.13.0 or newer</dd>
       <dt>Versions</dt>
-      <dd><div><a href="../../modules/mysql/mysql-1.0.0.tar.gz">1.0.0</a><small>SHA-256 49562408edc207b9cd482e0dc0d6fa075f104826a3eda661938be3542246fb10</small></div></dd>
+      <dd><div><a href="../../modules/mysql/mysql-1.1.0.tar.gz">1.1.0</a><small>SHA-256 964bc64d6ca5da93e9acd1d2508b539e6fad680a73dbab7e4d42a3f41dd00a91</small></div><div><a href="../../modules/mysql/mysql-1.0.0.tar.gz">1.0.0</a></div></dd>
       <dt>More</dt>
       <dd><a href="https://github.com/Bernotese/proxer-hub/tree/main/modules/mysql">Source on GitHub</a><br><a href="https://dev.mysql.com/doc/">Documentation of the software</a></dd>
     </dl>
