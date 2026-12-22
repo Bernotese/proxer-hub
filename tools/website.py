@@ -157,7 +157,8 @@ def write(site: Path, index: dict, modules: dict) -> None:
              versions=index["modules"][mid]["versions"],
              in_sets=[(sid, s["name"]) for sid, s in sets.items() if mid in s["modules"]],
              steps=[{"title": describe_step(s), "kind": step_kind(s), "source": step_source(s)} for s in m.steps],
-             checks=[{"title": check_title(c), "kind": check_type(c), "source": step_source(c)} for c in m.checks])
+             checks=[{"title": check_title(c), "kind": check_type(c), "source": step_source(c)} for c in m.checks],
+             remove=[{"title": describe_step(s), "kind": step_kind(s), "source": step_source(s)} for s in m.remove])
     for iid, i in images.items():
         page(f"images/{iid}/", "image.html", title=f"{i['name']} - Proxer Hub", description=i["description"], id=iid,
              i=i, group=i["os"].capitalize(), logo=logos.get(brand["os"].get(i["os"])))

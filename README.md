@@ -79,6 +79,9 @@ What a module must do:
 - **Say what must answer** with `checks`: a page, a port or a command. Proxer asks after every run and then every
   few minutes, so a run that ends green means that the service works. Without a login and without secrets.
 - **No secrets** in the files. Passwords are `secret` inputs or `secret('name', generate=True)`.
+- **Say how it goes away again** where that makes sense: `remove` steps undo what the module set up and keep
+  the user's data; `notes` says what stays. A module that can be on a machine more than once names the input
+  that tells the copies apart in `instances`.
 - **Say what it changes** in `notes`, above all when it restarts a service or touches the network.
 - Ubuntu and Debian, unless `os:` says otherwise.
 

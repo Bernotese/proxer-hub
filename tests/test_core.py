@@ -99,3 +99,15 @@ def test_container_module_renders_docker_run():
     assert "-p 8080:80 -p 53:53/udp -v data:/srv:ro nginx:stable" in cmd
     assert "--restart unless-stopped" in cmd
     assert "'{{.State.Running}} {{index .Config.Labels \"proxer.spec\"}}'" in run.p("unless")
+
+
+def test_copies_and_removal():
+    mods = hub_modules()
+    for mid, main in (("compose-app", "docker compose down --remove-orphans"), ("container", "docker rm -f shop")):
+        mod = mods[f"{mid}@shop"]
+        assert not mod.errors and mod.instances == "name"
+        ctx = {"inputs": resolve_inputs(mod, {}, {}), "vm": {}, "facts": {}, "registered": {}, "item": None}
+        steps = [build_step(raw, make_env(Path(mod.path)), ctx, Path(mod.path)) for raw in mod.remove]
+        assert steps[0].p("cmd") == main and "shop" in steps[0].p("onlyif")
+        # volumes hold the data: no step may delete them
+        assert not any(x in str(mod.remove) for x in (" -v", "--volumes", "volume rm", "rm -r"))

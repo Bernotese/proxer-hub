@@ -6,9 +6,15 @@ The stack lives in /opt/stacks/<stack name>/ (compose.yaml and .env). When eithe
 Proxer validates the file, pulls the images and recreates the changed containers. On every run it
 checks that all services of the stack are running and starts the ones that are not.
 
+A machine can have several stacks: add the module once per stack, each with its own name.
+
+Removing it from a machine stops and deletes the containers and networks of the stack, compose.yaml and
+.env. The data stays: volumes, images and everything else in the stack's folder.
+
 - **Category:** Containers
 - **Runs on:** ubuntu, debian
 - **Needs:** [docker](../docker)
+- **Several on one machine:** yes, told apart by `name`
 
 ## Inputs
 
@@ -33,3 +39,12 @@ Proxer checks this on the machine after every run and then every few minutes:
 
 - All containers run
 - Page of the app
+
+## Removal
+
+What a run does to take it off a machine:
+
+1. Containers and networks (volumes stay)
+2. compose.yaml
+3. .env
+4. Stack folder, when nothing else is in it

@@ -7,11 +7,16 @@ notes: |
   label proxer.spec. When an input changes, Proxer pulls the image and recreates the container;
   on every run it starts the container again if it is not running. For several containers that
   belong together use the Docker Compose app module instead.
+
+  A machine can have several containers: add the module once per container, each with its own name.
+
+  Removing it from a machine deletes the container and its settings. Volumes and images stay.
 category: Containers
 icon: box
-version: 1.1.0
+version: 1.2.0
 min_proxer: 0.13.0
 requires: [docker]
+instances: name
 inputs:
   name: {type: string, default: web, label: Container name, pattern: "[a-zA-Z0-9][a-zA-Z0-9_.-]*", max: 63}
   image: {type: string, default: "nginx:stable", label: Image, help: "e.g. nginx:stable or ghcr.io/owner/app:1.2",
@@ -60,3 +65,12 @@ checks:
     verify: false
     expect: [2xx, 3xx, 4xx]
     wait: 180
+remove:
+  - name: Container (volumes stay)
+    command:
+      cmd: "docker rm -f {{ inputs.name | quote }}"
+      onlyif: "docker container inspect {{ inputs.name | quote }} >/dev/null 2>&1"
+  - name: Container environment
+    file: {dest: "/etc/proxer-containers/{{ inputs.name }}.env", state: absent}
+  - name: Container settings
+    file: {dest: "/etc/proxer-containers/{{ inputs.name }}.spec", state: absent}
