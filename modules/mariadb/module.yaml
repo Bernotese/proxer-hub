@@ -1,6 +1,6 @@
 id: mariadb
 name: MariaDB
-description: MariaDB server from the distribution with one database and user.
+description: MariaDB server from the distribution with one database and user if you want.
 notes: |
   Creates the database and a user with all privileges on it, reachable from any host ('%').
   The password is a secret: it is stored outside git and only used when the user is created;
@@ -11,17 +11,24 @@ notes: |
   two: the module stops with a message when MySQL is already installed, and never replaces it.
 category: Databases
 icon: database
-version: 1.2.0
+version: 1.3.0
 min_proxer: 0.13.0
+order: 40
 conflicts: [mysql]
 ports:
   - {port: 3306, label: MariaDB}
 inputs:
-  db_name: {type: string, default: app, label: Database, pattern: "[A-Za-z0-9_]{1,64}"}
+  db_name: {type: string, default: app, label: Database, pattern: "[A-Za-z0-9_]{0,64}",
+            help: "Empty: only the server, without a database or user"}
   db_user: {type: string, default: app, label: User, pattern: "[A-Za-z0-9_.-]{1,80}"}
-  db_password: {type: secret, default: "", label: Password, required: true}
+  db_password: {type: secret, default: "", label: Password, help: "Needed with a database"}
   listen_all: {type: bool, default: false, label: Listen on all interfaces}
 steps:
+  - name: A database needs a password
+    when: inputs.db_name and not inputs.db_password
+    command:
+      cmd: echo "set a password for the database user, or leave the database empty" >&2; exit 1
+      unless: "false"
   - name: No MySQL server
     command:
       cmd: |
@@ -44,10 +51,12 @@ steps:
         bind-address = {{ '0.0.0.0' if inputs.listen_all else '127.0.0.1' }}
     notify: restart
   - name: Database
+    when: inputs.db_name
     command:
       cmd: mariadb -e {{ ('CREATE DATABASE IF NOT EXISTS ' ~ (inputs.db_name | sql_ident)) | quote }}
       unless: mariadb -N -e {{ ("SHOW DATABASES LIKE " ~ (inputs.db_name | sql)) | quote }} | grep -q .
   - name: Database user
+    when: inputs.db_name
     command:
       cmd: >-
         mariadb -e {{ ("CREATE USER IF NOT EXISTS " ~ (inputs.db_user | sql) ~ "@'%' IDENTIFIED BY " ~ (inputs.db_password | replace('\\', '\\\\') | sql)

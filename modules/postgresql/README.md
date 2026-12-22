@@ -1,6 +1,6 @@
 # PostgreSQL
 
-PostgreSQL from the distribution with one database and its owner.
+PostgreSQL from the distribution, with one database and its owner if you want.
 
 Creates a login role and a database it owns. Listening on all interfaces writes conf.d/60-proxer.conf
 and allows the given network in pg_hba.conf (scram-sha-256). Turning it off again switches back to
@@ -14,7 +14,7 @@ localhost. The password is a secret, stored outside git, and set when the role i
 
 | Input | Key | Type | Default | Notes |
 |---|---|---|---|---|
-| Database | `db_name` | string | `"app"` |  |
+| Database | `db_name` | string | `"app"` | Empty: only the server, without a database or user |
 | User | `db_user` | string | `"app"` |  |
 | Password | `db_password` | secret |  |  |
 | Listen on all interfaces | `listen_all` | bool | `false` |  |

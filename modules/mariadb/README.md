@@ -1,6 +1,6 @@
 # MariaDB
 
-MariaDB server from the distribution with one database and user.
+MariaDB server from the distribution with one database and user if you want.
 
 Creates the database and a user with all privileges on it, reachable from any host ('%').
 The password is a secret: it is stored outside git and only used when the user is created;
@@ -19,19 +19,20 @@ two: the module stops with a message when MySQL is already installed, and never 
 
 | Input | Key | Type | Default | Notes |
 |---|---|---|---|---|
-| Database | `db_name` | string | `"app"` |  |
+| Database | `db_name` | string | `"app"` | Empty: only the server, without a database or user |
 | User | `db_user` | string | `"app"` |  |
-| Password | `db_password` | secret |  | Required. |
+| Password | `db_password` | secret |  | Needed with a database |
 | Listen on all interfaces | `listen_all` | bool | `false` |  |
 
 ## What it does on the machine
 
-1. No MySQL server
-2. Install MariaDB
-3. MariaDB running
-4. Bind address
-5. Database
-6. Database user
+1. A database needs a password
+2. No MySQL server
+3. Install MariaDB
+4. MariaDB running
+5. Bind address
+6. Database
+7. Database user
 
 ## What must answer afterwards
 

@@ -1,0 +1,82 @@
+#!/bin/bash
+# Managed by Proxer (module mysql-database@{{ inputs.name }})
+set -euo pipefail
+NAME={{ inputs.name | replace('-', '_') | quote }}
+CONTAINER={{ inputs.container | quote }}
+# A container sees the address of its Docker network, never the one of the app
+FROM={{ ('%' if inputs.client == 'local' or inputs.container else inputs.client) | quote }}
+MIN_VERSION={{ inputs.min_version | quote }}
+# What Proxer created here, so nothing of somebody else is taken over. It stays when the module goes.
+MARK="/usr/local/lib/proxer/mydb-owned-{{ inputs.container or 'host' }}-{{ inputs.name }}"
+
+die() { echo "$*" >&2; exit 1; }
+
+# SQL from stdin, as the server's administrator
+sql() {
+  if [ -n "$CONTAINER" ]; then
+    # shellcheck disable=SC2016  # expanded in the container
+    docker exec -i "$CONTAINER" sh -c '
+      f="${MARIADB_ROOT_PASSWORD_FILE:-$MYSQL_ROOT_PASSWORD_FILE}"
+      export MYSQL_PWD="${MARIADB_ROOT_PASSWORD:-$MYSQL_ROOT_PASSWORD}"
+      [ -z "$f" ] || MYSQL_PWD=$(cat "$f")
+      c=mariadb; command -v $c >/dev/null 2>&1 || c=mysql
+      exec $c -uroot -N -B'
+  else
+    "$(command -v mariadb || command -v mysql)" -N -B
+  fi
+}
+ask() { printf '%s\n' "$1" | sql; }
+literal() { local v=${1//\\/\\\\}; printf "'%s'" "${v//\'/\'\'}"; }
+hosts() { ask "SELECT host FROM mysql.user WHERE user='$NAME'"; }
+database_exists() { [ "$(ask "SELECT 1 FROM information_schema.schemata WHERE schema_name='$NAME'")" = 1 ]; }
+
+case "${1:-}" in
+  version-ok)
+    have=$(ask "SELECT version()") || die "the server does not answer"
+    [ "$(printf '%s\n%s\n' "$MIN_VERSION" "${have%%-*}" | sort -V | head -n 1)" = "$MIN_VERSION" ] ;;
+
+  free|taken)
+    [ ! -f "$MARK" ] || exit 0
+    if [ -n "$(hosts)" ]; then what="a user"; fi
+    if database_exists; then what="a database"; fi
+    [ -z "${what:-}" ] || die "the server has $what '$NAME' that is not from Proxer: give the app another id" ;;
+
+  database-ok)
+    want=$(cat)
+    [ -f "$MARK" ] && database_exists && [ "$(hosts)" = "$FROM" ] || exit 1
+    # The password and the lock leave no readable trace that both products share: a digest of what was set does
+    [ "$(cat "$MARK")" = "$(printf '%s' "on $want" | sha256sum)" ] ;;
+
+  database)
+    want=$(cat)
+    [ -n "$want" ] || die "the password is empty"
+    [ -f "$MARK" ] || install -m 0600 /dev/null "$MARK"
+    for h in $(hosts); do
+      [ "$h" = "$FROM" ] || ask "DROP USER '$NAME'@'$h'"
+    done
+    pw=$(literal "$want")
+    printf '%s\n' "CREATE DATABASE IF NOT EXISTS \`$NAME\` CHARACTER SET utf8mb4;" \
+      "CREATE USER IF NOT EXISTS '$NAME'@'$FROM' IDENTIFIED BY $pw;" \
+      "ALTER USER '$NAME'@'$FROM' IDENTIFIED BY $pw ACCOUNT UNLOCK;" \
+      "GRANT ALL ON \`${NAME//_/\\_}\`.* TO '$NAME'@'$FROM';" | sql
+    printf '%s' "on $want" | sha256sum > "$MARK" ;;
+
+  network-ok)
+    case "$(ask "SELECT @@bind_address")" in localhost|127.0.0.1|::1) exit 1 ;; esac ;;
+
+  network)
+    dir=/etc/mysql/mysql.conf.d unit=mysql
+    if command -v mariadb >/dev/null; then dir=/etc/mysql/mariadb.conf.d unit=mariadb; fi
+    [ -d "$dir" ] || die "no $dir: set bind-address of the server yourself"
+    printf '# Managed by Proxer (module mysql-database): apps connect over the network\n[mysqld]\nbind-address = 0.0.0.0\n' \
+      > "$dir/70-proxer-apps.cnf"
+    chmod 0644 "$dir/70-proxer-apps.cnf"
+    systemctl restart "$unit" ;;
+
+  off)
+    [ -f "$MARK" ] || exit 0
+    for h in $(hosts); do ask "ALTER USER '$NAME'@'$h' ACCOUNT LOCK"; done
+    echo off > "$MARK" ;;
+
+  *) die "usage: $0 <what>" ;;
+esac

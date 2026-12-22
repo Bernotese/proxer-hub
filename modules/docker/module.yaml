@@ -5,10 +5,13 @@ notes: |
   Installs Docker CE from download.docker.com for the guest's distribution and release.
   Log rotation keeps container logs from filling the disk (json-file driver, size and count below);
   changing it restarts Docker, containers with a restart policy come back by themselves.
+
+  A Docker from the distribution (docker.io) is replaced: images, volumes and containers stay, containers
+  without a restart policy stay stopped afterwards.
 category: Containers
 icon: box
 homepage: https://docs.docker.com/engine/install/
-version: 1.1.0
+version: 1.2.0
 min_proxer: 0.13.0
 order: 10
 inputs:
@@ -27,6 +30,17 @@ steps:
       uri: https://download.docker.com/linux/{{ facts.os_id }}
       suites: "{{ facts.codename }}"
       components: [stable]
+  - name: No packages of the distribution in the way
+    command:
+      cmd: |
+        export DEBIAN_FRONTEND=noninteractive
+        # What the old packages leave running does not work with the new ones
+        systemctl stop docker.service docker.socket containerd.service 2>/dev/null || true
+        old=$(dpkg-query -W -f '${db:Status-Status} ${Package}\n' docker.io docker-buildx docker-compose docker-compose-v2 docker-doc podman-docker 2>/dev/null || true)
+        printf '%s\n' "$old" | awk '$1 == "installed" {print $2}' | xargs -r apt-get remove -y -o DPkg::Lock::Timeout=300
+      onlyif: >-
+        dpkg-query -W -f '${db:Status-Status} ${Package}\n' docker.io docker-buildx docker-compose docker-compose-v2 docker-doc podman-docker 2>/dev/null
+        | grep -q '^installed '
   - name: Docker Engine
     package: {name: [docker-ce, docker-ce-cli, containerd.io, docker-buildx-plugin, docker-compose-plugin]}
   - name: Log rotation
