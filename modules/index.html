@@ -3,6 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self'; script-src 'self'; font-src 'self'; img-src 'self'; base-uri 'none'; form-action 'self'">
 <title>Modules - Proxer Hub</title>
 <meta name="description" content="Each one installs and configures software on a machine. It checks first and changes only what differs.">
@@ -12,126 +13,167 @@
 <link rel="canonical" href="https://bernotese.github.io/proxer-hub/modules/">
 <meta property="og:url" content="https://bernotese.github.io/proxer-hub/modules/">
 <link rel="icon" href="../assets/favicon.svg" type="image/svg+xml">
-<link rel="stylesheet" href="../assets/site.css?v=6974a7c972">
-<script src="../assets/site.js?v=6974a7c972"></script>
+<link rel="stylesheet" href="../assets/site.css?v=216fec28be">
+<script src="../assets/site.js?v=216fec28be"></script>
 </head>
 <body>
 <a class="skip" href="#main">Skip to content</a>
-<header class="top wide">
-  <a class="brand" href="../"><span class="orb"></span>Proxer Hub</a>
-  <nav aria-label="Main">
-<a href="../app-sets/">App sets</a>
-<a href="../modules/" aria-current="page">Modules</a>
-<a href="../images/">Images</a>
-<a href="../sets/">Module sets</a>
-<a href="https://github.com/Bernotese/proxer-hub">GitHub</a>
-  </nav>
-  <button id="theme" type="button" aria-label="Switch between light and dark"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z"/></svg></button>
-</header>
-<main id="main" class="wide">
-<div class="intro">
-  <h1>Modules</h1>
-  <p>Each one installs and configures software on a machine. It checks first and changes only what differs.</p>
-  <div class="find">
-    <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M11 4a7 7 0 1 0 0 14 7 7 0 0 0 0-14z"/><path d="m20 20-4-4"/></svg>
-    <input id="search" type="search" placeholder="Search modules" aria-label="Search modules" autocomplete="off">
-    <span id="found" role="status"></span>
+<div class="shell">
+  <header class="phone-bar">
+    <a class="brand" href="../">Proxer Hub</a>
+    <a class="icon-btn" href="../search/" aria-label="Search the hub"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M11 4a7 7 0 1 0 0 14 7 7 0 0 0 0-14z"/><path d="m20 20-4-4"/></svg></a>
+    <a class="icon-btn" href="https://github.com/Bernotese/proxer-hub" aria-label="GitHub"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m8 7-5 5 5 5"/><path d="m16 7 5 5-5 5"/></svg></a>
+    <button class="icon-btn" type="button" data-theme-switch aria-label="Switch between light and dark" title="Light or dark"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z"/></svg></button>
+  </header>
+  <aside class="side">
+    <a class="brand" href="../">Proxer Hub</a>
+    <form class="side-search" action="../search/" role="search">
+      <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M11 4a7 7 0 1 0 0 14 7 7 0 0 0 0-14z"/><path d="m20 20-4-4"/></svg><input name="q" type="search" placeholder="Search" aria-label="Search the hub" autocomplete="off"><kbd>/</kbd>
+    </form>
+    <nav aria-label="Main">
+      <a class="nav-link" href="../"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h7v9H4z"/><path d="M13 4h7v5h-7z"/><path d="M13 11h7v9h-7z"/><path d="M4 15h7v5H4z"/></svg><span>Overview</span></a>
+      <a class="nav-link" href="../app-sets/"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h7v7H4z"/><path d="M13 4h7v7h-7z"/><path d="M4 13h7v7H4z"/><path d="M13 13h7v7h-7z"/></svg><span>App sets</span></a>
+      <a class="nav-link" href="../modules/" aria-current="page"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h7v7H4z"/><path d="M13 13h7v7h-7z"/><path d="M17.5 4v6"/><path d="M14.5 7h6"/><path d="M4 13h7v7H4z"/></svg><span>Modules</span></a>
+      <a class="nav-link" href="../images/"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18z"/><path d="M12 10a2 2 0 1 0 0 4 2 2 0 0 0 0-4z"/></svg><span>Images</span></a>
+      <a class="nav-link" href="../sets/"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m12 3 9 5-9 5-9-5z"/><path d="m3 13 9 5 9-5"/><path d="m3 17.5 9 5 9-5"/></svg><span>Module sets</span></a>
+    </nav>
+    <div class="side-foot">
+      <a class="nav-link" href="https://github.com/Bernotese/proxer-hub"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m8 7-5 5 5 5"/><path d="m16 7 5 5-5 5"/></svg><span>GitHub</span></a>
+      <a class="nav-link" href="https://github.com/Bernotese/proxer"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11"/><path d="m7 10 5 5 5-5"/><path d="M5 20h14"/></svg><span>Get Proxer</span></a>
+      <div class="side-line"><button class="icon-btn" type="button" data-theme-switch aria-label="Switch between light and dark" title="Light or dark"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z"/></svg></button></div>
+    </div>
+  </aside>
+  <div class="page">
+    <main id="main">
+<div class="page-head">
+  <div>
+    <div class="title-row"><h1>Modules</h1><span><b>43</b> modules</span></div>
+    <p>Each one installs and configures software on a machine. It checks first and changes only what differs.</p>
   </div>
 </div>
-<div class="browse">
-  <div class="cats" role="group" aria-label="Filter by category">
-    <button type="button" data-filter="" aria-pressed="true">All modules</button>
-<button type="button" class="c-green" data-filter="Backup" aria-pressed="false"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18z"/><path d="M12 10a2 2 0 1 0 0 4 2 2 0 0 0 0-4z"/></svg>Backup<span>3</span></button>
-<button type="button" class="c-teal" data-filter="Containers" aria-pressed="false"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 3 7.5v9L12 21l9-4.5v-9z"/><path d="M3 7.5 12 12l9-4.5"/><path d="M12 12v9"/></svg>Containers<span>3</span></button>
-<button type="button" class="c-purple" data-filter="Databases" aria-pressed="false"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6c0-1.7 3.6-3 8-3s8 1.3 8 3-3.6 3-8 3-8-1.3-8-3z"/><path d="M4 6v12c0 1.7 3.6 3 8 3s8-1.3 8-3V6"/><path d="M4 12c0 1.7 3.6 3 8 3s8-1.3 8-3"/></svg>Databases<span>5</span></button>
-<button type="button" class="c-green" data-filter="Monitoring" aria-pressed="false"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12h4l3-8 4 16 3-8h4"/></svg>Monitoring<span>6</span></button>
-<button type="button" class="c-teal" data-filter="Network" aria-pressed="false"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 3h6v5H9z"/><path d="M3 16h6v5H3z"/><path d="M15 16h6v5h-6z"/><path d="M12 8v4"/><path d="M6 16v-4h12v4"/></svg>Network<span>5</span></button>
-<button type="button" class="c-red" data-filter="Security" aria-pressed="false"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 4 6v6c0 4.5 3.4 8.3 8 9 4.6-.7 8-4.5 8-9V6z"/><path d="m9 12 2 2 4-4"/></svg>Security<span>5</span></button>
-<button type="button" class="c-gray" data-filter="Storage" aria-pressed="false"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 4h4v2a2 2 0 1 0 4 0V4h3v6h-2a2 2 0 1 0 0 4h2v6h-6v-2a2 2 0 1 0-4 0v2H4v-6h2a2 2 0 1 0 0-4H4V4z"/></svg>Storage<span>1</span></button>
-<button type="button" class="c-blue" data-filter="System" aria-pressed="false"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h16v6H4z"/><path d="M4 14h16v6H4z"/><path d="M8 7h.01"/><path d="M8 17h.01"/></svg>System<span>12</span></button>
-<button type="button" class="c-amber" data-filter="Web" aria-pressed="false"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18z"/><path d="M3 12h18"/><path d="M12 3c2.5 2.6 3.8 5.6 3.8 9s-1.3 6.4-3.8 9c-2.5-2.6-3.8-5.6-3.8-9S9.5 5.6 12 3z"/></svg>Web<span>3</span></button>
-  </div>
-  <div id="results">
-    <p id="nothing" hidden>No modules match. <button type="button" id="reset">Show all modules</button></p>
-    <section class="group glass" data-group>
-      <h2 class="c-green"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18z"/><path d="M12 10a2 2 0 1 0 0 4 2 2 0 0 0 0-4z"/></svg>Backup</h2>
+<div class="find">
+  <input id="search" type="search" placeholder="Search modules" aria-label="Search modules" autocomplete="off">
+  <span id="found" role="status"></span>
+</div>
+<div class="filters" role="group" aria-label="Filter by category">
+  <button class="chip-btn" type="button" data-filter="" aria-pressed="true">All</button>
+<button class="chip-btn c-green" type="button" data-filter="Backup" aria-pressed="false"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18z"/><path d="M12 10a2 2 0 1 0 0 4 2 2 0 0 0 0-4z"/></svg>Backup<span>3</span></button>
+<button class="chip-btn c-teal" type="button" data-filter="Containers" aria-pressed="false"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 3 7.5v9L12 21l9-4.5v-9z"/><path d="M3 7.5 12 12l9-4.5"/><path d="M12 12v9"/></svg>Containers<span>3</span></button>
+<button class="chip-btn c-purple" type="button" data-filter="Databases" aria-pressed="false"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6c0-1.7 3.6-3 8-3s8 1.3 8 3-3.6 3-8 3-8-1.3-8-3z"/><path d="M4 6v12c0 1.7 3.6 3 8 3s8-1.3 8-3V6"/><path d="M4 12c0 1.7 3.6 3 8 3s8-1.3 8-3"/></svg>Databases<span>5</span></button>
+<button class="chip-btn c-green" type="button" data-filter="Monitoring" aria-pressed="false"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12h4l3-8 4 16 3-8h4"/></svg>Monitoring<span>6</span></button>
+<button class="chip-btn c-teal" type="button" data-filter="Network" aria-pressed="false"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 3h6v5H9z"/><path d="M3 16h6v5H3z"/><path d="M15 16h6v5h-6z"/><path d="M12 8v4"/><path d="M6 16v-4h12v4"/></svg>Network<span>5</span></button>
+<button class="chip-btn c-red" type="button" data-filter="Security" aria-pressed="false"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 4 6v6c0 4.5 3.4 8.3 8 9 4.6-.7 8-4.5 8-9V6z"/><path d="m9 12 2 2 4-4"/></svg>Security<span>5</span></button>
+<button class="chip-btn c-gray" type="button" data-filter="Storage" aria-pressed="false"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 4h4v2a2 2 0 1 0 4 0V4h3v6h-2a2 2 0 1 0 0 4h2v6h-6v-2a2 2 0 1 0-4 0v2H4v-6h2a2 2 0 1 0 0-4H4V4z"/></svg>Storage<span>1</span></button>
+<button class="chip-btn c-blue" type="button" data-filter="System" aria-pressed="false"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h16v6H4z"/><path d="M4 14h16v6H4z"/><path d="M8 7h.01"/><path d="M8 17h.01"/></svg>System<span>12</span></button>
+<button class="chip-btn c-amber" type="button" data-filter="Web" aria-pressed="false"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18z"/><path d="M3 12h18"/><path d="M12 3c2.5 2.6 3.8 5.6 3.8 9s-1.3 6.4-3.8 9c-2.5-2.6-3.8-5.6-3.8-9S9.5 5.6 12 3z"/></svg>Web<span>3</span></button>
+</div>
+<div id="results">
+  <p id="nothing" hidden>Nothing matches. <button type="button" id="reset">Show everything</button></p>
+  <section class="group" data-group>
+    <h2><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18z"/><path d="M12 10a2 2 0 1 0 0 4 2 2 0 0 0 0-4z"/></svg>Backup</h2>
+    <div class="sheet">
 <div class="row" data-in="Backup" data-search="database-dumps database dumps dumps every postgresql, mariadb and mysql database it finds once a day, on the machine and in docker containers. backup"><span class="tile c-green"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6c0-1.7 3.6-3 8-3s8 1.3 8 3-3.6 3-8 3-8-1.3-8-3z"/><path d="M4 6v12c0 1.7 3.6 3 8 3s8-1.3 8-3V6"/><path d="M4 12c0 1.7 3.6 3 8 3s8-1.3 8-3"/></svg></span><a class="name" href="database-dumps/">Database dumps</a><p>Dumps every PostgreSQL, MariaDB and MySQL database it finds once a day, on the machine and in Docker containers.</p><span class="ver">1.1.0</span></div>
 <div class="row" data-in="Backup" data-search="proxmox-backup-server proxmox backup server proxmox backup server with a datastore on a nas (nfs), and the accounts proxer and proxmox ve need. backup"><span class="tile c-green"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18z"/><path d="M12 10a2 2 0 1 0 0 4 2 2 0 0 0 0-4z"/></svg></span><a class="name" href="proxmox-backup-server/">Proxmox Backup Server</a><p>Proxmox Backup Server with a datastore on a NAS (NFS), and the accounts Proxer and Proxmox VE need.</p><span class="ver">1.1.0</span></div>
-<div class="row" data-in="Backup" data-search="restic-backup restic backup encrypted daily backup of folders to a nas, an s3 storage, an sftp or a rest server with restic. backup"><a class="tile logo" href="https://restic.net" title="restic website"><img src="../assets/logos/restic.png?v=6974a7c972" alt="restic website"></a><a class="name" href="restic-backup/">restic backup</a><p>Encrypted daily backup of folders to a NAS, an S3 storage, an SFTP or a REST server with restic.</p><span class="ver">1.1.0</span></div>
-    </section>
-    <section class="group glass" data-group>
-      <h2 class="c-teal"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 3 7.5v9L12 21l9-4.5v-9z"/><path d="M3 7.5 12 12l9-4.5"/><path d="M12 12v9"/></svg>Containers</h2>
+<div class="row" data-in="Backup" data-search="restic-backup restic backup encrypted daily backup of folders to a nas, an s3 storage, an sftp or a rest server with restic. backup"><a class="tile logo" href="https://restic.net" title="restic website"><img src="../assets/logos/restic.png?v=216fec28be" alt="restic website"></a><a class="name" href="restic-backup/">restic backup</a><p>Encrypted daily backup of folders to a NAS, an S3 storage, an SFTP or a REST server with restic.</p><span class="ver">1.1.0</span></div>
+    </div>
+  </section>
+  <section class="group" data-group>
+    <h2><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 3 7.5v9L12 21l9-4.5v-9z"/><path d="M3 7.5 12 12l9-4.5"/><path d="M12 12v9"/></svg>Containers</h2>
+    <div class="sheet">
 <div class="row" data-in="Containers" data-search="docker docker docker engine and the compose plugin from the official docker repository, with log rotation. containers"><span class="tile c-teal"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 3 7.5v9L12 21l9-4.5v-9z"/><path d="M3 7.5 12 12l9-4.5"/><path d="M12 12v9"/></svg></span><a class="name" href="docker/">Docker</a><p>Docker Engine and the compose plugin from the official Docker repository, with log rotation.</p><span class="ver">1.2.0</span></div>
 <div class="row" data-in="Containers" data-search="compose-app docker compose app runs one docker compose stack from a compose file you paste in. needs the docker module. containers"><span class="tile c-teal"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m12 3 9 5-9 5-9-5z"/><path d="m3 13 9 5 9-5"/><path d="m3 17.5 9 5 9-5"/></svg></span><a class="name" href="compose-app/">Docker Compose app</a><p>Runs one Docker Compose stack from a compose file you paste in. Needs the docker module.</p><span class="ver">1.2.0</span></div>
 <div class="row" data-in="Containers" data-search="container docker container runs one container with docker run, without a compose file. needs the docker module. containers"><span class="tile c-teal"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 3 7.5v9L12 21l9-4.5v-9z"/><path d="M3 7.5 12 12l9-4.5"/><path d="M12 12v9"/></svg></span><a class="name" href="container/">Docker container</a><p>Runs one container with docker run, without a compose file. Needs the docker module.</p><span class="ver">1.2.0</span></div>
-    </section>
-    <section class="group glass" data-group>
-      <h2 class="c-purple"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6c0-1.7 3.6-3 8-3s8 1.3 8 3-3.6 3-8 3-8-1.3-8-3z"/><path d="M4 6v12c0 1.7 3.6 3 8 3s8-1.3 8-3V6"/><path d="M4 12c0 1.7 3.6 3 8 3s8-1.3 8-3"/></svg>Databases</h2>
+    </div>
+  </section>
+  <section class="group" data-group>
+    <h2><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6c0-1.7 3.6-3 8-3s8 1.3 8 3-3.6 3-8 3-8-1.3-8-3z"/><path d="M4 6v12c0 1.7 3.6 3 8 3s8-1.3 8-3V6"/><path d="M4 12c0 1.7 3.6 3 8 3s8-1.3 8-3"/></svg>Databases</h2>
+    <div class="sheet">
 <div class="row" data-in="Databases" data-search="mariadb mariadb mariadb server from the distribution with one database and user if you want. databases"><span class="tile c-purple"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6c0-1.7 3.6-3 8-3s8 1.3 8 3-3.6 3-8 3-8-1.3-8-3z"/><path d="M4 6v12c0 1.7 3.6 3 8 3s8-1.3 8-3V6"/><path d="M4 12c0 1.7 3.6 3 8 3s8-1.3 8-3"/></svg></span><a class="name" href="mariadb/">MariaDB</a><p>MariaDB server from the distribution with one database and user if you want.</p><span class="ver">1.3.0</span></div>
 <div class="row" data-in="Databases" data-search="mysql-database mariadb or mysql database for an app one database with its own user on a mariadb or mysql server that is there already, installed or in a container. databases"><span class="tile c-purple"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6c0-1.7 3.6-3 8-3s8 1.3 8 3-3.6 3-8 3-8-1.3-8-3z"/><path d="M4 6v12c0 1.7 3.6 3 8 3s8-1.3 8-3V6"/><path d="M4 12c0 1.7 3.6 3 8 3s8-1.3 8-3"/></svg></span><a class="name" href="mysql-database/">MariaDB or MySQL database for an app</a><p>One database with its own user on a MariaDB or MySQL server that is there already, installed or in a container.</p><span class="ver">1.0.0</span></div>
 <div class="row" data-in="Databases" data-search="mysql mysql mysql community server from the official mysql repository with one database and user if you want. databases"><span class="tile c-purple"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6c0-1.7 3.6-3 8-3s8 1.3 8 3-3.6 3-8 3-8-1.3-8-3z"/><path d="M4 6v12c0 1.7 3.6 3 8 3s8-1.3 8-3V6"/><path d="M4 12c0 1.7 3.6 3 8 3s8-1.3 8-3"/></svg></span><a class="name" href="mysql/">MySQL</a><p>MySQL Community Server from the official MySQL repository with one database and user if you want.</p><span class="ver">1.2.0</span></div>
 <div class="row" data-in="Databases" data-search="postgresql postgresql postgresql from the distribution, with one database and its owner if you want. databases"><span class="tile c-purple"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6c0-1.7 3.6-3 8-3s8 1.3 8 3-3.6 3-8 3-8-1.3-8-3z"/><path d="M4 6v12c0 1.7 3.6 3 8 3s8-1.3 8-3V6"/><path d="M4 12c0 1.7 3.6 3 8 3s8-1.3 8-3"/></svg></span><a class="name" href="postgresql/">PostgreSQL</a><p>PostgreSQL from the distribution, with one database and its owner if you want.</p><span class="ver">1.2.0</span></div>
 <div class="row" data-in="Databases" data-search="postgresql-database postgresql database for an app one database with its own user on a postgresql server that is there already, installed or in a container. databases"><span class="tile c-purple"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6c0-1.7 3.6-3 8-3s8 1.3 8 3-3.6 3-8 3-8-1.3-8-3z"/><path d="M4 6v12c0 1.7 3.6 3 8 3s8-1.3 8-3V6"/><path d="M4 12c0 1.7 3.6 3 8 3s8-1.3 8-3"/></svg></span><a class="name" href="postgresql-database/">PostgreSQL database for an app</a><p>One database with its own user on a PostgreSQL server that is there already, installed or in a container.</p><span class="ver">1.0.0</span></div>
-    </section>
-    <section class="group glass" data-group>
-      <h2 class="c-green"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12h4l3-8 4 16 3-8h4"/></svg>Monitoring</h2>
+    </div>
+  </section>
+  <section class="group" data-group>
+    <h2><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12h4l3-8 4 16 3-8h4"/></svg>Monitoring</h2>
+    <div class="sheet">
 <div class="row" data-in="Monitoring" data-search="cadvisor container exporter (cadvisor) prometheus metrics of every docker container (cpu, memory, network, disk) on port 9338. needs the docker module. monitoring"><span class="tile c-green"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12h4l3-8 4 16 3-8h4"/></svg></span><a class="name" href="cadvisor/">Container exporter (cAdvisor)</a><p>Prometheus metrics of every Docker container (CPU, memory, network, disk) on port 9338. Needs the docker module.</p><span class="ver">1.1.0</span></div>
 <div class="row" data-in="Monitoring" data-search="grafana grafana grafana dashboards from the official grafana repository, with an optional prometheus data source. monitoring"><span class="tile c-green"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12h4l3-8 4 16 3-8h4"/></svg></span><a class="name" href="grafana/">Grafana</a><p>Grafana dashboards from the official Grafana repository, with an optional Prometheus data source.</p><span class="ver">1.1.0</span></div>
-<div class="row" data-in="Monitoring" data-search="mysql-exporter mysql and mariadb exporter prometheus metrics of the mariadb or mysql server on the same machine, on port 9104. monitoring"><a class="tile logo" href="https://prometheus.io" title="Prometheus website"><img src="../assets/logos/prometheus.svg?v=6974a7c972" alt="Prometheus website"></a><a class="name" href="mysql-exporter/">MySQL and MariaDB exporter</a><p>Prometheus metrics of the MariaDB or MySQL server on the same machine, on port 9104.</p><span class="ver">1.1.0</span></div>
-<div class="row" data-in="Monitoring" data-search="node-exporter node exporter prometheus node exporter for host metrics (cpu, memory, disks, network) on port 9100. monitoring"><a class="tile logo" href="https://prometheus.io" title="Prometheus website"><img src="../assets/logos/prometheus.svg?v=6974a7c972" alt="Prometheus website"></a><a class="name" href="node-exporter/">Node exporter</a><p>Prometheus node exporter for host metrics (CPU, memory, disks, network) on port 9100.</p><span class="ver">1.1.0</span></div>
+<div class="row" data-in="Monitoring" data-search="mysql-exporter mysql and mariadb exporter prometheus metrics of the mariadb or mysql server on the same machine, on port 9104. monitoring"><a class="tile logo" href="https://prometheus.io" title="Prometheus website"><img src="../assets/logos/prometheus.svg?v=216fec28be" alt="Prometheus website"></a><a class="name" href="mysql-exporter/">MySQL and MariaDB exporter</a><p>Prometheus metrics of the MariaDB or MySQL server on the same machine, on port 9104.</p><span class="ver">1.1.0</span></div>
+<div class="row" data-in="Monitoring" data-search="node-exporter node exporter prometheus node exporter for host metrics (cpu, memory, disks, network) on port 9100. monitoring"><a class="tile logo" href="https://prometheus.io" title="Prometheus website"><img src="../assets/logos/prometheus.svg?v=216fec28be" alt="Prometheus website"></a><a class="name" href="node-exporter/">Node exporter</a><p>Prometheus node exporter for host metrics (CPU, memory, disks, network) on port 9100.</p><span class="ver">1.1.0</span></div>
 <div class="row" data-in="Monitoring" data-search="postgres-exporter postgresql exporter prometheus metrics of the postgresql server on the same machine, on port 9187. monitoring"><span class="tile c-green"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12h4l3-8 4 16 3-8h4"/></svg></span><a class="name" href="postgres-exporter/">PostgreSQL exporter</a><p>Prometheus metrics of the PostgreSQL server on the same machine, on port 9187.</p><span class="ver">1.1.0</span></div>
-<div class="row" data-in="Monitoring" data-search="prometheus prometheus prometheus server that collects metrics from node exporters and other targets and keeps them for a set time. monitoring"><a class="tile logo" href="https://prometheus.io" title="Prometheus website"><img src="../assets/logos/prometheus.svg?v=6974a7c972" alt="Prometheus website"></a><a class="name" href="prometheus/">Prometheus</a><p>Prometheus server that collects metrics from node exporters and other targets and keeps them for a set time.</p><span class="ver">1.1.0</span></div>
-    </section>
-    <section class="group glass" data-group>
-      <h2 class="c-teal"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 3h6v5H9z"/><path d="M3 16h6v5H3z"/><path d="M15 16h6v5h-6z"/><path d="M12 8v4"/><path d="M6 16v-4h12v4"/></svg>Network</h2>
+<div class="row" data-in="Monitoring" data-search="prometheus prometheus prometheus server that collects metrics from node exporters and other targets and keeps them for a set time. monitoring"><a class="tile logo" href="https://prometheus.io" title="Prometheus website"><img src="../assets/logos/prometheus.svg?v=216fec28be" alt="Prometheus website"></a><a class="name" href="prometheus/">Prometheus</a><p>Prometheus server that collects metrics from node exporters and other targets and keeps them for a set time.</p><span class="ver">1.1.0</span></div>
+    </div>
+  </section>
+  <section class="group" data-group>
+    <h2><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 3h6v5H9z"/><path d="M3 16h6v5H3z"/><path d="M15 16h6v5h-6z"/><path d="M12 8v4"/><path d="M6 16v-4h12v4"/></svg>Network</h2>
+    <div class="sheet">
 <div class="row" data-in="Network" data-search="dhcp-server dhcp server hands out addresses, gateway and dns servers on one network of the machine (dnsmasq), e.g. the lan of a router. network"><span class="tile c-teal"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 3h6v5H9z"/><path d="M3 16h6v5H3z"/><path d="M15 16h6v5h-6z"/><path d="M12 8v4"/><path d="M6 16v-4h12v4"/></svg></span><a class="name" href="dhcp-server/">DHCP server</a><p>Hands out addresses, gateway and DNS servers on one network of the machine (dnsmasq), e.g. the LAN of a router.</p><span class="ver">1.1.0</span></div>
 <div class="row" data-in="Network" data-search="dns-forwarder dns forwarder answers dns queries on one network of the machine and forwards them upstream (dnsmasq), e.g. for the lan of a router. network"><span class="tile c-teal"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18z"/><path d="M3 12h18"/><path d="M12 3c2.5 2.6 3.8 5.6 3.8 9s-1.3 6.4-3.8 9c-2.5-2.6-3.8-5.6-3.8-9S9.5 5.6 12 3z"/></svg></span><a class="name" href="dns-forwarder/">DNS forwarder</a><p>Answers DNS queries on one network of the machine and forwards them upstream (dnsmasq), e.g. for the LAN of a router.</p><span class="ver">1.1.0</span></div>
 <div class="row" data-in="Network" data-search="port-forward port forwards forwards ports that arrive on the wan interface of a router to machines in the lan. network"><span class="tile c-teal"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 3h6v5H9z"/><path d="M3 16h6v5H3z"/><path d="M15 16h6v5h-6z"/><path d="M12 8v4"/><path d="M6 16v-4h12v4"/></svg></span><a class="name" href="port-forward/">Port forwards</a><p>Forwards ports that arrive on the WAN interface of a router to machines in the LAN.</p><span class="ver">1.1.0</span></div>
 <div class="row" data-in="Network" data-search="router router (forwarding and nat) turns the machine into a small router between two networks, e.g. an internal proxmox bridge and your home network. network"><span class="tile c-teal"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 3h6v5H9z"/><path d="M3 16h6v5H3z"/><path d="M15 16h6v5h-6z"/><path d="M12 8v4"/><path d="M6 16v-4h12v4"/></svg></span><a class="name" href="router/">Router (forwarding and NAT)</a><p>Turns the machine into a small router between two networks, e.g. an internal Proxmox bridge and your home network.</p><span class="ver">1.1.0</span></div>
 <div class="row" data-in="Network" data-search="router-firewall router firewall firewall of a router. forwarding is dropped except lan to wan and replies, and the router&#39;s own ports are limited. network"><span class="tile c-teal"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 4 6v6c0 4.5 3.4 8.3 8 9 4.6-.7 8-4.5 8-9V6z"/><path d="m9 12 2 2 4-4"/></svg></span><a class="name" href="router-firewall/">Router firewall</a><p>Firewall of a router. Forwarding is dropped except LAN to WAN and replies, and the router&#39;s own ports are limited.</p><span class="ver">1.1.0</span></div>
-    </section>
-    <section class="group glass" data-group>
-      <h2 class="c-red"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 4 6v6c0 4.5 3.4 8.3 8 9 4.6-.7 8-4.5 8-9V6z"/><path d="m9 12 2 2 4-4"/></svg>Security</h2>
+    </div>
+  </section>
+  <section class="group" data-group>
+    <h2><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 4 6v6c0 4.5 3.4 8.3 8 9 4.6-.7 8-4.5 8-9V6z"/><path d="m9 12 2 2 4-4"/></svg>Security</h2>
+    <div class="sheet">
 <div class="row" data-in="Security" data-search="firewall firewall (ufw) blocks incoming traffic except ssh and the ports you list. security"><span class="tile c-red"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 4 6v6c0 4.5 3.4 8.3 8 9 4.6-.7 8-4.5 8-9V6z"/><path d="m9 12 2 2 4-4"/></svg></span><a class="name" href="firewall/">Firewall (ufw)</a><p>Blocks incoming traffic except SSH and the ports you list.</p><span class="ver">1.1.0</span></div>
 <div class="row" data-in="Security" data-search="ssh-hardening ssh hardening ssh logins with keys only and no root password login. security"><span class="tile c-red"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m5 7 5 5-5 5"/><path d="M12 18h7"/></svg></span><a class="name" href="ssh-hardening/">SSH hardening</a><p>SSH logins with keys only and no root password login.</p><span class="ver">1.0.0</span></div>
 <div class="row" data-in="Security" data-search="ssh ssh server configures the openssh server (port, logins, forwarding, modern crypto, banner, extra keys) without locking proxer out. security"><span class="tile c-red"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m5 7 5 5-5 5"/><path d="M12 18h7"/></svg></span><a class="name" href="ssh/">SSH server</a><p>Configures the OpenSSH server (port, logins, forwarding, modern crypto, banner, extra keys) without locking Proxer out.</p><span class="ver">1.1.0</span></div>
 <div class="row" data-in="Security" data-search="sudo sudo who may use sudo, with or without a password, plus your own sudoers rules and sudo&#39;s defaults. security"><span class="tile c-red"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 4 6v6c0 4.5 3.4 8.3 8 9 4.6-.7 8-4.5 8-9V6z"/><path d="m9 12 2 2 4-4"/></svg></span><a class="name" href="sudo/">sudo</a><p>Who may use sudo, with or without a password, plus your own sudoers rules and sudo&#39;s defaults.</p><span class="ver">1.0.0</span></div>
 <div class="row" data-in="Security" data-search="ssl tls certificate puts a certificate from the secret store on the machine and reloads the services that use it. security"><span class="tile c-red"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 4 6v6c0 4.5 3.4 8.3 8 9 4.6-.7 8-4.5 8-9V6z"/><path d="m9 12 2 2 4-4"/></svg></span><a class="name" href="ssl/">TLS certificate</a><p>Puts a certificate from the secret store on the machine and reloads the services that use it.</p><span class="ver">1.0.1</span></div>
-    </section>
-    <section class="group glass" data-group>
-      <h2 class="c-gray"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 4h4v2a2 2 0 1 0 4 0V4h3v6h-2a2 2 0 1 0 0 4h2v6h-6v-2a2 2 0 1 0-4 0v2H4v-6h2a2 2 0 1 0 0-4H4V4z"/></svg>Storage</h2>
+    </div>
+  </section>
+  <section class="group" data-group>
+    <h2><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 4h4v2a2 2 0 1 0 4 0V4h3v6h-2a2 2 0 1 0 0 4h2v6h-6v-2a2 2 0 1 0-4 0v2H4v-6h2a2 2 0 1 0 0-4H4V4z"/></svg>Storage</h2>
+    <div class="sheet">
 <div class="row" data-in="Storage" data-search="nfs nfs mounts mounts nfs shares (e.g. from a nas) through /etc/fstab, optionally as systemd automounts. storage"><span class="tile c-gray"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6c0-1.7 3.6-3 8-3s8 1.3 8 3-3.6 3-8 3-8-1.3-8-3z"/><path d="M4 6v12c0 1.7 3.6 3 8 3s8-1.3 8-3V6"/><path d="M4 12c0 1.7 3.6 3 8 3s8-1.3 8-3"/></svg></span><a class="name" href="nfs/">NFS mounts</a><p>Mounts NFS shares (e.g. from a NAS) through /etc/fstab, optionally as systemd automounts.</p><span class="ver">1.2.0</span></div>
-    </section>
-    <section class="group glass" data-group>
-      <h2 class="c-blue"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h16v6H4z"/><path d="M4 14h16v6H4z"/><path d="M8 7h.01"/><path d="M8 17h.01"/></svg>System</h2>
+    </div>
+  </section>
+  <section class="group" data-group>
+    <h2><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h16v6H4z"/><path d="M4 14h16v6H4z"/><path d="M8 7h.01"/><path d="M8 17h.01"/></svg>System</h2>
+    <div class="sheet">
 <div class="row" data-in="System" data-search="apt apt packages packages every machine should have, package sources, an apt proxy and optional upgrades on every run. system"><span class="tile c-blue"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 3 7.5v9L12 21l9-4.5v-9z"/><path d="M3 7.5 12 12l9-4.5"/><path d="M12 12v9"/></svg></span><a class="name" href="apt/">APT packages</a><p>Packages every machine should have, package sources, an APT proxy and optional upgrades on every run.</p><span class="ver">1.0.0</span></div>
 <div class="row" data-in="System" data-search="disks disks and file systems partitions, formats and mounts the data disks of a vm as its disk layout says (hardware tab of the machine). system"><span class="tile c-blue"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6c0-1.7 3.6-3 8-3s8 1.3 8 3-3.6 3-8 3-8-1.3-8-3z"/><path d="M4 6v12c0 1.7 3.6 3 8 3s8-1.3 8-3V6"/><path d="M4 12c0 1.7 3.6 3 8 3s8-1.3 8-3"/></svg></span><a class="name" href="disks/">Disks and file systems</a><p>Partitions, formats and mounts the data disks of a VM as its disk layout says (Hardware tab of the machine).</p><span class="ver">1.0.0</span></div>
 <div class="row" data-in="System" data-search="journald journal (journald) limits how much disk space and time the systemd journal keeps. system"><span class="tile c-blue"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12h4l3-8 4 16 3-8h4"/></svg></span><a class="name" href="journald/">Journal (journald)</a><p>Limits how much disk space and time the systemd journal keeps.</p><span class="ver">1.0.0</span></div>
 <div class="row" data-in="System" data-search="logrotate log rotation (logrotate) how often log files are rotated, how many are kept, and rotation for your own log files. system"><span class="tile c-blue"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12h4l3-8 4 16 3-8h4"/></svg></span><a class="name" href="logrotate/">Log rotation (logrotate)</a><p>How often log files are rotated, how many are kept, and rotation for your own log files.</p><span class="ver">1.0.0</span></div>
 <div class="row" data-in="System" data-search="motd login message (motd) replaces the distribution&#39;s login message with a fast, colourful status screen for the machine. system"><span class="tile c-blue"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m5 7 5 5-5 5"/><path d="M12 18h7"/></svg></span><a class="name" href="motd/">Login message (MOTD)</a><p>Replaces the distribution&#39;s login message with a fast, colourful status screen for the machine.</p><span class="ver">1.0.0</span></div>
-<div class="row" data-in="System" data-search="qemu-guest-agent qemu guest agent the guest agent proxmox uses to read addresses and shut the machine down cleanly. system"><a class="tile logo" href="https://www.qemu.org" title="QEMU website"><img src="../assets/logos/qemu.svg?v=6974a7c972" alt="QEMU website"></a><a class="name" href="qemu-guest-agent/">QEMU guest agent</a><p>The guest agent Proxmox uses to read addresses and shut the machine down cleanly.</p><span class="ver">1.1.0</span></div>
+<div class="row" data-in="System" data-search="qemu-guest-agent qemu guest agent the guest agent proxmox uses to read addresses and shut the machine down cleanly. system"><a class="tile logo" href="https://www.qemu.org" title="QEMU website"><img src="../assets/logos/qemu.svg?v=216fec28be" alt="QEMU website"></a><a class="name" href="qemu-guest-agent/">QEMU guest agent</a><p>The guest agent Proxmox uses to read addresses and shut the machine down cleanly.</p><span class="ver">1.1.0</span></div>
 <div class="row" data-in="System" data-search="remove-snap remove snap removes snapd from ubuntu and keeps apt from installing it again. system"><span class="tile c-blue"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 3 7.5v9L12 21l9-4.5v-9z"/><path d="m7.5 5.3 9 4.5"/><path d="M3 7.5 12 12l9-4.5"/><path d="M12 12v9"/></svg></span><a class="name" href="remove-snap/">Remove Snap</a><p>Removes snapd from Ubuntu and keeps APT from installing it again.</p><span class="ver">1.0.0</span></div>
 <div class="row" data-in="System" data-search="chrony time server (chrony) keeps the machine&#39;s clock exact with chrony and serves the time to your network over ntp. system"><span class="tile c-blue"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h16v6H4z"/><path d="M4 14h16v6H4z"/><path d="M8 7h.01"/><path d="M8 17h.01"/></svg></span><a class="name" href="chrony/">Time server (chrony)</a><p>Keeps the machine&#39;s clock exact with chrony and serves the time to your network over NTP.</p><span class="ver">1.1.0</span></div>
 <div class="row" data-in="System" data-search="timezone timezone sets the machine&#39;s timezone. system"><span class="tile c-blue"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h16v6H4z"/><path d="M4 14h16v6H4z"/><path d="M8 7h.01"/><path d="M8 17h.01"/></svg></span><a class="name" href="timezone/">Timezone</a><p>Sets the machine&#39;s timezone.</p><span class="ver">1.0.0</span></div>
 <div class="row" data-in="System" data-search="unattended-upgrades unattended upgrades installs security updates automatically every day, with an optional reboot when one needs it. system"><span class="tile c-blue"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 4 6v6c0 4.5 3.4 8.3 8 9 4.6-.7 8-4.5 8-9V6z"/><path d="m9 12 2 2 4-4"/></svg></span><a class="name" href="unattended-upgrades/">Unattended upgrades</a><p>Installs security updates automatically every day, with an optional reboot when one needs it.</p><span class="ver">1.0.0</span></div>
 <div class="row" data-in="System" data-search="users users login users with their ssh keys and, if wanted, sudo. removes the ones you list as gone. system"><span class="tile c-blue"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8z"/><path d="M3 21v-1a6 6 0 0 1 12 0v1"/><path d="M16 3.1a4 4 0 0 1 0 7.8"/><path d="M21 21v-1a6 6 0 0 0-4-5.7"/></svg></span><a class="name" href="users/">Users</a><p>Login users with their SSH keys and, if wanted, sudo. Removes the ones you list as gone.</p><span class="ver">1.0.0</span></div>
-<div class="row" data-in="System" data-search="zsh zsh zsh with autosuggestions, syntax highlighting, a fast git-aware prompt and sane defaults for every user. system"><a class="tile logo" href="https://www.zsh.org" title="Zsh website"><img src="../assets/logos/zsh.svg?v=6974a7c972" alt="Zsh website"></a><a class="name" href="zsh/">Zsh</a><p>Zsh with autosuggestions, syntax highlighting, a fast git-aware prompt and sane defaults for every user.</p><span class="ver">1.0.0</span></div>
-    </section>
-    <section class="group glass" data-group>
-      <h2 class="c-amber"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18z"/><path d="M3 12h18"/><path d="M12 3c2.5 2.6 3.8 5.6 3.8 9s-1.3 6.4-3.8 9c-2.5-2.6-3.8-5.6-3.8-9S9.5 5.6 12 3z"/></svg>Web</h2>
+<div class="row" data-in="System" data-search="zsh zsh zsh with autosuggestions, syntax highlighting, a fast git-aware prompt and sane defaults for every user. system"><a class="tile logo" href="https://www.zsh.org" title="Zsh website"><img src="../assets/logos/zsh.svg?v=216fec28be" alt="Zsh website"></a><a class="name" href="zsh/">Zsh</a><p>Zsh with autosuggestions, syntax highlighting, a fast git-aware prompt and sane defaults for every user.</p><span class="ver">1.0.0</span></div>
+    </div>
+  </section>
+  <section class="group" data-group>
+    <h2><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18z"/><path d="M3 12h18"/><path d="M12 3c2.5 2.6 3.8 5.6 3.8 9s-1.3 6.4-3.8 9c-2.5-2.6-3.8-5.6-3.8-9S9.5 5.6 12 3z"/></svg>Web</h2>
+    <div class="sheet">
 <div class="row" data-in="Web" data-search="apache apache apache http server with a static site or a reverse proxy. web"><span class="tile c-amber"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18z"/><path d="M3 12h18"/><path d="M12 3c2.5 2.6 3.8 5.6 3.8 9s-1.3 6.4-3.8 9c-2.5-2.6-3.8-5.6-3.8-9S9.5 5.6 12 3z"/></svg></span><a class="name" href="apache/">Apache</a><p>Apache HTTP server with a static site or a reverse proxy.</p><span class="ver">1.1.0</span></div>
 <div class="row" data-in="Web" data-search="caddy caddy caddy web server and reverse proxy that gets its https certificates by itself. web"><span class="tile c-amber"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18z"/><path d="M3 12h18"/><path d="M12 3c2.5 2.6 3.8 5.6 3.8 9s-1.3 6.4-3.8 9c-2.5-2.6-3.8-5.6-3.8-9S9.5 5.6 12 3z"/></svg></span><a class="name" href="caddy/">Caddy</a><p>Caddy web server and reverse proxy that gets its HTTPS certificates by itself.</p><span class="ver">1.1.0</span></div>
 <div class="row" data-in="Web" data-search="nginx nginx nginx web server with a static site or a reverse proxy. web"><span class="tile c-amber"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18z"/><path d="M3 12h18"/><path d="M12 3c2.5 2.6 3.8 5.6 3.8 9s-1.3 6.4-3.8 9c-2.5-2.6-3.8-5.6-3.8-9S9.5 5.6 12 3z"/></svg></span><a class="name" href="nginx/">Nginx</a><p>Nginx web server with a static site or a reverse proxy.</p><span class="ver">1.1.0</span></div>
-    </section>
-  </div>
+    </div>
+  </section>
 </div>
-</main>
-<footer class="foot wide">
-  Everything here is open source under the Apache License 2.0.
-  <a href="https://github.com/Bernotese/proxer-hub#contributing-a-module">Contribute a module</a> or
-  <a href="https://github.com/Bernotese/proxer">get Proxer</a>.
-  Product names and logos belong to their owners, who do not endorse this site.
-  <a href="../logos/">About the logos</a>
-</footer>
+    </main>
+    <footer class="foot">
+      Everything here is open source under the Apache License 2.0.
+      <a href="https://github.com/Bernotese/proxer-hub#contributing-a-module">Contribute a module</a> or
+      <a href="https://github.com/Bernotese/proxer">get Proxer</a>.
+      Product names and logos belong to their owners, who do not endorse this site.
+      <a href="../logos/">About the logos</a>
+    </footer>
+  </div>
+  <nav class="bottom-bar" aria-label="Main, short">
+    <a class="nav-link" href="../"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h7v9H4z"/><path d="M13 4h7v5h-7z"/><path d="M13 11h7v9h-7z"/><path d="M4 15h7v5H4z"/></svg><span>Overview</span></a>
+    <a class="nav-link" href="../app-sets/"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h7v7H4z"/><path d="M13 4h7v7h-7z"/><path d="M4 13h7v7H4z"/><path d="M13 13h7v7h-7z"/></svg><span>App sets</span></a>
+    <a class="nav-link" href="../modules/" aria-current="page"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h7v7H4z"/><path d="M13 13h7v7h-7z"/><path d="M17.5 4v6"/><path d="M14.5 7h6"/><path d="M4 13h7v7H4z"/></svg><span>Modules</span></a>
+    <a class="nav-link" href="../images/"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18z"/><path d="M12 10a2 2 0 1 0 0 4 2 2 0 0 0 0-4z"/></svg><span>Images</span></a>
+    <a class="nav-link" href="../sets/"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m12 3 9 5-9 5-9-5z"/><path d="m3 13 9 5 9-5"/><path d="m3 17.5 9 5 9-5"/></svg><span>Sets</span></a>
+  </nav>
+</div>
 </body>
 </html>

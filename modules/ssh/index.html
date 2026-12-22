@@ -3,6 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self'; script-src 'self'; font-src 'self'; img-src 'self'; base-uri 'none'; form-action 'self'">
 <title>SSH server - Proxer Hub</title>
 <meta name="description" content="Configures the OpenSSH server (port, logins, forwarding, modern crypto, banner, extra keys) without locking Proxer out.">
@@ -12,44 +13,59 @@
 <link rel="canonical" href="https://bernotese.github.io/proxer-hub/modules/ssh/">
 <meta property="og:url" content="https://bernotese.github.io/proxer-hub/modules/ssh/">
 <link rel="icon" href="../../assets/favicon.svg" type="image/svg+xml">
-<link rel="stylesheet" href="../../assets/site.css?v=6974a7c972">
-<script src="../../assets/site.js?v=6974a7c972"></script>
+<link rel="stylesheet" href="../../assets/site.css?v=216fec28be">
+<script src="../../assets/site.js?v=216fec28be"></script>
 </head>
 <body>
 <a class="skip" href="#main">Skip to content</a>
-<header class="top wide">
-  <a class="brand" href="../../"><span class="orb"></span>Proxer Hub</a>
-  <nav aria-label="Main">
-<a href="../../app-sets/">App sets</a>
-<a href="../../modules/" aria-current="true">Modules</a>
-<a href="../../images/">Images</a>
-<a href="../../sets/">Module sets</a>
-<a href="https://github.com/Bernotese/proxer-hub">GitHub</a>
-  </nav>
-  <button id="theme" type="button" aria-label="Switch between light and dark"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z"/></svg></button>
-</header>
-<main id="main" class="wide">
-<p class="crumbs"><a href="../">Modules</a> / <a href="../?group=Security">Security</a></p>
+<div class="shell">
+  <header class="phone-bar">
+    <a class="brand" href="../../">Proxer Hub</a>
+    <a class="icon-btn" href="../../search/" aria-label="Search the hub"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M11 4a7 7 0 1 0 0 14 7 7 0 0 0 0-14z"/><path d="m20 20-4-4"/></svg></a>
+    <a class="icon-btn" href="https://github.com/Bernotese/proxer-hub" aria-label="GitHub"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m8 7-5 5 5 5"/><path d="m16 7 5 5-5 5"/></svg></a>
+    <button class="icon-btn" type="button" data-theme-switch aria-label="Switch between light and dark" title="Light or dark"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z"/></svg></button>
+  </header>
+  <aside class="side">
+    <a class="brand" href="../../">Proxer Hub</a>
+    <form class="side-search" action="../../search/" role="search">
+      <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M11 4a7 7 0 1 0 0 14 7 7 0 0 0 0-14z"/><path d="m20 20-4-4"/></svg><input name="q" type="search" placeholder="Search" aria-label="Search the hub" autocomplete="off"><kbd>/</kbd>
+    </form>
+    <nav aria-label="Main">
+      <a class="nav-link" href="../../"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h7v9H4z"/><path d="M13 4h7v5h-7z"/><path d="M13 11h7v9h-7z"/><path d="M4 15h7v5H4z"/></svg><span>Overview</span></a>
+      <a class="nav-link" href="../../app-sets/"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h7v7H4z"/><path d="M13 4h7v7h-7z"/><path d="M4 13h7v7H4z"/><path d="M13 13h7v7h-7z"/></svg><span>App sets</span></a>
+      <a class="nav-link" href="../../modules/" aria-current="true"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h7v7H4z"/><path d="M13 13h7v7h-7z"/><path d="M17.5 4v6"/><path d="M14.5 7h6"/><path d="M4 13h7v7H4z"/></svg><span>Modules</span></a>
+      <a class="nav-link" href="../../images/"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18z"/><path d="M12 10a2 2 0 1 0 0 4 2 2 0 0 0 0-4z"/></svg><span>Images</span></a>
+      <a class="nav-link" href="../../sets/"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m12 3 9 5-9 5-9-5z"/><path d="m3 13 9 5 9-5"/><path d="m3 17.5 9 5 9-5"/></svg><span>Module sets</span></a>
+    </nav>
+    <div class="side-foot">
+      <a class="nav-link" href="https://github.com/Bernotese/proxer-hub"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m8 7-5 5 5 5"/><path d="m16 7 5 5-5 5"/></svg><span>GitHub</span></a>
+      <a class="nav-link" href="https://github.com/Bernotese/proxer"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11"/><path d="m7 10 5 5 5-5"/><path d="M5 20h14"/></svg><span>Get Proxer</span></a>
+      <div class="side-line"><button class="icon-btn" type="button" data-theme-switch aria-label="Switch between light and dark" title="Light or dark"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z"/></svg></button></div>
+    </div>
+  </aside>
+  <div class="page">
+    <main id="main">
+<a class="back" href="../"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg>Modules</a>
 <div class="head">
   <span class="tile c-red"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m5 7 5 5-5 5"/><path d="M12 18h7"/></svg></span>
   <div>
-    <h1>SSH server</h1>
+    <div class="title-row"><h1>SSH server</h1><span>1.1.0</span><span><a href="../?group=Security">Security</a></span></div>
     <p>Configures the OpenSSH server (port, logins, forwarding, modern crypto, banner, extra keys) without locking Proxer out.</p>
   </div>
 </div>
-<div class="module">
+<div class="detail">
   <article>
     <section>
       <h2>Good to know</h2>
-      <div class="text"><p>Writes /etc/ssh/sshd_config.d/05-proxer-ssh.conf. sshd uses the first value it reads for most settings and reads the drop-ins in name order, so this file wins over the main sshd_config, cloud-init&#39;s 50-cloud-init.conf and the SSH hardening module&#39;s 10-proxer.conf. The new file is checked with <code>sshd -t</code> before it is put in place: when sshd rejects it, the old file stays and the step fails with sshd&#39;s message. sshd is then reloaded (on Ubuntu 22.10 and later, where ssh.socket listens instead of sshd, the socket is restarted when the port changes).</p>
+      <div class="notes sheet"><div class="text"><p>Writes /etc/ssh/sshd_config.d/05-proxer-ssh.conf. sshd uses the first value it reads for most settings and reads the drop-ins in name order, so this file wins over the main sshd_config, cloud-init&#39;s 50-cloud-init.conf and the SSH hardening module&#39;s 10-proxer.conf. The new file is checked with <code>sshd -t</code> before it is put in place: when sshd rejects it, the old file stays and the step fails with sshd&#39;s message. sshd is then reloaded (on Ubuntu 22.10 and later, where ssh.socket listens instead of sshd, the socket is restarted when the port changes).</p>
 <p>Proxer keeps access: public key login stays on, the machine&#39;s user (Access tab) is always added to &#34;Allowed users&#34; and its group to &#34;Allowed groups&#34;, and root login is never turned off while Proxer logs in as root. sshd always listens on the SSH port of the machine (Access tab, 22 by default) as well as on the port set here.</p>
 <p>Changing the port: set it here and tick the confirmation, then run Configure. sshd now listens on both ports. Then set the same port as the machine&#39;s SSH port (Access tab) and run Configure again: Proxer connects on the new port and sshd stops listening on the old one. With the firewall module (ufw) on the machine, the new port is allowed in ufw as well. Your own SSH clients need <code>-p &lt;port&gt;</code> or a <code>Port</code> line in ~/.ssh/config.</p>
 <p>Modern crypto limits key exchange, ciphers and MACs to current algorithms (curve25519, sntrup761 and, on OpenSSH 9.9+, ML-KEM; ChaCha20-Poly1305 and AES-GCM/CTR; encrypt-then-MAC SHA-2). Very old clients (OpenSSH before 6.5, old PuTTY) may then fail to connect.</p>
-<p>Extra keys: one per line as <code>user key</code>, e.g. <code>alice ssh-ed25519 AAAA... laptop</code>. Keys are added to the user&#39;s ~/.ssh/authorized_keys; keys taken out of the list stay until removed by hand.</p></div>
+<p>Extra keys: one per line as <code>user key</code>, e.g. <code>alice ssh-ed25519 AAAA... laptop</code>. Keys are added to the user&#39;s ~/.ssh/authorized_keys; keys taken out of the list stay until removed by hand.</p></div></div>
     </section>
     <section>
       <h2>Settings</h2>
-      <div class="glass">
+      <div class="sheet">
         <div class="input">
           <div class="line"><h3>Port</h3><code>port</code><span>int</span></div>
 <p>Default: <code>22</code></p>        </div>
@@ -112,7 +128,7 @@
     <section>
       <h2>What it does on the machine</h2>
       <p class="hint">The steps run in this order. Open one to see exactly what it does.</p>
-      <ol class="steps glass">
+      <ol class="steps sheet">
 <li><details><summary>Port change confirmed<span>command</span></summary><pre tabindex="0">when: inputs.port != 22 and not inputs.confirm_port
 command:
   cmd: &#39;echo &#34;Port {{ inputs.port }}: tick &#39;&#39;I changed the port on purpose&#39;&#39; to use a port other than
@@ -173,15 +189,15 @@ command:
     <section>
       <h2>What must answer afterwards</h2>
       <p class="hint">Proxer checks this on the machine after every run and then every few minutes.</p>
-      <ol class="steps glass">
+      <ol class="steps sheet">
 <li><details><summary>SSH port<span>command</span></summary><pre tabindex="0">command: ss -Hltn &#39;sport = :{{ inputs.port }}&#39; | grep -q . || { echo &#34;nothing listens on port {{ inputs.port
   }}&#34;; exit 1; }</pre></details></li>
       </ol>
     </section>
   </article>
-  <aside class="side glass">
+  <aside class="aside sheet">
     <h3>Install</h3>
-    <div class="cmd"><code>proxer hub install ssh</code><button type="button" data-copy="proxer hub install ssh">Copy</button></div>
+    <div class="cmd"><code>proxer hub install ssh</code><button class="btn" type="button" data-copy="proxer hub install ssh">Copy</button></div>
     <p>Or in Proxer under Modules, Hub.</p>
     <dl class="facts">
 <dt>Ports</dt><dd><div>22/tcp SSH</div></dd>      <dt>Runs on</dt><dd>Ubuntu, Debian</dd>
@@ -193,13 +209,22 @@ command:
     </dl>
   </aside>
 </div>
-</main>
-<footer class="foot wide">
-  Everything here is open source under the Apache License 2.0.
-  <a href="https://github.com/Bernotese/proxer-hub#contributing-a-module">Contribute a module</a> or
-  <a href="https://github.com/Bernotese/proxer">get Proxer</a>.
-  Product names and logos belong to their owners, who do not endorse this site.
-  <a href="../../logos/">About the logos</a>
-</footer>
+    </main>
+    <footer class="foot">
+      Everything here is open source under the Apache License 2.0.
+      <a href="https://github.com/Bernotese/proxer-hub#contributing-a-module">Contribute a module</a> or
+      <a href="https://github.com/Bernotese/proxer">get Proxer</a>.
+      Product names and logos belong to their owners, who do not endorse this site.
+      <a href="../../logos/">About the logos</a>
+    </footer>
+  </div>
+  <nav class="bottom-bar" aria-label="Main, short">
+    <a class="nav-link" href="../../"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h7v9H4z"/><path d="M13 4h7v5h-7z"/><path d="M13 11h7v9h-7z"/><path d="M4 15h7v5H4z"/></svg><span>Overview</span></a>
+    <a class="nav-link" href="../../app-sets/"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h7v7H4z"/><path d="M13 4h7v7h-7z"/><path d="M4 13h7v7H4z"/><path d="M13 13h7v7h-7z"/></svg><span>App sets</span></a>
+    <a class="nav-link" href="../../modules/" aria-current="true"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h7v7H4z"/><path d="M13 13h7v7h-7z"/><path d="M17.5 4v6"/><path d="M14.5 7h6"/><path d="M4 13h7v7H4z"/></svg><span>Modules</span></a>
+    <a class="nav-link" href="../../images/"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18z"/><path d="M12 10a2 2 0 1 0 0 4 2 2 0 0 0 0-4z"/></svg><span>Images</span></a>
+    <a class="nav-link" href="../../sets/"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m12 3 9 5-9 5-9-5z"/><path d="m3 13 9 5 9-5"/><path d="m3 17.5 9 5 9-5"/></svg><span>Sets</span></a>
+  </nav>
+</div>
 </body>
 </html>

@@ -3,6 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self'; script-src 'self'; font-src 'self'; img-src 'self'; base-uri 'none'; form-action 'self'">
 <title>Paperless-ngx - Proxer Hub</title>
 <meta name="description" content="Document archive with full-text search. Scans and PDFs are read, sorted and found again.">
@@ -12,43 +13,58 @@
 <link rel="canonical" href="https://bernotese.github.io/proxer-hub/app-sets/paperless-ngx/">
 <meta property="og:url" content="https://bernotese.github.io/proxer-hub/app-sets/paperless-ngx/">
 <link rel="icon" href="../../assets/favicon.svg" type="image/svg+xml">
-<link rel="stylesheet" href="../../assets/site.css?v=6974a7c972">
-<script src="../../assets/site.js?v=6974a7c972"></script>
+<link rel="stylesheet" href="../../assets/site.css?v=216fec28be">
+<script src="../../assets/site.js?v=216fec28be"></script>
 </head>
 <body>
 <a class="skip" href="#main">Skip to content</a>
-<header class="top wide">
-  <a class="brand" href="../../"><span class="orb"></span>Proxer Hub</a>
-  <nav aria-label="Main">
-<a href="../../app-sets/" aria-current="true">App sets</a>
-<a href="../../modules/">Modules</a>
-<a href="../../images/">Images</a>
-<a href="../../sets/">Module sets</a>
-<a href="https://github.com/Bernotese/proxer-hub">GitHub</a>
-  </nav>
-  <button id="theme" type="button" aria-label="Switch between light and dark"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z"/></svg></button>
-</header>
-<main id="main" class="wide">
-<p class="crumbs"><a href="../">App sets</a> / <a href="../?group=Documents">Documents</a></p>
+<div class="shell">
+  <header class="phone-bar">
+    <a class="brand" href="../../">Proxer Hub</a>
+    <a class="icon-btn" href="../../search/" aria-label="Search the hub"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M11 4a7 7 0 1 0 0 14 7 7 0 0 0 0-14z"/><path d="m20 20-4-4"/></svg></a>
+    <a class="icon-btn" href="https://github.com/Bernotese/proxer-hub" aria-label="GitHub"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m8 7-5 5 5 5"/><path d="m16 7 5 5-5 5"/></svg></a>
+    <button class="icon-btn" type="button" data-theme-switch aria-label="Switch between light and dark" title="Light or dark"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z"/></svg></button>
+  </header>
+  <aside class="side">
+    <a class="brand" href="../../">Proxer Hub</a>
+    <form class="side-search" action="../../search/" role="search">
+      <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M11 4a7 7 0 1 0 0 14 7 7 0 0 0 0-14z"/><path d="m20 20-4-4"/></svg><input name="q" type="search" placeholder="Search" aria-label="Search the hub" autocomplete="off"><kbd>/</kbd>
+    </form>
+    <nav aria-label="Main">
+      <a class="nav-link" href="../../"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h7v9H4z"/><path d="M13 4h7v5h-7z"/><path d="M13 11h7v9h-7z"/><path d="M4 15h7v5H4z"/></svg><span>Overview</span></a>
+      <a class="nav-link" href="../../app-sets/" aria-current="true"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h7v7H4z"/><path d="M13 4h7v7h-7z"/><path d="M4 13h7v7H4z"/><path d="M13 13h7v7h-7z"/></svg><span>App sets</span></a>
+      <a class="nav-link" href="../../modules/"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h7v7H4z"/><path d="M13 13h7v7h-7z"/><path d="M17.5 4v6"/><path d="M14.5 7h6"/><path d="M4 13h7v7H4z"/></svg><span>Modules</span></a>
+      <a class="nav-link" href="../../images/"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18z"/><path d="M12 10a2 2 0 1 0 0 4 2 2 0 0 0 0-4z"/></svg><span>Images</span></a>
+      <a class="nav-link" href="../../sets/"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m12 3 9 5-9 5-9-5z"/><path d="m3 13 9 5 9-5"/><path d="m3 17.5 9 5 9-5"/></svg><span>Module sets</span></a>
+    </nav>
+    <div class="side-foot">
+      <a class="nav-link" href="https://github.com/Bernotese/proxer-hub"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m8 7-5 5 5 5"/><path d="m16 7 5 5-5 5"/></svg><span>GitHub</span></a>
+      <a class="nav-link" href="https://github.com/Bernotese/proxer"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11"/><path d="m7 10 5 5 5-5"/><path d="M5 20h14"/></svg><span>Get Proxer</span></a>
+      <div class="side-line"><button class="icon-btn" type="button" data-theme-switch aria-label="Switch between light and dark" title="Light or dark"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z"/></svg></button></div>
+    </div>
+  </aside>
+  <div class="page">
+    <main id="main">
+<a class="back" href="../"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg>App sets</a>
 <div class="head">
   <span class="tile c-blue"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M14 3H6v18h12V7z"/><path d="M14 3v4h4"/><path d="M9 13h6"/><path d="M9 17h6"/></svg></span>
   <div>
-    <h1>Paperless-ngx</h1>
+    <div class="title-row"><h1>Paperless-ngx</h1><span>1.0.0</span><span><a href="../?group=Documents">Documents</a></span></div>
     <p>Document archive with full-text search. Scans and PDFs are read, sorted and found again.</p>
   </div>
 </div>
-<div class="module">
+<div class="detail">
   <article>
     <section>
       <h2>Good to know</h2>
-      <div class="text"><p>Log in with the administrator you name here. Proxer generates the password: it is in the secret store under <code>inputs/_app.&lt;app&gt;/admin_password</code>. Both are used on the first start only, so change them in Paperless-ngx afterwards.</p>
+      <div class="notes sheet"><div class="text"><p>Log in with the administrator you name here. Proxer generates the password: it is in the secret store under <code>inputs/_app.&lt;app&gt;/admin_password</code>. Both are used on the first start only, so change them in Paperless-ngx afterwards.</p>
 <p>What you put into the inbox folder is read, filed and deleted from there. On a NAS share new files are looked for every 60 seconds.</p>
 <p>With a DNS name Paperless-ngx answers under that name only, no longer under the address of the machine.</p>
-<p>Removing the app keeps the documents, the search index and the database.</p></div>
+<p>Removing the app keeps the documents, the search index and the database.</p></div></div>
     </section>
     <section>
       <h2>What Proxer asks</h2>
-      <div class="glass">
+      <div class="sheet">
         <div class="input">
           <div class="line"><h3>Database</h3><span>PostgreSQL 14 or newer</span></div>
 <p>In a container of its own (default)</p><p>On a server you have already</p><p>On a new server that other apps can use too</p>        </div>
@@ -85,7 +101,7 @@
     <section>
       <h2>Containers</h2>
       <p class="hint">With the default answers.</p>
-      <ul class="files glass">
+      <ul class="files sheet">
 <li><code>ghcr.io/paperless-ngx/paperless-ngx:3.6.3</code></li>
 <li><code>docker.io/valkey/valkey:9.1-alpine</code></li>
 <li><code>docker.io/library/postgres:18.4</code></li>
@@ -94,7 +110,7 @@
     <section>
       <h2>Files of the set</h2>
       <p class="hint">Everything the set consists of. The commands are in its modules.</p>
-      <ol class="steps glass">
+      <ol class="steps sheet">
 <li><details><summary>set.yaml</summary><pre tabindex="0">id: paperless-ngx
 name: Paperless-ngx
 version: 1.0.0
@@ -212,9 +228,9 @@ volumes:
       </ol>
     </section>
   </article>
-  <aside class="side glass">
+  <aside class="aside sheet">
     <h3>Install</h3>
-    <div class="cmd"><code>proxer hub install --app-set paperless-ngx</code><button type="button" data-copy="proxer hub install --app-set paperless-ngx">Copy</button></div>
+    <div class="cmd"><code>proxer hub install --app-set paperless-ngx</code><button class="btn" type="button" data-copy="proxer hub install --app-set paperless-ngx">Copy</button></div>
     <p>This puts the set into your workspace. Then make an app from it.</p>
     <dl class="facts">
       <dt>Modules</dt><dd><a href="../../modules/docker/">Docker</a>, <a href="../../modules/compose-app/">Docker Compose app</a></dd>
@@ -226,13 +242,22 @@ volumes:
     </dl>
   </aside>
 </div>
-</main>
-<footer class="foot wide">
-  Everything here is open source under the Apache License 2.0.
-  <a href="https://github.com/Bernotese/proxer-hub#contributing-a-module">Contribute a module</a> or
-  <a href="https://github.com/Bernotese/proxer">get Proxer</a>.
-  Product names and logos belong to their owners, who do not endorse this site.
-  <a href="../../logos/">About the logos</a>
-</footer>
+    </main>
+    <footer class="foot">
+      Everything here is open source under the Apache License 2.0.
+      <a href="https://github.com/Bernotese/proxer-hub#contributing-a-module">Contribute a module</a> or
+      <a href="https://github.com/Bernotese/proxer">get Proxer</a>.
+      Product names and logos belong to their owners, who do not endorse this site.
+      <a href="../../logos/">About the logos</a>
+    </footer>
+  </div>
+  <nav class="bottom-bar" aria-label="Main, short">
+    <a class="nav-link" href="../../"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h7v9H4z"/><path d="M13 4h7v5h-7z"/><path d="M13 11h7v9h-7z"/><path d="M4 15h7v5H4z"/></svg><span>Overview</span></a>
+    <a class="nav-link" href="../../app-sets/" aria-current="true"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h7v7H4z"/><path d="M13 4h7v7h-7z"/><path d="M4 13h7v7H4z"/><path d="M13 13h7v7h-7z"/></svg><span>App sets</span></a>
+    <a class="nav-link" href="../../modules/"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h7v7H4z"/><path d="M13 13h7v7h-7z"/><path d="M17.5 4v6"/><path d="M14.5 7h6"/><path d="M4 13h7v7H4z"/></svg><span>Modules</span></a>
+    <a class="nav-link" href="../../images/"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18z"/><path d="M12 10a2 2 0 1 0 0 4 2 2 0 0 0 0-4z"/></svg><span>Images</span></a>
+    <a class="nav-link" href="../../sets/"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m12 3 9 5-9 5-9-5z"/><path d="m3 13 9 5 9-5"/><path d="m3 17.5 9 5 9-5"/></svg><span>Sets</span></a>
+  </nav>
+</div>
 </body>
 </html>
