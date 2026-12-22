@@ -288,6 +288,7 @@ def readme(folder: Path) -> str:
     facts = [("Category", mod.category), ("Runs on", ", ".join(mod.os)),
              ("Needs", ", ".join(f"[{r}](../{r})" for r in mod.requires)),
              ("Not together with", ", ".join(f"[{r}](../{r})" for r in mod.conflicts)),
+             ("Several on one machine", f"yes, told apart by `{mod.instances}`" if mod.instances else ""),
              ("Ports", ", ".join(f"{p.port}/{p.proto}" + (f" ({p.label})" if p.label else "") for p in mod.ports)),
              ("More", mod.homepage)]
     out += [f"- **{k}:** {v}" for k, v in facts if v] + [""]
@@ -306,6 +307,9 @@ def readme(folder: Path) -> str:
         out += ["", "## What must answer afterwards", "",
                 "Proxer checks this on the machine after every run and then every few minutes:", ""]
         out += [f"- {website.check_title(c)}" for c in mod.checks]
+    if mod.remove:
+        out += ["", "## Removal", "", "What a run does to take it off a machine:", ""]
+        out += [f"{i}. {describe_step(s)}" for i, s in enumerate(mod.remove, 1)]
     return "\n".join(out) + "\n"
 
 

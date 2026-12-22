@@ -5,11 +5,17 @@ notes: |
   The stack lives in /opt/stacks/<stack name>/ (compose.yaml and .env). When either file changes,
   Proxer validates the file, pulls the images and recreates the changed containers. On every run it
   checks that all services of the stack are running and starts the ones that are not.
+
+  A machine can have several stacks: add the module once per stack, each with its own name.
+
+  Removing it from a machine stops and deletes the containers and networks of the stack, compose.yaml and
+  .env. The data stays: volumes, images and everything else in the stack's folder.
 category: Containers
 icon: layers
-version: 1.1.0
+version: 1.2.0
 min_proxer: 0.13.0
 requires: [docker]
+instances: name
 inputs:
   name: {type: string, default: app, label: Stack name, help: Folder and compose project name,
          pattern: "[a-z0-9][a-z0-9_-]*", max: 63}
@@ -69,3 +75,17 @@ checks:
     verify: false
     expect: [2xx, 3xx, 4xx]
     wait: 180
+remove:
+  - name: Containers and networks (volumes stay)
+    command:
+      cmd: docker compose down --remove-orphans
+      chdir: "/opt/stacks/{{ inputs.name }}"
+      onlyif: "test -f {{ ('/opt/stacks/' ~ inputs.name ~ '/compose.yaml') | quote }}"
+  - name: compose.yaml
+    file: {dest: "/opt/stacks/{{ inputs.name }}/compose.yaml", state: absent}
+  - name: .env
+    file: {dest: "/opt/stacks/{{ inputs.name }}/.env", state: absent}
+  - name: Stack folder, when nothing else is in it
+    command:
+      cmd: "rmdir {{ ('/opt/stacks/' ~ inputs.name) | quote }}"
+      onlyif: "d={{ ('/opt/stacks/' ~ inputs.name) | quote }}; test -d \"$d\" && test -z \"$(ls -A \"$d\")\""

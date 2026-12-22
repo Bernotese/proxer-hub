@@ -54,6 +54,17 @@
       </ol>
     </section>
     {% endif %}
+    {% if remove %}
+    <section>
+      <h2>Removal</h2>
+      <p class="hint">What a run does to take it off a machine again.</p>
+      <ol class="steps glass">
+        {% for s in remove -%}
+        <li><details><summary>{{ s.title }}<span>{{ s.kind }}</span></summary><pre tabindex="0">{{ s.source }}</pre></details></li>
+        {% endfor %}
+      </ol>
+    </section>
+    {% endif %}
   </article>
   <aside class="side glass">
     <h3>Install</h3>
@@ -64,6 +75,7 @@
       {% if m.conflicts %}<dt>Not together with</dt><dd>{{ links(m.conflicts) }}</dd>{% endif %}
       {% if in_sets %}<dt>Part of the set</dt><dd>{% for id, name in in_sets %}<a href="../../sets/#{{ id }}">{{ name }}</a>{% if not loop.last %}, {% endif %}{% endfor %}</dd>{% endif %}
       {% if m.ports %}<dt>Ports</dt><dd>{% for p in m.ports %}<div>{{ p.port }}/{{ p.proto }}{% if p.label %} {{ p.label }}{% endif %}</div>{% endfor %}</dd>{% endif %}
+      {% if m.instances %}<dt>Per machine</dt><dd>Several, told apart by {{ m.inputs[m.instances].label or m.instances }}</dd>{% endif %}
       <dt>Runs on</dt><dd>{{ m.os | map('capitalize') | join(', ') }}</dd>
       <dt>Needs</dt><dd>Proxer {{ m.min_proxer }} or newer</dd>
       <dt>Versions</dt>

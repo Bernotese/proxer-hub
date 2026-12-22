@@ -8,9 +8,14 @@ label proxer.spec. When an input changes, Proxer pulls the image and recreates t
 on every run it starts the container again if it is not running. For several containers that
 belong together use the Docker Compose app module instead.
 
+A machine can have several containers: add the module once per container, each with its own name.
+
+Removing it from a machine deletes the container and its settings. Volumes and images stay.
+
 - **Category:** Containers
 - **Runs on:** ubuntu, debian
 - **Needs:** [docker](../docker)
+- **Several on one machine:** yes, told apart by `name`
 
 ## Inputs
 
@@ -37,3 +42,11 @@ Proxer checks this on the machine after every run and then every few minutes:
 
 - Container runs
 - Page of the container
+
+## Removal
+
+What a run does to take it off a machine:
+
+1. Container (volumes stay)
+2. Container environment
+3. Container settings

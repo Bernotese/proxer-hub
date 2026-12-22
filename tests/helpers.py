@@ -3,7 +3,7 @@ from functools import cache
 from pathlib import Path
 
 import yaml
-from proxer.engine.modules import Module, load_module
+from proxer.engine.modules import Module, ModuleMap, load_module
 
 ROOT = Path(__file__).resolve().parent.parent
 
@@ -15,7 +15,7 @@ def _modules() -> dict[str, Module]:
 
 
 def hub_modules() -> dict[str, Module]:
-    return dict(_modules())
+    return ModuleMap(_modules())
 
 
 def hub_set(set_id: str) -> dict:
