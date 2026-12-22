@@ -49,7 +49,7 @@
 <div class="head">
   <a class="tile logo" href="https://restic.net" title="restic website"><img src="../../assets/logos/restic.png?v=216fec28be" alt="restic website"></a>
   <div>
-    <div class="title-row"><h1>restic backup</h1><span>1.1.0</span><span><a href="../?group=Backup">Backup</a></span></div>
+    <div class="title-row"><h1>restic backup</h1><span>1.2.0</span><span><a href="../?group=Backup">Backup</a></span></div>
     <p>Encrypted daily backup of folders to a NAS, an S3 storage, an SFTP or a REST server with restic.</p>
   </div>
 </div>
@@ -189,7 +189,8 @@ notify: timer</pre></details></li>
       <p class="hint">Proxer checks this on the machine after every run and then every few minutes.</p>
       <ol class="steps sheet">
 <li><details><summary>Backup timer<span>service</span></summary><pre tabindex="0">service: proxer-restic.timer</pre></details></li>
-<li><details><summary>Last backup<span>command</span></summary><pre tabindex="0">command: &#39;! systemctl is-failed --quiet proxer-restic.service || { echo &#39;&#39;the last backup failed: journalctl
+<li><details><summary>Last backup<span>command</span></summary><pre tabindex="0">isolated: false
+command: &#39;! systemctl is-failed --quiet proxer-restic.service || { echo &#39;&#39;the last backup failed: journalctl
   -u proxer-restic&#39;&#39;; exit 1; }&#39;</pre></details></li>
       </ol>
     </section>
@@ -200,9 +201,9 @@ notify: timer</pre></details></li>
     <p>Or in Proxer under Modules, Hub.</p>
     <dl class="facts">
       <dt>Runs on</dt><dd>Ubuntu, Debian</dd>
-      <dt>Needs</dt><dd>Proxer 0.13.0 or newer</dd>
+      <dt>Needs</dt><dd>Proxer 0.16.0 or newer</dd>
       <dt>Versions</dt>
-      <dd><div><a href="../../modules/restic-backup/restic-backup-1.1.0.tar.gz">1.1.0</a><small>SHA-256 b867ed00e1cb2a7b5f65890603e220dce2743d726fa36c9e6e0b29ca8cd5f974</small></div><div><a href="../../modules/restic-backup/restic-backup-1.0.0.tar.gz">1.0.0</a></div></dd>
+      <dd><div><a href="../../modules/restic-backup/restic-backup-1.2.0.tar.gz">1.2.0</a><small>SHA-256 5cc52bf5b2368a75a271076f8bc7972c3f9d43359aedc60311aad1e852d411ff</small></div><div><a href="../../modules/restic-backup/restic-backup-1.1.0.tar.gz">1.1.0</a></div><div><a href="../../modules/restic-backup/restic-backup-1.0.0.tar.gz">1.0.0</a></div></dd>
       <dt>More</dt>
       <dd><a href="https://github.com/Bernotese/proxer-hub/tree/main/modules/restic-backup">Source on GitHub</a><br><a href="https://restic.net">Documentation of the software</a></dd>
     </dl>

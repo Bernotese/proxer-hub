@@ -1,0 +1,21 @@
+{
+  "archive": "modules/postgres-exporter/postgres-exporter-1.2.0.tar.gz",
+  "category": "Monitoring",
+  "conflicts": [],
+  "description": "Prometheus metrics of the PostgreSQL server on the same machine, on port 9187.",
+  "homepage": "https://github.com/prometheus-community/postgres_exporter",
+  "icon": "activity",
+  "min_proxer": "0.16.0",
+  "name": "PostgreSQL exporter",
+  "os": [
+    "ubuntu",
+    "debian"
+  ],
+  "requires": [
+    "postgresql"
+  ],
+  "sha256": "b8b2ec072345d9061de296401f53e5185156b6a2042574d4d155de5186bacf18",
+  "size": 1848,
+  "tree": "10c0e5b503bda6e5d35f3b44ec3b18c896a1d76fea8d9a6951937d75e62676dd",
+  "version": "1.2.0"
+}

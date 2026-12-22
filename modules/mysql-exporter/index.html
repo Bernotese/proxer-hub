@@ -49,7 +49,7 @@
 <div class="head">
   <a class="tile logo" href="https://prometheus.io" title="Prometheus website"><img src="../../assets/logos/prometheus.svg?v=216fec28be" alt="Prometheus website"></a>
   <div>
-    <div class="title-row"><h1>MySQL and MariaDB exporter</h1><span>1.1.0</span><span><a href="../?group=Monitoring">Monitoring</a></span></div>
+    <div class="title-row"><h1>MySQL and MariaDB exporter</h1><span>1.2.0</span><span><a href="../?group=Monitoring">Monitoring</a></span></div>
     <p>Prometheus metrics of the MariaDB or MySQL server on the same machine, on port 9104.</p>
   </div>
 </div>
@@ -146,7 +146,8 @@ notify: restart</pre></details></li>
 <li><details><summary>Metrics<span>http</span></summary><pre tabindex="0">http: http://{{ inputs.listen_address or &#39;127.0.0.1&#39; }}:{{ inputs.port }}/metrics
 expect: 200</pre></details></li>
 <li><details><summary>Exporter reaches the database<span>http</span></summary><pre tabindex="0">http: http://{{ inputs.listen_address or &#39;127.0.0.1&#39; }}:{{ inputs.port }}/metrics
-contains: mysql_up 1</pre></details></li>
+contains: mysql_up 1
+isolated: false</pre></details></li>
       </ol>
     </section>
   </article>
@@ -156,9 +157,9 @@ contains: mysql_up 1</pre></details></li>
     <p>Or in Proxer under Modules, Hub.</p>
     <dl class="facts">
 <dt>Ports</dt><dd><div>9104/tcp Metrics</div></dd>      <dt>Runs on</dt><dd>Ubuntu, Debian</dd>
-      <dt>Needs</dt><dd>Proxer 0.13.0 or newer</dd>
+      <dt>Needs</dt><dd>Proxer 0.16.0 or newer</dd>
       <dt>Versions</dt>
-      <dd><div><a href="../../modules/mysql-exporter/mysql-exporter-1.1.0.tar.gz">1.1.0</a><small>SHA-256 21d520fa8702d1278952f69ed62af16e79a944f00b491ad734aedd472064b0fd</small></div><div><a href="../../modules/mysql-exporter/mysql-exporter-1.0.0.tar.gz">1.0.0</a></div></dd>
+      <dd><div><a href="../../modules/mysql-exporter/mysql-exporter-1.2.0.tar.gz">1.2.0</a><small>SHA-256 0f54400a37fd981736e0c6909f114b4dbdc44a29e970d02c9f5d36906a609507</small></div><div><a href="../../modules/mysql-exporter/mysql-exporter-1.1.0.tar.gz">1.1.0</a></div><div><a href="../../modules/mysql-exporter/mysql-exporter-1.0.0.tar.gz">1.0.0</a></div></dd>
       <dt>More</dt>
       <dd><a href="https://github.com/Bernotese/proxer-hub/tree/main/modules/mysql-exporter">Source on GitHub</a><br><a href="https://github.com/prometheus/mysqld_exporter">Documentation of the software</a></dd>
     </dl>

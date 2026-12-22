@@ -49,7 +49,7 @@
 <div class="head">
   <span class="tile c-blue"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h16v6H4z"/><path d="M4 14h16v6H4z"/><path d="M8 7h.01"/><path d="M8 17h.01"/></svg></span>
   <div>
-    <div class="title-row"><h1>Time server (chrony)</h1><span>1.1.0</span><span><a href="../?group=System">System</a></span></div>
+    <div class="title-row"><h1>Time server (chrony)</h1><span>1.2.0</span><span><a href="../?group=System">System</a></span></div>
     <p>Keeps the machine&#39;s clock exact with chrony and serves the time to your network over NTP.</p>
   </div>
 </div>
@@ -113,8 +113,10 @@ notify: restart</pre></details></li>
       <p class="hint">Proxer checks this on the machine after every run and then every few minutes.</p>
       <ol class="steps sheet">
 <li><details><summary>Time server<span>service</span></summary><pre tabindex="0">service: chrony</pre></details></li>
-<li><details><summary>Clock is synchronised<span>command</span></summary><pre tabindex="0">command: chronyc -n tracking | grep -q &#39;^Leap status *. Normal&#39; || { echo &#34;no time source has answered
-  yet&#34;; exit 1; }
+<li><details><summary>Clock is synchronised<span>command</span></summary><pre tabindex="0">isolated: false
+command: |
+  t=$(chronyc -n tracking) &amp;&amp; grep -q &#39;^Leap status *. Normal&#39; &lt;&lt;&lt;&#34;$t&#34; &amp;&amp; ! grep -q &#39;^Reference ID *. 7F7F0101&#39; &lt;&lt;&lt;&#34;$t&#34; ||
+    { echo &#34;no time source has answered yet&#34;; exit 1; }
 wait: 180</pre></details></li>
 <li><details><summary>Answers the network<span>command</span></summary><pre tabindex="0">when: inputs.allow | length &gt; 0
 command: ss -Hlun &#39;sport = :123&#39; | grep -q . || { echo &#34;nothing listens on port 123/udp&#34;; exit 1; }</pre></details></li>
@@ -127,9 +129,9 @@ command: ss -Hlun &#39;sport = :123&#39; | grep -q . || { echo &#34;nothing list
     <p>Or in Proxer under Modules, Hub.</p>
     <dl class="facts">
 <dt>Ports</dt><dd><div>123/udp NTP</div></dd>      <dt>Runs on</dt><dd>Ubuntu, Debian</dd>
-      <dt>Needs</dt><dd>Proxer 0.13.0 or newer</dd>
+      <dt>Needs</dt><dd>Proxer 0.16.0 or newer</dd>
       <dt>Versions</dt>
-      <dd><div><a href="../../modules/chrony/chrony-1.1.0.tar.gz">1.1.0</a><small>SHA-256 64333d2b90815ba47cf0521977962b7739495c9de541356c182fe90f1b1f0c6c</small></div><div><a href="../../modules/chrony/chrony-1.0.0.tar.gz">1.0.0</a></div></dd>
+      <dd><div><a href="../../modules/chrony/chrony-1.2.0.tar.gz">1.2.0</a><small>SHA-256 e2c462ddca8aa0b017007313ef0b0b8961f83259648a133fa5f605ccdb666402</small></div><div><a href="../../modules/chrony/chrony-1.1.0.tar.gz">1.1.0</a></div><div><a href="../../modules/chrony/chrony-1.0.0.tar.gz">1.0.0</a></div></dd>
       <dt>More</dt>
       <dd><a href="https://github.com/Bernotese/proxer-hub/tree/main/modules/chrony">Source on GitHub</a><br><a href="https://chrony-project.org">Documentation of the software</a></dd>
     </dl>

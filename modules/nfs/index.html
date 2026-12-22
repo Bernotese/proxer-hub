@@ -49,7 +49,7 @@
 <div class="head">
   <span class="tile c-gray"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6c0-1.7 3.6-3 8-3s8 1.3 8 3-3.6 3-8 3-8-1.3-8-3z"/><path d="M4 6v12c0 1.7 3.6 3 8 3s8-1.3 8-3V6"/><path d="M4 12c0 1.7 3.6 3 8 3s8-1.3 8-3"/></svg></span>
   <div>
-    <div class="title-row"><h1>NFS mounts</h1><span>1.2.0</span><span><a href="../?group=Storage">Storage</a></span></div>
+    <div class="title-row"><h1>NFS mounts</h1><span>1.3.0</span><span><a href="../?group=Storage">Storage</a></span></div>
     <p>Mounts NFS shares (e.g. from a NAS) through /etc/fstab, optionally as systemd automounts.</p>
   </div>
 </div>
@@ -138,7 +138,8 @@ notify: reload</pre></details></li>
       <h2>What must answer afterwards</h2>
       <p class="hint">Proxer checks this on the machine after every run and then every few minutes.</p>
       <ol class="steps sheet">
-<li><details><summary>Share (each)<span>command</span></summary><pre tabindex="0">when: not inputs.automount
+<li><details><summary>Share (each)<span>command</span></summary><pre tabindex="0">isolated: false
+when: not inputs.automount
 loop: &#39;{{ inputs.mounts | lines | map(&#39;&#39;words&#39;&#39;) | list }}&#39;
 command: mountpoint -q {{ item[1] | quote }} || { echo &#34;not mounted&#34;; exit 1; }; stat -f {{ item[1] |
   quote }} &gt;/dev/null</pre></details></li>
@@ -175,9 +176,9 @@ notify: reload</pre></details></li>
     <p>Or in Proxer under Modules, Hub.</p>
     <dl class="facts">
 <dt>Per machine</dt><dd>Several, told apart by Name of this list</dd>      <dt>Runs on</dt><dd>Ubuntu, Debian</dd>
-      <dt>Needs</dt><dd>Proxer 0.13.0 or newer</dd>
+      <dt>Needs</dt><dd>Proxer 0.16.0 or newer</dd>
       <dt>Versions</dt>
-      <dd><div><a href="../../modules/nfs/nfs-1.2.0.tar.gz">1.2.0</a><small>SHA-256 37aaa7431ea3bf684f83e0b52541b71fb8971c6ae31cbd8bde9fb94623d25e87</small></div><div><a href="../../modules/nfs/nfs-1.1.0.tar.gz">1.1.0</a></div><div><a href="../../modules/nfs/nfs-1.0.0.tar.gz">1.0.0</a></div></dd>
+      <dd><div><a href="../../modules/nfs/nfs-1.3.0.tar.gz">1.3.0</a><small>SHA-256 69e294c76eb85ee18928343fad662d362483751805f493227a708f1e8e89be83</small></div><div><a href="../../modules/nfs/nfs-1.2.0.tar.gz">1.2.0</a></div><div><a href="../../modules/nfs/nfs-1.1.0.tar.gz">1.1.0</a></div><div><a href="../../modules/nfs/nfs-1.0.0.tar.gz">1.0.0</a></div></dd>
       <dt>More</dt>
       <dd><a href="https://github.com/Bernotese/proxer-hub/tree/main/modules/nfs">Source on GitHub</a></dd>
     </dl>

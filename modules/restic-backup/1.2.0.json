@@ -1,0 +1,19 @@
+{
+  "archive": "modules/restic-backup/restic-backup-1.2.0.tar.gz",
+  "category": "Backup",
+  "conflicts": [],
+  "description": "Encrypted daily backup of folders to a NAS, an S3 storage, an SFTP or a REST server with restic.",
+  "homepage": "https://restic.net",
+  "icon": "disc",
+  "min_proxer": "0.16.0",
+  "name": "restic backup",
+  "os": [
+    "ubuntu",
+    "debian"
+  ],
+  "requires": [],
+  "sha256": "5cc52bf5b2368a75a271076f8bc7972c3f9d43359aedc60311aad1e852d411ff",
+  "size": 4973,
+  "tree": "089cb0e4ad66633fa64a12e850f45ae85b84735104d0c9860509876b0eae09d2",
+  "version": "1.2.0"
+}

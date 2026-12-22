@@ -49,7 +49,7 @@
 <div class="head">
   <span class="tile c-green"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12h4l3-8 4 16 3-8h4"/></svg></span>
   <div>
-    <div class="title-row"><h1>PostgreSQL exporter</h1><span>1.1.0</span><span><a href="../?group=Monitoring">Monitoring</a></span></div>
+    <div class="title-row"><h1>PostgreSQL exporter</h1><span>1.2.0</span><span><a href="../?group=Monitoring">Monitoring</a></span></div>
     <p>Prometheus metrics of the PostgreSQL server on the same machine, on port 9187.</p>
   </div>
 </div>
@@ -114,7 +114,8 @@ notify: restart</pre></details></li>
 <li><details><summary>Metrics<span>http</span></summary><pre tabindex="0">http: http://{{ inputs.listen_address or &#39;127.0.0.1&#39; }}:{{ inputs.port }}/metrics
 expect: 200</pre></details></li>
 <li><details><summary>Exporter reaches the database<span>http</span></summary><pre tabindex="0">http: http://{{ inputs.listen_address or &#39;127.0.0.1&#39; }}:{{ inputs.port }}/metrics
-contains: pg_up 1</pre></details></li>
+contains: pg_up 1
+isolated: false</pre></details></li>
       </ol>
     </section>
   </article>
@@ -124,9 +125,9 @@ contains: pg_up 1</pre></details></li>
     <p>Or in Proxer under Modules, Hub.</p>
     <dl class="facts">
 <dt>Installs with it</dt><dd><a href="../../modules/postgresql/">PostgreSQL</a></dd><dt>Ports</dt><dd><div>9187/tcp Metrics</div></dd>      <dt>Runs on</dt><dd>Ubuntu, Debian</dd>
-      <dt>Needs</dt><dd>Proxer 0.13.0 or newer</dd>
+      <dt>Needs</dt><dd>Proxer 0.16.0 or newer</dd>
       <dt>Versions</dt>
-      <dd><div><a href="../../modules/postgres-exporter/postgres-exporter-1.1.0.tar.gz">1.1.0</a><small>SHA-256 91849099c58fe1e3fdf5afaf76b9b2aa4fa48d7e8750432ab58ad9a3c14bd3d8</small></div><div><a href="../../modules/postgres-exporter/postgres-exporter-1.0.0.tar.gz">1.0.0</a></div></dd>
+      <dd><div><a href="../../modules/postgres-exporter/postgres-exporter-1.2.0.tar.gz">1.2.0</a><small>SHA-256 b8b2ec072345d9061de296401f53e5185156b6a2042574d4d155de5186bacf18</small></div><div><a href="../../modules/postgres-exporter/postgres-exporter-1.1.0.tar.gz">1.1.0</a></div><div><a href="../../modules/postgres-exporter/postgres-exporter-1.0.0.tar.gz">1.0.0</a></div></dd>
       <dt>More</dt>
       <dd><a href="https://github.com/Bernotese/proxer-hub/tree/main/modules/postgres-exporter">Source on GitHub</a><br><a href="https://github.com/prometheus-community/postgres_exporter">Documentation of the software</a></dd>
     </dl>

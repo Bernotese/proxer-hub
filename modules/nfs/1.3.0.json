@@ -1,0 +1,19 @@
+{
+  "archive": "modules/nfs/nfs-1.3.0.tar.gz",
+  "category": "Storage",
+  "conflicts": [],
+  "description": "Mounts NFS shares (e.g. from a NAS) through /etc/fstab, optionally as systemd automounts.",
+  "homepage": "",
+  "icon": "database",
+  "min_proxer": "0.16.0",
+  "name": "NFS mounts",
+  "os": [
+    "ubuntu",
+    "debian"
+  ],
+  "requires": [],
+  "sha256": "69e294c76eb85ee18928343fad662d362483751805f493227a708f1e8e89be83",
+  "size": 2519,
+  "tree": "dd4d8c1a13dbcb5086cd15a837958bfd9120196743b867999b8d8515ec7c3af3",
+  "version": "1.3.0"
+}
