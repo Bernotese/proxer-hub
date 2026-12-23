@@ -17,6 +17,13 @@
       <div class="notes sheet"><div class="text">{{ notes }}</div></div>
     </section>
     {% endif %}
+    {% if helper %}
+    <section>
+      <h2>Databases for apps</h2>
+      <div class="notes sheet"><div class="text"><p>When an app uses this server, Proxer creates a database and a user of its own for it. Removing the app keeps its data.
+        Proxer does this with the module <a href="../{{ helper }}/">{{ helper }}</a>, which it adds by itself.</p></div></div>
+    </section>
+    {% endif %}
     <section>
       <h2>Settings</h2>
       {% if m.inputs %}
@@ -67,9 +74,14 @@
     {% endif %}
   </article>
   <aside class="aside sheet">
+    {% if helper_for %}
+    <h3>Added by itself</h3>
+    <p>Proxer adds this module when an app uses a database server. There is nothing to install by hand. It belongs to {{ links(helper_for) }}.</p>
+    {% else %}
     <h3>Install</h3>
     {{ ui.command('proxer hub install ' ~ m.id) }}
     <p>Or in Proxer under Modules, Hub.</p>
+    {% endif %}
     <dl class="facts">
       {% if m.requires %}<dt>Installs with it</dt><dd>{{ links(m.requires) }}</dd>{% endif %}
       {% if m.conflicts %}<dt>Not together with</dt><dd>{{ links(m.conflicts) }}</dd>{% endif %}

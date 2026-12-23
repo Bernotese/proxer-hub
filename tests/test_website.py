@@ -12,6 +12,9 @@ sys.path.insert(0, str(ROOT / "tools"))
 import hub  # noqa: E402
 import website  # noqa: E402
 
+# Proxer adds these for apps by itself: they have a page and are in no list
+HELPERS = {"postgresql-database", "mysql-database"}
+
 
 @pytest.fixture(scope="module")
 def site(tmp_path_factory) -> Path:
@@ -43,7 +46,7 @@ class Page(HTMLParser):
 def test_everything_has_a_page_and_is_in_its_own_list(site, area):
     index = json.loads((site / "index.json").read_text())
     listed = {link for link in Page(site / area / "index.html").links if re.fullmatch(r"[a-z0-9.-]+/", link)}
-    assert listed - {"../"} == {f"{i}/" for i in index[area.replace("-", "_")]}
+    assert listed - {"../"} == {f"{i}/" for i in index[area.replace("-", "_")] if i not in HELPERS}
     assert all((site / area / i / "index.html").is_file() for i in index[area.replace("-", "_")])
 
 
@@ -51,7 +54,7 @@ def test_the_search_page_finds_everything(site):
     index = json.loads((site / "index.json").read_text())
     links = set(Page(site / "search" / "index.html").links)
     for area in ("modules", "images", "app_sets"):
-        assert {f"../{area.replace('_', '-')}/{i}/" for i in index[area]} <= links
+        assert {f"../{area.replace('_', '-')}/{i}/" for i in index[area] if i not in HELPERS} <= links
     assert {f"../sets/#{i}" for i in index["sets"]} <= links
 
 
@@ -96,3 +99,13 @@ def test_notes_are_escaped():
     html = website.notes_html("Uses `<name>` & more\nin one line.\n\n- first\n  goes on\n- <script>")
     assert html == ("<p>Uses <code>&lt;name&gt;</code> &amp; more in one line.</p>\n"
                     "<ul><li>first goes on</li><li>&lt;script&gt;</li></ul>")
+
+
+def test_modules_proxer_adds_by_itself_are_not_listed(site):
+    for page in ("modules/index.html", "search/index.html", "index.html"):
+        text = (site / page).read_text()
+        assert "postgresql-database" not in text and "mysql-database" not in text, page
+    assert "Added by itself" in (site / "modules/mysql-database/index.html").read_text()
+    for mid in ("postgresql", "mariadb", "mysql"):
+        assert "Databases for apps" in (site / "modules" / mid / "index.html").read_text()
+    assert "Databases for apps" not in (site / "modules/docker/index.html").read_text()

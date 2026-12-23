@@ -97,6 +97,7 @@ def value(v: object) -> str:
 
 def write(site: Path, index: dict, modules: dict, app_sets: dict) -> None:
     """Writes the pages into `site`. `index` is index.json, `modules` and `app_sets` the loaded ones by id."""
+    from proxer.engine.appsets import DB_MODULES
     from proxer.engine.modules import describe_step, step_kind
     from proxer.engine.servicechecks import check_type
 
@@ -135,8 +136,12 @@ def write(site: Path, index: dict, modules: dict, app_sets: dict) -> None:
             if old.parent.name not in there:
                 old.unlink()
 
+    # Proxer adds these to a database server for an app: nobody picks one, so the lists leave them out
+    helpers = set(DB_MODULES.values())
     by_category: dict[str, list] = {}
     for m in sorted(modules.values(), key=lambda m: m.name.lower()):
+        if m.id in helpers:
+            continue
         by_category.setdefault(m.category, []).append(
             {"id": m.id, "href": f"{m.id}/", "name": m.name, "description": m.description, "version": m.version,
              "group": m.category, "color": look(m.category)[1], "icon": m.icon or look(m.category)[0],
@@ -158,7 +163,7 @@ def write(site: Path, index: dict, modules: dict, app_sets: dict) -> None:
              "group": i["os"], "color": "gray", "icon": "disc", "logo": logos.get(brand["os"].get(i["os"]))})
     image_groups = [{"name": o, "icon": "disc", "color": "gray", "rows": rows} for o, rows in sorted(by_os.items())]
 
-    page("", "index.html", title="Proxer Hub", sets=sets, images=images, module_count=len(modules),
+    page("", "index.html", title="Proxer Hub", sets=sets, images=images, module_count=len(set(modules) - helpers),
          module_groups=module_groups, app_groups=app_groups, app_count=len(app_sets),
          description="Apps, modules and OS images for Proxer, the web interface for the machines of a Proxmox homelab.")
     intro = "Each one installs and configures software on a machine. It checks first and changes only what differs."
@@ -193,7 +198,8 @@ def write(site: Path, index: dict, modules: dict, app_sets: dict) -> None:
     for mid, m in modules.items():
         page(f"modules/{mid}/", "module.html", title=f"{m.name} - Proxer Hub", description=m.description, m=m,
              look=look(m.category), logo=logos.get(brand["modules"].get(mid)), notes=notes_html(m.notes), links=links,
-             versions=index["modules"][mid]["versions"],
+             versions=index["modules"][mid]["versions"], helper=DB_MODULES.get(mid),
+             helper_for=[server for server, h in DB_MODULES.items() if h == mid and server in modules],
              in_apps=[(sid, found.spec.name) for sid, found in app_sets.items()
                       if mid in index["app_sets"][sid]["versions"][0]["modules"]],
              in_sets=[(sid, s["name"]) for sid, s in sets.items() if mid in s["modules"]],
