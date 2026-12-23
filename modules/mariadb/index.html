@@ -61,6 +61,11 @@
 <p>MariaDB started as a copy of MySQL and speaks its protocol, so most applications that ask for MySQL work with it. When one needs MySQL itself, use the module mysql. A machine can have only one of the two: the module stops with a message when MySQL is already installed, and never replaces it.</p></div></div>
     </section>
     <section>
+      <h2>Databases for apps</h2>
+      <div class="notes sheet"><div class="text"><p>When an app uses this server, Proxer creates a database and a user of its own for it. Removing the app keeps its data.
+        Proxer does this with the module <a href="../mysql-database/">mysql-database</a>, which it adds by itself.</p></div></div>
+    </section>
+    <section>
       <h2>Settings</h2>
       <div class="sheet">
         <div class="input">

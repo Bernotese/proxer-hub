@@ -60,6 +60,11 @@
       <div class="notes sheet"><div class="text"><p>Creates a login role and a database it owns. Listening on all interfaces writes conf.d/60-proxer.conf and allows the given network in pg_hba.conf (scram-sha-256). Turning it off again switches back to localhost. The password is a secret, stored outside git, and set when the role is created.</p></div></div>
     </section>
     <section>
+      <h2>Databases for apps</h2>
+      <div class="notes sheet"><div class="text"><p>When an app uses this server, Proxer creates a database and a user of its own for it. Removing the app keeps its data.
+        Proxer does this with the module <a href="../postgresql-database/">postgresql-database</a>, which it adds by itself.</p></div></div>
+    </section>
+    <section>
       <h2>Settings</h2>
       <div class="sheet">
         <div class="input">
