@@ -1,0 +1,344 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self'; script-src 'self'; font-src 'self'; img-src 'self'; base-uri 'none'; form-action 'self'">
+<title>Hermes Agent - Proxer Hub</title>
+<meta name="description" content="Nous Research&#39;s self-hosted AI agent with memory, projects and a web app, for models of many providers and local ones.">
+<meta property="og:title" content="Hermes Agent - Proxer Hub">
+<meta property="og:description" content="Nous Research&#39;s self-hosted AI agent with memory, projects and a web app, for models of many providers and local ones.">
+<meta property="og:type" content="website">
+<link rel="canonical" href="https://bernotese.github.io/proxer-hub/modules/hermes-agent/">
+<meta property="og:url" content="https://bernotese.github.io/proxer-hub/modules/hermes-agent/">
+<link rel="icon" href="../../assets/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../../assets/site.css?v=216fec28be">
+<script src="../../assets/site.js?v=216fec28be"></script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<div class="shell">
+  <header class="phone-bar">
+    <a class="brand" href="../../">Proxer Hub</a>
+    <a class="icon-btn" href="../../search/" aria-label="Search the hub"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M11 4a7 7 0 1 0 0 14 7 7 0 0 0 0-14z"/><path d="m20 20-4-4"/></svg></a>
+    <a class="icon-btn" href="https://github.com/Bernotese/proxer-hub" aria-label="GitHub"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m8 7-5 5 5 5"/><path d="m16 7 5 5-5 5"/></svg></a>
+    <button class="icon-btn" type="button" data-theme-switch aria-label="Switch between light and dark" title="Light or dark"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z"/></svg></button>
+  </header>
+  <aside class="side">
+    <a class="brand" href="../../">Proxer Hub</a>
+    <form class="side-search" action="../../search/" role="search">
+      <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M11 4a7 7 0 1 0 0 14 7 7 0 0 0 0-14z"/><path d="m20 20-4-4"/></svg><input name="q" type="search" placeholder="Search" aria-label="Search the hub" autocomplete="off"><kbd>/</kbd>
+    </form>
+    <nav aria-label="Main">
+      <a class="nav-link" href="../../"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h7v9H4z"/><path d="M13 4h7v5h-7z"/><path d="M13 11h7v9h-7z"/><path d="M4 15h7v5H4z"/></svg><span>Overview</span></a>
+      <a class="nav-link" href="../../app-sets/"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h7v7H4z"/><path d="M13 4h7v7h-7z"/><path d="M4 13h7v7H4z"/><path d="M13 13h7v7h-7z"/></svg><span>App sets</span></a>
+      <a class="nav-link" href="../../modules/" aria-current="true"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h7v7H4z"/><path d="M13 13h7v7h-7z"/><path d="M17.5 4v6"/><path d="M14.5 7h6"/><path d="M4 13h7v7H4z"/></svg><span>Modules</span></a>
+      <a class="nav-link" href="../../images/"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18z"/><path d="M12 10a2 2 0 1 0 0 4 2 2 0 0 0 0-4z"/></svg><span>Images</span></a>
+      <a class="nav-link" href="../../sets/"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m12 3 9 5-9 5-9-5z"/><path d="m3 13 9 5 9-5"/><path d="m3 17.5 9 5 9-5"/></svg><span>Module sets</span></a>
+    </nav>
+    <div class="side-foot">
+      <a class="nav-link" href="https://github.com/Bernotese/proxer-hub"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m8 7-5 5 5 5"/><path d="m16 7 5 5-5 5"/></svg><span>GitHub</span></a>
+      <a class="nav-link" href="https://github.com/Bernotese/proxer"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11"/><path d="m7 10 5 5 5-5"/><path d="M5 20h14"/></svg><span>Get Proxer</span></a>
+      <div class="side-line"><button class="icon-btn" type="button" data-theme-switch aria-label="Switch between light and dark" title="Light or dark"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z"/></svg></button></div>
+    </div>
+  </aside>
+  <div class="page">
+    <main id="main">
+<a class="back" href="../"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg>Modules</a>
+<div class="head">
+  <span class="tile c-purple"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18z"/><path d="M3 12h18"/><path d="M12 3c2.5 2.6 3.8 5.6 3.8 9s-1.3 6.4-3.8 9c-2.5-2.6-3.8-5.6-3.8-9S9.5 5.6 12 3z"/></svg></span>
+  <div>
+    <div class="title-row"><h1>Hermes Agent</h1><span>1.0.0</span><span><a href="../?group=AI">AI</a></span></div>
+    <p>Nous Research&#39;s self-hosted AI agent with memory, projects and a web app, for models of many providers and local ones.</p>
+  </div>
+</div>
+<div class="detail">
+  <article>
+    <section>
+      <h2>Good to know</h2>
+      <div class="notes sheet"><div class="text"><p>Installs Hermes for a system user of its own, hermes (without sudo), in /home/hermes, and runs its gateway as a service. The gateway serves the web app, the desktop and mobile apps, messengers and scheduled tasks. The first run takes a few minutes and needs about 4 GB of disk and, to build the web app, 4 GB of memory.</p>
+<p>Afterwards choose a model: &#34;hermes setup&#34; or &#34;hermes model&#34; on the machine, or the settings of the web app. The command hermes always works as the user hermes, whoever calls it. Keys and logins stay in /home/hermes/.hermes, Proxer does not know them.</p>
+<p>Web app: &#34;local&#34; is only reachable on the machine itself, &#34;hermes webapp --no-open&#34; prints a link for an SSH tunnel. &#34;network&#34; opens it to your network and needs a password; whoever knows it controls the agent and has a terminal on this machine. It is plain HTTP: put Proxer&#39;s proxy host with a certificate in front, enter its address under &#34;Public address&#34; and the proxy&#39;s IP address under &#34;Trusted proxies&#34;, and never forward the port to the internet.</p>
+<p>Hermes runs commands directly on this machine, as the user hermes. Its agents (profiles) are not shut off from each other: for projects that must not see each other, use one machine each.</p>
+<p>Browser and computer control are left out; &#34;hermes pm install chromium&#34; adds the browser. Messengers are set up with &#34;hermes gateway setup&#34;. A message that the service definition is outdated can be ignored: Proxer writes it.</p></div></div>
+    </section>
+    <section>
+      <h2>Settings</h2>
+      <div class="sheet">
+        <div class="input">
+          <div class="line"><h3>Web app</h3><code>webapp</code><span>choice</span></div>
+<p>local = only on the machine itself, network = open to your network, with a password</p><p>One of <code>local</code>, <code>network</code>, <code>off</code></p><p>Default: <code>local</code></p>        </div>
+        <div class="input">
+          <div class="line"><h3>Port of the web app</h3><code>port</code><span>int</span></div>
+<p>Default: <code>9120</code></p>        </div>
+        <div class="input">
+          <div class="line"><h3>User name of the web app</h3><code>webapp_user</code><span>string</span></div>
+<p>Default: <code>admin</code></p>        </div>
+        <div class="input">
+          <div class="line"><h3>Password of the web app</h3><code>webapp_password</code><span>secret</span></div>
+<p>Needed for network or a public address</p>        </div>
+        <div class="input">
+          <div class="line"><h3>Public address</h3><code>public_url</code><span>string</span></div>
+<p>Behind a reverse proxy</p>        </div>
+        <div class="input">
+          <div class="line"><h3>Trusted proxies</h3><code>trusted_proxies</code><span>list</span></div>
+<p>IP address of the reverse proxy</p>        </div>
+        <div class="input">
+          <div class="line"><h3>Update every night</h3><code>auto_update</code><span>bool</span></div>
+<p>New stable releases; the gateway restarts, running chats are interrupted</p><p>Default: <code>false</code></p>        </div>
+      </div>
+    </section>
+    <section>
+      <h2>What it does on the machine</h2>
+      <p class="hint">The steps run in this order. Open one to see exactly what it does.</p>
+      <ol class="steps sheet">
+<li><details><summary>Password for the web app is set<span>command</span></summary><pre tabindex="0">when: (inputs.webapp == &#39;network&#39; or (inputs.webapp != &#39;off&#39; and inputs.public_url)) and not inputs.webapp_password
+command:
+  cmd: |
+    echo &#34;The web app is reachable from outside this machine: enter a password for it&#34; &gt;&amp;2
+    exit 1
+  unless: &#39;false&#39;</pre></details></li>
+<li><details><summary>Memory for building the web app<span>command</span></summary><pre tabindex="0">when: inputs.webapp != &#39;off&#39; and facts.memory_mb &lt; 3500
+command:
+  cmd: |
+    echo &#34;Hermes builds its web app on this machine and needs 4 GB of memory for it, there are {{ facts.memory_mb }} MB. Give the machine more memory or turn the web app off&#34; &gt;&amp;2
+    exit 1
+  creates: /home/hermes/.hermes/hermes-agent/apps/desktop/dist-webapp/index.html</pre></details></li>
+<li><details><summary>Prerequisites<span>package</span></summary><pre tabindex="0">package:
+  name:
+  - ca-certificates
+  - curl
+  - git
+  - libatomic1
+  - python3
+  - sudo
+  - tar
+  - xz-utils</pre></details></li>
+<li><details><summary>User hermes<span>user</span></summary><pre tabindex="0">user:
+  name: hermes
+  home: /home/hermes
+  shell: /bin/bash</pre></details></li>
+<li><details><summary>Home folder<span>directory</span></summary><pre tabindex="0">directory:
+  path: /home/hermes
+  owner: hermes
+  group: hermes
+  mode: &#39;0750&#39;</pre></details></li>
+<li><details><summary>Background tasks without a login<span>command</span></summary><pre tabindex="0">command:
+  cmd: loginctl enable-linger hermes
+  creates: /var/lib/systemd/linger/hermes</pre></details></li>
+<li><details><summary>Command hermes<span>file</span></summary><pre tabindex="0">file:
+  dest: /usr/local/bin/hermes
+  mode: &#39;0755&#39;
+  content: |
+    #!/bin/sh
+    # Managed by Proxer (module hermes-agent): runs Hermes as the user hermes, whoever calls it
+    if [ &#34;$(id -un)&#34; != hermes ]; then exec sudo -u hermes -H /usr/local/bin/hermes &#34;$@&#34;; fi
+    export HOME=/home/hermes HERMES_HOME=/home/hermes/.hermes PATH=&#34;/home/hermes/.local/bin:$PATH&#34;
+    XDG_RUNTIME_DIR=/run/user/$(id -u); export XDG_RUNTIME_DIR
+    [ -r . ] &amp;&amp; [ -x . ] || cd &#34;$HOME&#34;
+    exec /home/hermes/.local/bin/hermes &#34;$@&#34;</pre></details></li>
+<li><details><summary>Install Hermes<span>command</span></summary><pre tabindex="0">command:
+  cmd: |
+    cd /
+    tmp=$(mktemp); trap &#39;rm -f &#34;$tmp&#34;&#39; EXIT
+    curl -fsSL --retry 3 https://hermes-agent.nousresearch.com/install.sh -o &#34;$tmp&#34; || exit 1
+    chmod 0644 &#34;$tmp&#34;
+    runuser -u hermes -- env HOME=/home/hermes bash &#34;$tmp&#34; --channel stable --non-interactive --skip-browser \
+      --skip-computer-use --no-gateway-service || exit 1
+    /usr/local/bin/hermes --version
+  unless: test -x /home/hermes/.local/bin/hermes &amp;&amp; /usr/local/bin/hermes --version &gt;/dev/null 2&gt;&amp;1</pre></details></li>
+<li><details><summary>Settings script<span>file</span></summary><pre tabindex="0">file:
+  dest: /usr/local/sbin/proxer-hermes-config
+  mode: &#39;0755&#39;
+  content: |
+    #!/bin/sh
+    # Managed by Proxer (module hermes-agent). Usage: check|set KEY JSON-VALUE
+    have=$(/usr/local/bin/hermes config get &#34;$2&#34; --json 2&gt;/dev/null)
+    same() { printf &#39;%s\n%s\n&#39; &#34;$1&#34; &#34;$2&#34; | python3 -c &#39;
+    import json, sys
+    try:
+        a, b = (json.loads(x) for x in sys.stdin.read().splitlines()[:2])
+    except ValueError:
+        sys.exit(1)
+    sys.exit(a != b)&#39;; }
+    same &#34;$have&#34; &#34;$3&#34; &amp;&amp; exit 0
+    [ &#34;$1&#34; = set ] || exit 1
+    value=$(printf &#39;%s&#39; &#34;$3&#34; | python3 -c &#39;import json, sys; v = json.load(sys.stdin); print(v if isinstance(v, str) else json.dumps(v))&#39;)
+    /usr/local/bin/hermes config set &#34;$2&#34; &#34;$value&#34;</pre></details></li>
+<li><details><summary>Web app password<span>command</span></summary><pre tabindex="0">when: inputs.webapp != &#39;off&#39; and inputs.webapp_password
+command:
+  cmd: printf &#39;%s\n&#39; {{ inputs.webapp_password | quote }} | /usr/local/bin/hermes webapp password --username
+    {{ inputs.webapp_user | quote }} --password-stdin
+  unless: |
+    /usr/local/bin/hermes config get dashboard.basic_auth --json --raw 2&gt;/dev/null \
+      | P={{ inputs.webapp_password | quote }} U={{ inputs.webapp_user | quote }} python3 -c &#39;
+    import base64, hashlib, json, os, sys
+    c = json.load(sys.stdin)
+    _, n, r, p, salt, want = c[&#34;password_hash&#34;].split(&#34;$&#34;)
+    want = base64.b64decode(want)
+    have = hashlib.scrypt(os.environ[&#34;P&#34;].encode(), salt=base64.b64decode(salt), n=int(n), r=int(r), p=int(p),
+                          dklen=len(want), maxmem=2**27)
+    sys.exit(not (c[&#34;username&#34;] == os.environ[&#34;U&#34;] and have == want))&#39; 2&gt;/dev/null
+notify: restart</pre></details></li>
+<li><details><summary>Web app settings<span>command</span></summary><pre tabindex="0">loop: |-
+  {{ [{&#39;key&#39;: &#39;webapp.enabled&#39;, &#39;value&#39;: inputs.webapp != &#39;off&#39;},
+      {&#39;key&#39;: &#39;webapp.host&#39;, &#39;value&#39;: &#39;0.0.0.0&#39; if inputs.webapp == &#39;network&#39; else &#39;127.0.0.1&#39;},
+      {&#39;key&#39;: &#39;webapp.port&#39;, &#39;value&#39;: inputs.port},
+      {&#39;key&#39;: &#39;webapp.public_url&#39;, &#39;value&#39;: inputs.public_url},
+      {&#39;key&#39;: &#39;dashboard.trusted_proxies&#39;, &#39;value&#39;: inputs.trusted_proxies}] }}
+command:
+  cmd: /usr/local/sbin/proxer-hermes-config set {{ item.key }} {{ item.value | to_json | quote }}
+  unless: /usr/local/sbin/proxer-hermes-config check {{ item.key }} {{ item.value | to_json | quote }}
+notify: restart</pre></details></li>
+<li><details><summary>Web app built<span>command</span></summary><pre tabindex="0">when: inputs.webapp != &#39;off&#39;
+command:
+  cmd: /usr/local/bin/hermes webapp --build-only
+  creates: /home/hermes/.hermes/hermes-agent/apps/desktop/dist-webapp/index.html
+notify: restart</pre></details></li>
+<li><details><summary>Gateway service<span>file</span></summary><pre tabindex="0">file:
+  dest: /etc/systemd/system/hermes-gateway.service
+  content: |
+    # Managed by Proxer (module hermes-agent)
+    [Unit]
+    Description=Hermes Agent gateway
+    Wants=network-online.target
+    After=network-online.target systemd-logind.service
+    StartLimitIntervalSec=0
+    [Service]
+    User=hermes
+    WorkingDirectory=/home/hermes/.hermes
+    Environment=HERMES_SUPERVISED_CHILD=1
+    ExecStart=/usr/local/bin/hermes gateway run
+    ExecReload=/bin/kill -USR1 $MAINPID
+    Restart=always
+    RestartSec=5
+    # 75 = Hermes asks for a restart, 78 = its settings are wrong
+    RestartForceExitStatus=75
+    SuccessExitStatus=75
+    RestartPreventExitStatus=78
+    KillMode=mixed
+    TimeoutStopSec=90
+    [Install]
+    WantedBy=multi-user.target
+notify: restart</pre></details></li>
+<li><details><summary>Gateway running<span>service</span></summary><pre tabindex="0">service:
+  name: hermes-gateway
+  state: started
+  enabled: true
+  daemon_reload: true</pre></details></li>
+<li><details><summary>Update service<span>file</span></summary><pre tabindex="0">file:
+  dest: /etc/systemd/system/proxer-hermes-update.service
+  content: |
+    # Managed by Proxer (module hermes-agent)
+    [Unit]
+    Description=Update Hermes Agent
+    Wants=network-online.target
+    After=network-online.target
+    [Service]
+    Type=oneshot
+    User=hermes
+    ExecStart=/usr/local/bin/hermes update --yes --no-gateway-restart
+    {% if inputs.webapp != &#39;off&#39; %}
+    ExecStart=/usr/local/bin/hermes webapp --build-only
+    {% endif %}
+    ExecStartPost=+/usr/bin/systemctl try-restart hermes-gateway.service
+    TimeoutStartSec=3600
+notify: reload</pre></details></li>
+<li><details><summary>Update timer<span>file</span></summary><pre tabindex="0">file:
+  dest: /etc/systemd/system/proxer-hermes-update.timer
+  content: |
+    # Managed by Proxer (module hermes-agent)
+    [Unit]
+    Description=Update Hermes Agent every night
+    [Timer]
+    OnCalendar=*-*-* 04:30:00
+    RandomizedDelaySec=30m
+    [Install]
+    WantedBy=timers.target
+notify: reload</pre></details></li>
+<li><details><summary>Update every night<span>service</span></summary><pre tabindex="0">service:
+  name: proxer-hermes-update.timer
+  state: &#39;{{ &#39;&#39;started&#39;&#39; if inputs.auto_update else &#39;&#39;stopped&#39;&#39; }}&#39;
+  enabled: &#39;{{ inputs.auto_update }}&#39;
+  daemon_reload: true</pre></details></li>
+      </ol>
+    </section>
+    <section>
+      <h2>What must answer afterwards</h2>
+      <p class="hint">Proxer checks this on the machine after every run and then every few minutes.</p>
+      <ol class="steps sheet">
+<li><details><summary>Gateway<span>service</span></summary><pre tabindex="0">service: hermes-gateway</pre></details></li>
+<li><details><summary>Web app<span>http</span></summary><pre tabindex="0">when: inputs.webapp != &#39;off&#39;
+http: http://127.0.0.1:{{ inputs.port }}/api/status
+expect:
+- 2xx
+- 3xx
+- 401
+wait: 120</pre></details></li>
+      </ol>
+    </section>
+    <section>
+      <h2>Removal</h2>
+      <p class="hint">What a run does to take it off a machine again.</p>
+      <ol class="steps sheet">
+<li><details><summary>Services stopped (chats, settings and keys stay in /home/hermes)<span>command</span></summary><pre tabindex="0">loop:
+- proxer-hermes-update.timer
+- proxer-hermes-update.service
+- hermes-gateway.service
+command:
+  cmd: systemctl disable --now {{ item }}
+  onlyif: test -f /etc/systemd/system/{{ item }}</pre></details></li>
+<li><details><summary>Services<span>file</span></summary><pre tabindex="0">loop:
+- proxer-hermes-update.timer
+- proxer-hermes-update.service
+- hermes-gateway.service
+file:
+  dest: /etc/systemd/system/{{ item }}
+  state: absent
+notify: reload</pre></details></li>
+<li><details><summary>Commands<span>file</span></summary><pre tabindex="0">loop:
+- /usr/local/bin/hermes
+- /usr/local/sbin/proxer-hermes-config
+file:
+  dest: &#39;{{ item }}&#39;
+  state: absent</pre></details></li>
+<li><details><summary>No background tasks without a login<span>command</span></summary><pre tabindex="0">command:
+  cmd: loginctl disable-linger hermes
+  onlyif: test -e /var/lib/systemd/linger/hermes</pre></details></li>
+      </ol>
+    </section>
+  </article>
+  <aside class="aside sheet">
+    <h3>Install</h3>
+    <div class="cmd"><code>proxer hub install hermes-agent</code><button class="btn" type="button" data-copy="proxer hub install hermes-agent">Copy</button></div>
+    <p>Or in Proxer under Modules, Hub.</p>
+    <dl class="facts">
+<dt>Ports</dt><dd><div>9120/tcp Web app</div></dd>      <dt>Runs on</dt><dd>Ubuntu, Debian</dd>
+      <dt>Needs</dt><dd>Proxer 0.13.0 or newer</dd>
+      <dt>Versions</dt>
+      <dd><div><a href="../../modules/hermes-agent/hermes-agent-1.0.0.tar.gz">1.0.0</a><small>SHA-256 494b7f87587bd9875d94fa9ad1c0aa462425db964ae92e69a0ae85f34a74a90f</small></div></dd>
+      <dt>More</dt>
+      <dd><a href="https://github.com/Bernotese/proxer-hub/tree/main/modules/hermes-agent">Source on GitHub</a><br><a href="https://hermes-agent.nousresearch.com/docs/">Documentation of the software</a></dd>
+    </dl>
+  </aside>
+</div>
+    </main>
+    <footer class="foot">
+      Everything here is open source under the Apache License 2.0.
+      <a href="https://github.com/Bernotese/proxer-hub#contributing-a-module">Contribute a module</a> or
+      <a href="https://github.com/Bernotese/proxer">get Proxer</a>.
+      Product names and logos belong to their owners, who do not endorse this site.
+      <a href="../../logos/">About the logos</a>
+    </footer>
+  </div>
+  <nav class="bottom-bar" aria-label="Main, short">
+    <a class="nav-link" href="../../"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h7v9H4z"/><path d="M13 4h7v5h-7z"/><path d="M13 11h7v9h-7z"/><path d="M4 15h7v5H4z"/></svg><span>Overview</span></a>
+    <a class="nav-link" href="../../app-sets/"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h7v7H4z"/><path d="M13 4h7v7h-7z"/><path d="M4 13h7v7H4z"/><path d="M13 13h7v7h-7z"/></svg><span>App sets</span></a>
+    <a class="nav-link" href="../../modules/" aria-current="true"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h7v7H4z"/><path d="M13 13h7v7h-7z"/><path d="M17.5 4v6"/><path d="M14.5 7h6"/><path d="M4 13h7v7H4z"/></svg><span>Modules</span></a>
+    <a class="nav-link" href="../../images/"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18z"/><path d="M12 10a2 2 0 1 0 0 4 2 2 0 0 0 0-4z"/></svg><span>Images</span></a>
+    <a class="nav-link" href="../../sets/"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m12 3 9 5-9 5-9-5z"/><path d="m3 13 9 5 9-5"/><path d="m3 17.5 9 5 9-5"/></svg><span>Sets</span></a>
+  </nav>
+</div>
+</body>
+</html>

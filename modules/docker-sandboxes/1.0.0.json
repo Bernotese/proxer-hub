@@ -1,0 +1,18 @@
+{
+  "archive": "modules/docker-sandboxes/docker-sandboxes-1.0.0.tar.gz",
+  "category": "AI",
+  "conflicts": [],
+  "description": "Docker's sbx, which runs coding agents (Claude Code, Codex and others) each in a small virtual machine of its own.",
+  "homepage": "https://docs.docker.com/sandboxes/",
+  "icon": "layers",
+  "min_proxer": "0.13.0",
+  "name": "Docker Sandboxes",
+  "os": [
+    "ubuntu"
+  ],
+  "requires": [],
+  "sha256": "631c635c43bba3958187e1b0d2455ab39298b102033472ab7c3cf5f6397c20be",
+  "size": 2864,
+  "tree": "ca118eb99a2b51af549d2362a7d00a9473bf230917ae9434d351df9870baf35a",
+  "version": "1.0.0"
+}

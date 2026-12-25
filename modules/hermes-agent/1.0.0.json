@@ -1,0 +1,19 @@
+{
+  "archive": "modules/hermes-agent/hermes-agent-1.0.0.tar.gz",
+  "category": "AI",
+  "conflicts": [],
+  "description": "Nous Research's self-hosted AI agent with memory, projects and a web app, for models of many providers and local ones.",
+  "homepage": "https://hermes-agent.nousresearch.com/docs/",
+  "icon": "globe",
+  "min_proxer": "0.13.0",
+  "name": "Hermes Agent",
+  "os": [
+    "ubuntu",
+    "debian"
+  ],
+  "requires": [],
+  "sha256": "494b7f87587bd9875d94fa9ad1c0aa462425db964ae92e69a0ae85f34a74a90f",
+  "size": 4643,
+  "tree": "b223852e4bbff2106d6a57f23933d78c3390b405635009f789a8fa3234075905",
+  "version": "1.0.0"
+}
