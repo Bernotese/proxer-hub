@@ -8,7 +8,7 @@ UI under **Modules** and **Images**, or with `proxer hub install <id>` (`--app-s
 
 - **Modules** install and configure software on a machine: Docker, Nginx, PostgreSQL, a firewall,
   a router and more. Each is a small YAML file of check-then-fix steps.
-- **Images** are OS cloud images that Proxer turns into Proxmox templates.
+- **Images** are OS cloud images that Proxer turns into Proxmox templates, and finished systems such as Home Assistant OS.
 - **App sets** are finished applications, for example Paperless-ngx or Immich: the containers, the database, the
   folders and passwords, and the few questions Proxer asks before it installs them.
 - **Module sets** are named bundles of modules, for example `base`: what every machine should have.
@@ -98,6 +98,8 @@ higher version, because the published archive of a version never changes.
 
 A new image is one file, `images/<id>.yaml`, with `id`, `name`, `description`, `version`, `os`,
 `url` (https) and `checksum_url` or `checksum`.
+A finished system that is not configured from outside, such as `home-assistant-os`, says `appliance: true`, and `web`
+with the address of its web interface.
 
 ## Contributing an app set
 
