@@ -1,0 +1,236 @@
+id: hermes-agent
+name: Hermes Agent
+description: Nous Research's self-hosted AI agent with memory, projects and a web app, for models of many providers and local ones.
+notes: |
+  Installs Hermes for a system user of its own, hermes (without sudo), in /home/hermes, and runs its gateway as a service.
+  The gateway serves the web app, the desktop and mobile apps, messengers and scheduled tasks. The first run takes a few
+  minutes and needs about 4 GB of disk and, to build the web app, 4 GB of memory.
+
+  Afterwards choose a model: "hermes setup" or "hermes model" on the machine, or the settings of the web app. The command
+  hermes always works as the user hermes, whoever calls it. Keys and logins stay in /home/hermes/.hermes, Proxer does
+  not know them.
+
+  Web app: "local" is only reachable on the machine itself, "hermes webapp --no-open" prints a link for an SSH
+  tunnel. "network" opens it to your network and needs a password; whoever knows it controls the agent and has a terminal
+  on this machine. It is plain HTTP: put Proxer's proxy host with a certificate in front, enter its address under "Public
+  address" and the proxy's IP address under "Trusted proxies", and never forward the port to the internet.
+
+  Hermes runs commands directly on this machine, as the user hermes. Its agents (profiles) are not shut off from each
+  other: for projects that must not see each other, use one machine each.
+
+  Browser and computer control are left out; "hermes pm install chromium" adds the browser. Messengers are set up with
+  "hermes gateway setup". A message that the service definition is outdated can be ignored: Proxer writes it.
+category: AI
+icon: globe
+homepage: https://hermes-agent.nousresearch.com/docs/
+version: 1.0.0
+min_proxer: 0.13.0
+order: 40
+ports:
+  - {port: 9120, label: Web app}
+inputs:
+  webapp: {type: choice, options: [local, network, "off"], default: local, label: Web app,
+           help: "local = only on the machine itself, network = open to your network, with a password"}
+  port: {type: int, default: 9120, min: 1024, max: 65535, label: Port of the web app}
+  webapp_user: {type: string, default: admin, label: User name of the web app, pattern: "[A-Za-z0-9._@-]+"}
+  webapp_password: {type: secret, label: Password of the web app, help: "Needed for network or a public address"}
+  public_url: {type: string, default: "", label: Public address, placeholder: "https://hermes.example.com",
+               help: "Behind a reverse proxy", pattern: "(https?://[A-Za-z0-9.-]+(:[0-9]+)?)?"}
+  trusted_proxies: {type: list, default: [], label: Trusted proxies, help: "IP address of the reverse proxy",
+                    pattern: "[0-9a-fA-F.:]+(/[0-9]{1,3})?"}
+  auto_update: {type: bool, default: false, label: Update every night,
+                help: "New stable releases; the gateway restarts, running chats are interrupted"}
+steps:
+  - name: Password for the web app is set
+    when: (inputs.webapp == 'network' or (inputs.webapp != 'off' and inputs.public_url)) and not inputs.webapp_password
+    command:
+      cmd: |
+        echo "The web app is reachable from outside this machine: enter a password for it" >&2
+        exit 1
+      unless: "false"
+  - name: Memory for building the web app
+    # With 2 GB the build neither ends nor fails: it only swaps. A machine of 4 GB reports a little less.
+    when: inputs.webapp != 'off' and facts.memory_mb < 3500
+    command:
+      cmd: |
+        echo "Hermes builds its web app on this machine and needs 4 GB of memory for it, there are {{ facts.memory_mb }} MB. Give the machine more memory or turn the web app off" >&2
+        exit 1
+      creates: /home/hermes/.hermes/hermes-agent/apps/desktop/dist-webapp/index.html
+  - name: Prerequisites
+    package: {name: [ca-certificates, curl, git, libatomic1, python3, sudo, tar, xz-utils]}
+  - name: User hermes
+    user: {name: hermes, home: /home/hermes, shell: /bin/bash}
+  - name: Home folder
+    directory: {path: /home/hermes, owner: hermes, group: hermes, mode: "0750"}
+  - name: Background tasks without a login
+    command: {cmd: loginctl enable-linger hermes, creates: /var/lib/systemd/linger/hermes}
+  - name: Command hermes
+    file:
+      dest: /usr/local/bin/hermes
+      mode: "0755"
+      content: |
+        #!/bin/sh
+        # Managed by Proxer (module hermes-agent): runs Hermes as the user hermes, whoever calls it
+        if [ "$(id -un)" != hermes ]; then exec sudo -u hermes -H /usr/local/bin/hermes "$@"; fi
+        export HOME=/home/hermes HERMES_HOME=/home/hermes/.hermes PATH="/home/hermes/.local/bin:$PATH"
+        XDG_RUNTIME_DIR=/run/user/$(id -u); export XDG_RUNTIME_DIR
+        [ -r . ] && [ -x . ] || cd "$HOME"
+        exec /home/hermes/.local/bin/hermes "$@"
+  - name: Install Hermes
+    command:
+      # As the user hermes, never as root: Hermes updates itself, so its files belong to that user
+      cmd: |
+        cd /
+        tmp=$(mktemp); trap 'rm -f "$tmp"' EXIT
+        curl -fsSL --retry 3 https://hermes-agent.nousresearch.com/install.sh -o "$tmp" || exit 1
+        chmod 0644 "$tmp"
+        runuser -u hermes -- env HOME=/home/hermes bash "$tmp" --channel stable --non-interactive --skip-browser \
+          --skip-computer-use --no-gateway-service || exit 1
+        /usr/local/bin/hermes --version
+      unless: test -x /home/hermes/.local/bin/hermes && /usr/local/bin/hermes --version >/dev/null 2>&1
+  - name: Settings script
+    file:
+      dest: /usr/local/sbin/proxer-hermes-config
+      mode: "0755"
+      content: |
+        #!/bin/sh
+        # Managed by Proxer (module hermes-agent). Usage: check|set KEY JSON-VALUE
+        have=$(/usr/local/bin/hermes config get "$2" --json 2>/dev/null)
+        same() { printf '%s\n%s\n' "$1" "$2" | python3 -c '
+        import json, sys
+        try:
+            a, b = (json.loads(x) for x in sys.stdin.read().splitlines()[:2])
+        except ValueError:
+            sys.exit(1)
+        sys.exit(a != b)'; }
+        same "$have" "$3" && exit 0
+        [ "$1" = set ] || exit 1
+        value=$(printf '%s' "$3" | python3 -c 'import json, sys; v = json.load(sys.stdin); print(v if isinstance(v, str) else json.dumps(v))')
+        /usr/local/bin/hermes config set "$2" "$value"
+  - name: Web app settings
+    loop: >-
+      {{ [{'key': 'webapp.enabled', 'value': inputs.webapp != 'off'},
+          {'key': 'webapp.host', 'value': '0.0.0.0' if inputs.webapp == 'network' else '127.0.0.1'},
+          {'key': 'webapp.port', 'value': inputs.port},
+          {'key': 'webapp.public_url', 'value': inputs.public_url},
+          {'key': 'dashboard.trusted_proxies', 'value': inputs.trusted_proxies}] }}
+    command:
+      cmd: "/usr/local/sbin/proxer-hermes-config set {{ item.key }} {{ item.value | to_json | quote }}"
+      unless: "/usr/local/sbin/proxer-hermes-config check {{ item.key }} {{ item.value | to_json | quote }}"
+    notify: restart
+  - name: Web app password
+    when: inputs.webapp != 'off' and inputs.webapp_password
+    command:
+      cmd: >-
+        printf '%s\n' {{ inputs.webapp_password | quote }}
+        | /usr/local/bin/hermes webapp password --username {{ inputs.webapp_user | quote }} --password-stdin
+      unless: |
+        /usr/local/bin/hermes config get dashboard.basic_auth --json --raw 2>/dev/null \
+          | P={{ inputs.webapp_password | quote }} U={{ inputs.webapp_user | quote }} python3 -c '
+        import base64, hashlib, json, os, sys
+        c = json.load(sys.stdin)
+        _, n, r, p, salt, want = c["password_hash"].split("$")
+        want = base64.b64decode(want)
+        have = hashlib.scrypt(os.environ["P"].encode(), salt=base64.b64decode(salt), n=int(n), r=int(r), p=int(p),
+                              dklen=len(want), maxmem=2**27)
+        sys.exit(not (c["username"] == os.environ["U"] and have == want))' 2>/dev/null
+    notify: restart
+  - name: Web app built
+    when: inputs.webapp != 'off'
+    command:
+      cmd: /usr/local/bin/hermes webapp --build-only
+      creates: /home/hermes/.hermes/hermes-agent/apps/desktop/dist-webapp/index.html
+    notify: restart
+  - name: Gateway service
+    file:
+      dest: /etc/systemd/system/hermes-gateway.service
+      content: |
+        # Managed by Proxer (module hermes-agent)
+        [Unit]
+        Description=Hermes Agent gateway
+        Wants=network-online.target
+        After=network-online.target systemd-logind.service
+        StartLimitIntervalSec=0
+        [Service]
+        User=hermes
+        WorkingDirectory=/home/hermes/.hermes
+        Environment=HERMES_SUPERVISED_CHILD=1
+        ExecStart=/usr/local/bin/hermes gateway run
+        ExecReload=/bin/kill -USR1 $MAINPID
+        Restart=always
+        RestartSec=5
+        # 75 = Hermes asks for a restart, 78 = its settings are wrong
+        RestartForceExitStatus=75
+        SuccessExitStatus=75
+        RestartPreventExitStatus=78
+        KillMode=mixed
+        TimeoutStopSec=90
+        [Install]
+        WantedBy=multi-user.target
+    notify: restart
+  - name: Gateway running
+    service: {name: hermes-gateway, state: started, enabled: true, daemon_reload: true}
+  - name: Update service
+    file:
+      dest: /etc/systemd/system/proxer-hermes-update.service
+      content: |
+        # Managed by Proxer (module hermes-agent)
+        [Unit]
+        Description=Update Hermes Agent
+        Wants=network-online.target
+        After=network-online.target
+        [Service]
+        Type=oneshot
+        User=hermes
+        ExecStart=/usr/local/bin/hermes update --yes --no-gateway-restart
+        {% if inputs.webapp != 'off' %}
+        ExecStart=/usr/local/bin/hermes webapp --build-only
+        {% endif %}
+        ExecStartPost=+/usr/bin/systemctl try-restart hermes-gateway.service
+        TimeoutStartSec=3600
+    notify: reload
+  - name: Update timer
+    file:
+      dest: /etc/systemd/system/proxer-hermes-update.timer
+      content: |
+        # Managed by Proxer (module hermes-agent)
+        [Unit]
+        Description=Update Hermes Agent every night
+        [Timer]
+        OnCalendar=*-*-* 04:30:00
+        RandomizedDelaySec=30m
+        [Install]
+        WantedBy=timers.target
+    notify: reload
+  - name: Update every night
+    service:
+      name: proxer-hermes-update.timer
+      state: "{{ 'started' if inputs.auto_update else 'stopped' }}"
+      enabled: "{{ inputs.auto_update }}"
+      daemon_reload: true
+handlers:
+  reload:
+    command: {cmd: systemctl daemon-reload}
+  restart:
+    service: {name: hermes-gateway, state: restarted, daemon_reload: true}
+checks:
+  - {name: Gateway, service: hermes-gateway}
+  - {name: Web app, when: inputs.webapp != 'off', http: "http://127.0.0.1:{{ inputs.port }}/api/status", expect: [2xx, 3xx, 401],
+     wait: 120}
+remove:
+  - name: Services stopped (chats, settings and keys stay in /home/hermes)
+    loop: [proxer-hermes-update.timer, hermes-gateway.service]
+    command:
+      cmd: "systemctl disable --now {{ item }}"
+      onlyif: "test -f /etc/systemd/system/{{ item }}"
+  - name: Services
+    loop: [proxer-hermes-update.timer, proxer-hermes-update.service, hermes-gateway.service]
+    file: {dest: "/etc/systemd/system/{{ item }}", state: absent}
+    notify: reload
+  - name: Commands
+    loop: [/usr/local/bin/hermes, /usr/local/sbin/proxer-hermes-config]
+    file: {dest: "{{ item }}", state: absent}
+  - name: No background tasks without a login
+    command:
+      cmd: loginctl disable-linger hermes
+      onlyif: test -e /var/lib/systemd/linger/hermes
