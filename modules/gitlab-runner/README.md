@@ -10,8 +10,8 @@ Settings, CI/CD, Runners of a group or project. Enter GitLab's address and the t
 whether it takes jobs without a tag are set in GitLab then. The old registration tokens do not work.
 
 Executor docker needs the module docker on this machine. Every job gets a fresh container. The jobs have to reach
-GitLab: next to gitlab-ce they use the machine's own address, without DNS or the reverse proxy. For a name your DNS
-does not know, use "Extra hosts". When GitLab has a certificate of your own CA, enter its file under "CA certificate".
+GitLab: next to gitlab-ce they use the machine's own address, without DNS or the reverse proxy (only when GitLab does
+HTTPS itself they need its name, because of the certificate). For a name your DNS does not know, use "Extra hosts". When GitLab has a certificate of your own CA, enter its file under "CA certificate".
 
 Security: whoever may push to a project can run commands here. A runner on GitLab's own machine is convenient, but jobs are only
 separated from GitLab by the container, and they share its memory and disk. For people you do not fully trust use a
@@ -20,7 +20,7 @@ separation at all. "Privileged containers" is needed to build images with docker
 over the machine, so leave it off unless you trust everybody who can push.
 
 The module writes /etc/gitlab-runner/config.toml. If there is a runner in it that Proxer did not set up, it stops and
-changes nothing. Docker keeps images and caches of jobs: "docker system prune" frees the disk.
+changes nothing. When GitLab is set to let runner tokens expire, a run after that date is needed. Docker keeps images and caches of jobs: "docker system prune" frees the disk.
 
 Removing the module deletes the runner it created in GitLab (with a token from elsewhere only this machine's entry; delete
 the runner there yourself) and takes the program off. Docker, caches and /home/gitlab-runner stay.
@@ -33,7 +33,7 @@ the runner there yourself) and takes the program off. Docker, caches and /home/g
 
 | Input | Key | Type | Default | Notes |
 |---|---|---|---|---|
-| Address of GitLab | `url` | string |  | Empty = the GitLab on this machine (module gitlab-ce) |
+| Address of GitLab | `url` | string |  | Empty = the GitLab on this machine (module gitlab-ce). http:// sends the token unencrypted |
 | Runner authentication token | `token` | secret |  | glrt-..., from the GitLab at this address. Empty = the GitLab on this machine |
 | Name | `name` | string |  | Empty = the machine's name |
 | Tags | `tags` | list |  | Only for the GitLab on this machine |

@@ -82,6 +82,14 @@ steps:
         echo "GitLab needs 10 GB of free disk for the installation, there are $(df -BG --output=avail /opt | tail -n 1 | tr -d ' ')" >&2
         exit 1
       unless: test -e /opt/gitlab/version-manifest.json || [ "$(df -BM --output=avail /opt | tail -n 1 | tr -dc 0-9)" -ge 10000 ]
+  - name: A GitLab that is there already is new enough
+    command:
+      cmd: |
+        echo "The GitLab on this machine is older than 19.2, which this module needs. Update it first" >&2
+        exit 1
+      unless: >-
+        test ! -e /opt/gitlab/version-manifest.json || dpkg --compare-versions
+        "$(dpkg-query -W -f='${Version}' gitlab-ce 2>/dev/null || echo 99)" ge 19.2
   - name: Certificate and private key go together
     when: (inputs.certificate != '') != (inputs.certificate_key != '')
     command:
@@ -92,8 +100,10 @@ steps:
   - name: Ports are not taken by GitLab itself
     # Its parts listen on these on 127.0.0.1. The web server would never start, without a word about the reason
     loop: >-
-      {{ [(inputs.external_url.split(':') + ['80'])[2] | int if inputs.external_url.startswith('http://') else inputs.http_port]
-         + ([inputs.registry_port] if inputs.registry_url else []) }}
+      {{ [inputs.http_port if inputs.external_url.startswith('https://') and not inputs.certificate
+          else (inputs.external_url.split(':') + ['80', '80'])[2] | int]
+         + ([] if not inputs.registry_url else [inputs.registry_port] if inputs.registry_url.startswith('https://') and not inputs.certificate
+            else [(inputs.registry_url.split(':') + ['80'])[2] | int]) }}
     when: item in [3807, 5000, 5001, 5432, 6379, 8060, 8080, 8082, 8083, 8092, 8150, 8151, 8153, 8154, 8155, 9090, 9093, 9100, 9121, 9168,
                    9187, 9229, 9236]
     command:
@@ -146,6 +156,7 @@ steps:
       content: |
         // Managed by Proxer (module gitlab-ce)
         APT::Update::Pre-Invoke {"[ ! -x /usr/local/sbin/proxer-gitlab-pin ] || /usr/local/sbin/proxer-gitlab-pin || true";};
+        DPkg::Post-Invoke {"[ ! -x /usr/local/sbin/proxer-gitlab-pin ] || /usr/local/sbin/proxer-gitlab-pin || true";};
   # Data of an earlier installation: only a version that can take them over
   - name: Version for the data that are there
     command:
@@ -157,8 +168,8 @@ steps:
     command:
       cmd: |
         export DEBIAN_FRONTEND=noninteractive
-        timeout 800 apt-get -q -y -o DPkg::Lock::Timeout=300 install --download-only gitlab-ce
-        rc=$?
+        rc=0
+        timeout 800 apt-get -q -y -o DPkg::Lock::Timeout=300 install --download-only gitlab-ce || rc=$?
         [ $rc = 124 ] && exit 0
         [ $rc != 0 ] || touch /run/proxer-gitlab-downloaded
         exit $rc
@@ -180,6 +191,11 @@ steps:
         p={{ inputs.root_password | quote }}
         digest=$(printf '%s' "${p,,}" | /opt/gitlab/embedded/bin/openssl dgst -sha256 -binary | base64)
         ! grep -qF -- "$digest" /opt/gitlab/embedded/service/gitlab-rails/config/weak_password_digests.yml
+  - name: Service manager of an earlier installation
+    # GitLab only starts it when it creates the unit, and waits for it forever when the unit is there but off
+    command:
+      cmd: systemctl enable --now gitlab-runsvdir
+      onlyif: systemctl cat gitlab-runsvdir >/dev/null 2>&1 && ! systemctl is-active --quiet gitlab-runsvdir
   - name: Settings applied
     command:
       # The stamp is written after success only: a run that broke off is repeated

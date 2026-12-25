@@ -1,7 +1,7 @@
 #!/bin/bash
 # Managed by Proxer (module gitlab-ce). GitLab must not skip its required upgrade stops (x.2, x.5, x.8, x.11), and its
 # background migrations have to be finished before the next version. This writes down for apt which versions
-# may be installed next. It runs before every "apt-get update", so the way opens up by itself.
+# may be installed next. It runs before every "apt-get update" and after every installation, so the way opens up by itself.
 set -u
 prefs=${PREFS:-/etc/apt/preferences.d/proxer-gitlab}
 # After the package was removed, its data still say which version they belong to
@@ -14,7 +14,13 @@ allowed=("$major.$minor")
 # 3 = finished, 6 = finalized. No answer (GitLab is off or not installed) counts as not finished.
 open=$(timeout 30 gitlab-psql -d gitlabhq_production -qtAc \
   'select count(*) from batched_background_migrations where status not in (3, 6)' 2>/dev/null </dev/null)
-if [ "$open" = 0 ]; then
+# A stop means its latest patch version: that one comes before the next minor version
+patch=$have
+case $minor in 2|5|8|11)
+  patch=$(apt-cache madison gitlab-ce 2>/dev/null | awk -v v="$major.$minor." 'index($3, v) == 1 {print $3}' \
+    | cat - <(echo "$have") | sort -V | tail -n 1);;
+esac
+if [ "$open" = 0 ] && [ "${patch%%-*}" = "${have%%-*}" ]; then
   if [ "$minor" -ge 11 ]; then
     allowed+=("$major.$((minor + 1))" "$((major + 1)).0" "$((major + 1)).1" "$((major + 1)).2")
   else

@@ -60,26 +60,28 @@ brings everything back. For a runner on the same machine add the modules docker 
 
 1. Enough memory
 2. Enough disk space
-3. Certificate and private key go together
-4. Ports are not taken by GitLab itself
-5. Password of root is long enough
-6. Prerequisites
-7. GitLab has packages for this system
-8. No second entry from GitLab's install script
-9. GitLab repository
-10. Script for the upgrade path
-11. Upgrade path is kept up to date
-12. Version for the data that are there
-13. Download
-14. GitLab
-15. Settings
-16. Settings are loaded
-17. Password of root is not a common one
-18. Settings applied
-19. GitLab running
-20. Upgrade path
-21. Address for programs on this machine
-22. Whether visitors may create an account
+3. A GitLab that is there already is new enough
+4. Certificate and private key go together
+5. Ports are not taken by GitLab itself
+6. Password of root is long enough
+7. Prerequisites
+8. GitLab has packages for this system
+9. No second entry from GitLab's install script
+10. GitLab repository
+11. Script for the upgrade path
+12. Upgrade path is kept up to date
+13. Version for the data that are there
+14. Download
+15. GitLab
+16. Settings
+17. Settings are loaded
+18. Password of root is not a common one
+19. Service manager of an earlier installation
+20. Settings applied
+21. GitLab running
+22. Upgrade path
+23. Address for programs on this machine
+24. Whether visitors may create an account
 
 ## What must answer afterwards
 

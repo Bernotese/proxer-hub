@@ -88,6 +88,9 @@ def test_password_of_root(password, good):
 @pytest.mark.parametrize("given, ports", [
     ({}, [80]), ({"external_url": "http://git.lab:8080"}, [8080]), ({"external_url": "http://git.lab"}, [80]),
     ({"external_url": "https://git.lab:8443", "http_port": 8929, "registry_url": "https://r.lab"}, [8929, 5050]),
+    ({"external_url": "https://git.lab:8080", "certificate": "/c", "certificate_key": "/k", "http_port": 8060,
+      "registry_url": "https://r.lab"}, [8080, 80]),
+    ({"registry_url": "http://r.lab:5000", "registry_port": 1}, [80, 5000]),
 ])
 def test_ports_that_are_looked_at(given, ports):
     mod, c = ctx("gitlab-ce", given)
@@ -95,10 +98,11 @@ def test_ports_that_are_looked_at(given, ports):
     assert render_value(make_env(Path(mod.path)), raw["loop"], c) == ports
 
 
-def pins(tmp_path, version, unfinished="0"):
+def pins(tmp_path, version, unfinished="0", newest="19.4.0-ce.0"):
     """The versions apt may install, as the script writes them down."""
     (tmp_path / "bin").mkdir(exist_ok=True)
     for name, text in {"dpkg-query": f"echo 'installed {version}'" if version else "exit 1",
+                       "apt-cache": f"echo ' gitlab-ce | {newest} | https://packages.gitlab.com'",
                        "gitlab-psql": f"echo {unfinished}" if unfinished else "exit 1"}.items():
         (tmp_path / "bin" / name).write_text(f"#!/bin/sh\n{text}\n")
         (tmp_path / "bin" / name).chmod(0o755)
@@ -123,6 +127,12 @@ def pins(tmp_path, version, unfinished="0"):
 ])
 def test_upgrade_path(tmp_path, version, unfinished, allowed):
     assert pins(tmp_path, version, unfinished) == allowed
+
+
+def test_a_stop_means_its_latest_patch(tmp_path):
+    assert pins(tmp_path, "19.8.1-ce.0", newest="19.8.10-ce.0") == ["19.8"]
+    assert pins(tmp_path, "19.8.10-ce.0", newest="19.8.10-ce.0") == ["19.8", "19.9", "19.10", "19.11"]
+    assert pins(tmp_path, "19.8.10-ce.0", newest="19.9.0-ce.0") == ["19.8", "19.9", "19.10", "19.11"]
 
 
 def test_upgrade_path_follows_the_data_when_the_package_is_gone(tmp_path):
@@ -296,6 +306,27 @@ def test_a_runner_of_somebody_else_stays(runner, gitlab):
     assert r.returncode != 0 and "did not set up" in r.stderr
     assert runner("forget").returncode == 0
     assert runner.config.read_text() == text and not gitlab.deleted and not gitlab.made()
+
+
+def test_a_runner_added_by_hand_stays(runner, gitlab):
+    runner("apply")
+    token = runner.token()
+    with runner.config.open("a") as f:
+        f.write('[[runners]]\n  name = "mine"\n  token = "other"\n')
+    text = runner.config.read_text()
+    assert runner("ready").returncode != 0 and "did not set up" in runner("apply").stderr
+    assert runner("forget").returncode == 0
+    assert runner.config.read_text() == text and gitlab.deleted == [("/api/v4/runners", token)]
+
+
+def test_from_the_local_gitlab_to_another_one(runner, gitlab):
+    runner("apply")
+    token = runner.token()
+    assert runner("apply", token="glrt-given").returncode == 0 and runner.token() == "glrt-given"
+    assert gitlab.deleted == [("/api/v4/runners", token)]
+    # and only the entry of this machine goes from there
+    runner("forget", token="glrt-given")
+    assert gitlab.deleted[1:] == [("/api/v4/runners/managers", "glrt-given")]
 
 
 def test_signing_off(runner, gitlab):
