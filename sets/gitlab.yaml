@@ -1,0 +1,4 @@
+id: gitlab
+name: GitLab
+description: GitLab with a runner of its own on one machine - GitLab CE, Docker and a runner that registers itself. Needs 8 GB of memory (4 GB at least) and 40 GB of disk.
+modules: [docker, gitlab-ce, gitlab-runner]

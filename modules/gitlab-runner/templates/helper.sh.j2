@@ -1,0 +1,131 @@
+#!/bin/bash
+# Managed by Proxer (module gitlab-runner). Connects the runner with GitLab and writes /etc/gitlab-runner/config.toml.
+# The token is read from standard input or from config.toml. It is never an argument, never printed.
+#   ready | apply | forget
+set -u
+umask 077
+local={{ '' if inputs.token else '1' }}
+url={{ inputs.url | trim('/') | quote }}
+ca={{ inputs.ca_file | quote }}
+dir=${PROXER_RUNNER_DIR:-/etc/gitlab-runner}
+config=$dir/config.toml
+own=$dir/proxer
+[ -z "$local" ] || url=$(cat "${PROXER_GITLAB_URL:-/etc/gitlab/proxer-internal-url}" 2>/dev/null)
+
+fail() { echo "$*" >&2; exit 1; }
+token_in_use() { sed -nE 's/^\s*token = "([^"]+)"$/\1/p' "$config" 2>/dev/null | head -n 1; }
+hash_of() { sha256sum | cut -d' ' -f1; }
+
+# HTTP status of a call to the runner API; the token goes to curl through a pipe
+api() {  # METHOD PATH TOKEN
+  local id
+  id=$(cat "$dir/.runner_system_id" 2>/dev/null)
+  printf '%s' "$3" | curl -s -o /dev/null -w '%{http_code}' --max-time 30 ${ca:+--cacert "$ca"} -X "$1" \
+    --data-urlencode token@- ${id:+--data-urlencode "system_id=$id"} "$url/api/v4/runners$2"
+}
+state() {  # TOKEN -> valid | gone | HTTP status
+  local code
+  code=$(api POST /verify "$1")
+  case $code in 200) echo valid;; 403|404) echo gone;; *) echo "$code";; esac
+}
+# GitLab takes some minutes after a start
+wait_for_gitlab() {
+  local code
+  for _ in $(seq "${PROXER_TRIES:-60}"); do
+    code=$(curl -s -o /dev/null -w '%{http_code}' --max-time 10 ${ca:+--cacert "$ca"} "$url/users/sign_in")
+    case $code in 2??|3??|401|403) return;; esac
+    sleep 10
+  done
+  fail "GitLab does not answer at $url (HTTP status $code)"
+}
+wanted() { URL=$url TOKEN=$1 awk '{
+    if ($0 ~ /^  (clone_)?url = "@URL@"$/) print "  " $1 " = \"" ENVIRON["URL"] "\""
+    else if ($0 ~ /^  token = "@TOKEN@"$/) print "  token = \"" ENVIRON["TOKEN"] "\""
+    else print }' "$own/config.toml.in"; }
+# Is there a runner this module did not set up? Its own one is the first
+foreign() {
+  local n
+  n=$(grep -cs '^\s*\[\[runners\]\]' "$config")
+  if [ -e "$own/managed" ]; then [ "${n:-0}" -gt 1 ]; else [ "${n:-0}" -gt 0 ]; fi
+}
+
+given=
+[ -n "$local" ] || given=$(cat)
+token=$(token_in_use)
+# GitLab may replace a token that expires, and the runner writes the new one into config.toml. So the given
+# token only counts when it is another one than last time.
+if [ -z "$local" ] && [ "$(printf '%s' "$given" | hash_of)" != "$(cat "$own/given" 2>/dev/null)" ]; then token=$given; fi
+[ -e "$own/managed" ] || token=$given
+
+case ${1:-} in
+ready)
+  [ -e "$own/managed" ] && [ -n "$token" ] && ! foreign || exit 1
+  [ -z "$local" ] || cmp -s "$own/runner.json" "$own/runner.applied" || exit 1
+  [ "$(state "$token")" = valid ] && wanted "$token" | cmp -s - "$config"
+  ;;
+
+apply)
+  ! foreign || fail "$config has a runner that Proxer did not set up. Take it out of the file, Proxer manages a file with its own runner only"
+  [ -n "$url" ] || fail "The module gitlab-ce has not set up GitLab on this machine yet"
+  wait_for_gitlab
+  new=$(mktemp "$dir/.config.XXXXXX") || exit 1
+  trap 'rm -f "$new"' EXIT
+  now=gone
+  [ -z "$token" ] || now=$(state "$token")
+  case $now in valid|gone) ;; *) fail "GitLab at $url did not check the token (HTTP status $now)";; esac
+  if [ -z "$local" ]; then
+    [ "$now" = valid ] || fail "GitLab does not know this token. Was the runner deleted there? Create a new one and enter its token"
+  elif [ "$now" = gone ] || ! cmp -s "$own/runner.json" "$own/runner.applied"; then
+    [ "$now" = valid ] || token=
+    # Ruby gets the token through standard input as well
+    out=$(gitlab-rails runner - 2>&1 <<RUBY
+require 'json'
+want = JSON.parse(Base64.decode64('$(base64 -w0 "$own/runner.json")')).symbolize_keys
+token = '$token'
+admin = User.admins.active.order(:id).first or abort 'GitLab has no active administrator'
+if token.empty?
+  result = Ci::Runners::CreateRunnerService.new(user: admin, params: want.merge(runner_type: 'instance_type')).execute
+  runner = result.payload[:runner] if result.success?
+else
+  runner = Ci::Runner.find_by_token(token) or abort 'The runner is gone'
+  result = Ci::Runners::UpdateRunnerService.new(admin, runner).execute(want)
+end
+abort "GitLab refused the runner: #{Array(result.message).join(', ')}" unless result.success?
+puts "proxer-token=#{runner.token}"
+RUBY
+    ) || { printf '%s\n' "$out" | grep -v proxer-token= | tail -n 10 >&2; exit 1; }
+    token=$(printf '%s\n' "$out" | sed -n 's/^proxer-token=//p')
+    [ -n "$token" ] || fail "GitLab gave no token for the runner"
+  fi
+  if [ -z "$local" ] && [ -e "$own/runner.applied" ]; then
+    # From the GitLab on this machine to another one: the runner made here is not needed any more. Its mark goes first,
+    # because it also says that the whole runner may be deleted
+    old=$(token_in_use)
+    old_url=$(sed -nE 's/^\s*url = "([^"]+)"$/\1/p' "$config" | head -n 1)
+    rm -f "$own/runner.applied"
+    url=$old_url api DELETE "" "$old" >/dev/null
+  fi
+  wanted "$token" > "$new" || exit 1
+  : > "$own/managed"
+  mv -f "$new" "$config" || exit 1
+  if [ -n "$local" ]; then cp "$own/runner.json" "$own/runner.applied"; rm -f "$own/given"
+  else printf '%s' "$given" | hash_of > "$own/given"; fi
+  [ "$now" = valid ] && echo "Runner settings written" || echo "Runner registered at $url"
+  ;;
+
+forget)
+  # What the module made in GitLab goes: the whole runner, or with a token from elsewhere only this machine's entry
+  if [ -e "$own/managed" ]; then
+    token=$(token_in_use)
+    if [ -e "$own/runner.applied" ]; then code=$(api DELETE "" "$token"); else code=$(api DELETE /managers "$token"); fi
+    case $code in
+      204|403|404) echo "Signed off from GitLab";;
+      *) echo "GitLab does not answer (HTTP status $code): delete the runner there yourself";;
+    esac
+    if foreign; then echo "$config stays, there is another runner in it"; else rm -f "$config"; fi
+  fi
+  rm -rf "$own"
+  ;;
+
+*) fail "usage: $0 ready|apply|forget";;
+esac

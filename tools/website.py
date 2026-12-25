@@ -23,7 +23,8 @@ PROXER = "https://github.com/Bernotese/proxer"
 SITE_URL = "https://bernotese.github.io/proxer-hub/"
 # icon and colour per category, as in Proxer's UI (components/icons.tsx)
 CATEGORIES = {"ai": ("terminal", "purple"), "backup": ("disc", "green"), "containers": ("box", "teal"),
-              "databases": ("database", "purple"), "documents": ("file", "blue"), "media": ("photo", "purple"),
+              "databases": ("database", "purple"), "development": ("code", "amber"), "documents": ("file", "blue"),
+              "media": ("photo", "purple"),
               "monitoring": ("activity", "green"),
               "network": ("network", "teal"), "security": ("shield", "red"), "system": ("server", "blue"),
               "web": ("globe", "amber")}

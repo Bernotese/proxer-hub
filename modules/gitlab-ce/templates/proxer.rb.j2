@@ -1,0 +1,59 @@
+# Managed by Proxer (module gitlab-ce), loaded by the last line of gitlab.rb. Changes here are overwritten:
+# use the module's inputs ("More settings" for everything else), or gitlab.rb for what is not set here.
+{%- set url = inputs.external_url or 'http://' ~ vm.address %}
+{%- set own_tls = inputs.certificate and inputs.certificate_key %}
+external_url '{{ url }}'
+letsencrypt['enable'] = false
+gitlab_rails['gitlab_shell_ssh_port'] = {{ inputs.ssh_port or vm.ssh_port or 22 }}
+{%- if inputs.root_password %}
+gitlab_rails['store_initial_root_password'] = false
+{%- endif %}
+{%- if url.startswith('https://') %}
+{%- if own_tls %}
+gitlab_rails['nginx']['ssl_certificate'] = '{{ inputs.certificate }}'
+gitlab_rails['nginx']['ssl_certificate_key'] = '{{ inputs.certificate_key }}'
+gitlab_rails['nginx']['redirect_http_to_https'] = true
+{%- else %}
+# HTTPS ends at the reverse proxy
+gitlab_rails['nginx']['listen_port'] = {{ inputs.http_port }}
+gitlab_rails['nginx']['listen_https'] = false
+{%- endif %}
+{%- endif %}
+{%- if inputs.trusted_proxies %}
+gitlab_rails['nginx']['real_ip_trusted_addresses'] = [{% for p in inputs.trusted_proxies %}'{{ p }}'{{ ', ' if not loop.last }}{% endfor %}]
+gitlab_rails['nginx']['real_ip_header'] = 'X-Forwarded-For'
+gitlab_rails['nginx']['real_ip_recursive'] = 'on'
+{%- endif %}
+{%- if inputs.registry_url %}
+
+registry_external_url '{{ inputs.registry_url }}'
+{%- if inputs.registry_url.startswith('https://') %}
+{%- if own_tls %}
+registry['nginx']['ssl_certificate'] = '{{ inputs.certificate }}'
+registry['nginx']['ssl_certificate_key'] = '{{ inputs.certificate_key }}'
+{%- else %}
+registry['nginx']['listen_port'] = {{ inputs.registry_port }}
+registry['nginx']['listen_https'] = false
+{%- endif %}
+{%- endif %}
+{%- endif %}
+{%- if vm.kind == 'container' %}
+
+# A container cannot change settings of the kernel
+package['modify_kernel_parameters'] = false
+{%- endif %}
+{%- if inputs.memory == 'small' or (inputs.memory == 'auto' and facts.memory_mb < 12000) %}
+
+# Saves memory: https://docs.gitlab.com/omnibus/settings/memory_constrained_envs/
+puma['worker_processes'] = 0
+sidekiq['concurrency'] = 10
+prometheus_monitoring['enable'] = false
+gitlab_kas['enable'] = false
+gitlab_rails['env'] = { 'MALLOC_CONF' => 'dirty_decay_ms:1000,muzzy_decay_ms:1000' }
+gitaly['env'] = { 'MALLOC_CONF' => 'dirty_decay_ms:1000,muzzy_decay_ms:1000', 'GITALY_COMMAND_SPAWN_MAX_PARALLEL' => '2' }
+{%- endif %}
+{%- if inputs.extra_config %}
+
+# More settings
+{{ inputs.extra_config }}
+{%- endif %}
