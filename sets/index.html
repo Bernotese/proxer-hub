@@ -47,7 +47,7 @@
     <main id="main">
 <div class="page-head">
   <div>
-    <div class="title-row"><h1>Module sets</h1><span><b>2</b> sets</span></div>
+    <div class="title-row"><h1>Module sets</h1><span><b>3</b> sets</span></div>
     <p>Modules that belong together, installed in one go.</p>
   </div>
 </div>
@@ -57,6 +57,12 @@
     <p>What every machine should have - disks, guest agent, time zone, package sources, security updates, SSH hardening and a bounded journal. A good baseline.</p>
     <div class="chips"><a href="../modules/disks/">Disks and file systems</a><a href="../modules/qemu-guest-agent/">QEMU guest agent</a><a href="../modules/timezone/">Timezone</a><a href="../modules/apt/">APT packages</a><a href="../modules/unattended-upgrades/">Unattended upgrades</a><a href="../modules/ssh-hardening/">SSH hardening</a><a href="../modules/journald/">Journal (journald)</a></div>
     <div class="cmd"><code>proxer hub install --set base</code><button class="btn" type="button" data-copy="proxer hub install --set base">Copy</button></div>
+  </section>
+  <section id="gitlab" class="set sheet">
+    <h2>GitLab</h2>
+    <p>GitLab with a runner of its own on one machine - GitLab CE, Docker and a runner that registers itself. Needs 8 GB of memory (4 GB at least) and 40 GB of disk.</p>
+    <div class="chips"><a href="../modules/docker/">Docker</a><a href="../modules/gitlab-ce/">GitLab CE</a><a href="../modules/gitlab-runner/">GitLab Runner</a></div>
+    <div class="cmd"><code>proxer hub install --set gitlab</code><button class="btn" type="button" data-copy="proxer hub install --set gitlab">Copy</button></div>
   </section>
   <section id="router" class="set sheet">
     <h2>Router</h2>
