@@ -1,0 +1,246 @@
+id: gitlab-ce
+name: GitLab CE
+description: GitLab Community Edition from GitLab's own repository - git, issues, merge requests, CI/CD and an optional container registry.
+notes: |
+  Made for a machine of its own. The first run downloads about 1 GB, needs 10 GB of free disk and takes 5 to 15 minutes.
+  GitLab recommends 16 GB of memory, 8 GB are fine for a few people. Below 12 GB the module turns on GitLab's settings
+  for small machines (no built-in monitoring, no agent for Kubernetes); with them 4 GB are the least it accepts.
+
+  The first login is root. Without a password of your own GitLab makes one up: "sudo cat /etc/gitlab/initial_root_password"
+  on the machine shows it. GitLab deletes that file after a day, so change the password at the first login.
+  The password here counts for the first run only, later you change it in GitLab.
+
+  Address: empty means http:// and the machine's address. With an https:// address and no certificate files, GitLab
+  expects a reverse proxy in front that does HTTPS (Proxer's proxy host with a certificate): it then answers in plain HTTP on
+  the port below. Enter the proxy's IP address under "Trusted proxies", so that GitLab sees who really connects. With
+  certificate files (module ssl, with "gitlab-ctl hup nginx" as its command) GitLab does HTTPS itself.
+
+  The settings are in /etc/gitlab/proxer.rb, which the last line of /etc/gitlab/gitlab.rb loads. What you write into
+  gitlab.rb above that line stays; the module only wins where both set the same. On a machine that already has a GitLab,
+  enter its address here. git over SSH uses the machine's own SSH server,
+  as the user git: if the module ssh limits who may log in, add git there.
+
+  Updates come through the Updates page like all packages and take GitLab offline for some minutes. GitLab must not skip certain
+  versions (19.2, 19.5, 19.8, 19.11, ...) and has to finish its background migrations in between. The module tells apt
+  which versions are next, so after a long break it takes several updates, one after the other. When GitLab stays on an
+  old version, look at Admin, Monitoring, Background migrations. Every update dumps the database first, to
+  /var/opt/gitlab/backups.
+
+  Backup: a backup of the whole machine has everything. With GitLab's own "gitlab-backup create" also save
+  /etc/gitlab/gitlab-secrets.json and /etc/gitlab/gitlab.rb: they are not in it, and without the secrets file the
+  passwords, tokens and CI variables in the database are lost.
+
+  Removing the module takes GitLab off the machine and keeps all data in /var/opt/gitlab and /etc/gitlab; adding it again
+  brings everything back. For a runner on the same machine add the modules docker and gitlab-runner, or use the module set GitLab.
+category: Development
+icon: code
+homepage: https://docs.gitlab.com/install/package/
+version: 1.0.0
+min_proxer: 0.13.0
+order: 40
+ports:
+  - {port: 80, label: Web and git over HTTP}
+  - {port: 443, label: HTTPS with an own certificate}
+  - {port: 5050, label: "Container registry, when switched on"}
+inputs:
+  external_url: {type: string, default: "", label: Address, placeholder: "https://gitlab.example.com",
+                 help: "What people type into the browser. Empty = http:// and the machine's address",
+                 pattern: "(https?://[A-Za-z0-9.-]+(:[0-9]+)?)?"}
+  http_port: {type: int, default: 80, min: 1, max: 65535, label: Port behind the reverse proxy,
+              help: "Only with an https:// address and no certificate files. Not 8080, GitLab uses it itself"}
+  trusted_proxies: {type: list, default: [], label: Trusted proxies, help: "IP address of the reverse proxy",
+                    pattern: "[0-9a-fA-F.:]+(/[0-9]{1,3})?"}
+  certificate: {type: string, default: "", label: Certificate file, placeholder: /etc/ssl/proxer/fullchain.pem,
+                help: "Only when GitLab does HTTPS itself, e.g. written by the module ssl", pattern: "(/[A-Za-z0-9._@+-]+)*"}
+  certificate_key: {type: string, default: "", label: Private key file, placeholder: /etc/ssl/proxer/privkey.pem,
+                    pattern: "(/[A-Za-z0-9._@+-]+)*"}
+  root_password: {type: secret, label: Password of root,
+                  help: "For the first run only, at least 8 characters. Empty = GitLab makes one up (see the notes)"}
+  root_email: {type: string, default: "", label: Mail address of root, help: "For the first run only",
+               pattern: "([A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+)?"}
+  sign_up: {type: bool, default: false, label: Visitors may create an account}
+  ssh_port: {type: int, default: 0, min: 0, max: 65535, label: SSH port in the addresses of repositories,
+             help: "0 = the SSH port of the machine; change it when a router forwards another one"}
+  registry_url: {type: string, default: "", label: Address of the container registry, placeholder: "https://registry.example.com",
+                 help: "Empty = off. Docker only accepts https:// without further settings", pattern: "(https?://[A-Za-z0-9.-]+(:[0-9]+)?)?"}
+  registry_port: {type: int, default: 5050, min: 1, max: 65535, label: Port of the registry behind the reverse proxy}
+  memory: {type: choice, options: [auto, small, full], default: auto, label: Use of memory,
+           help: "small = GitLab's settings for small machines, auto = small below 12 GB"}
+  extra_config: {type: text, default: "", label: More settings, placeholder: "gitlab_rails['time_zone'] = 'Europe/Berlin'",
+                 help: "Lines for gitlab.rb"}
+steps:
+  - name: Enough memory
+    when: facts.memory_mb < 3500
+    command:
+      cmd: |
+        echo "GitLab needs at least 4 GB of memory, better 8 GB. This machine has {{ facts.memory_mb }} MB" >&2
+        exit 1
+      creates: /opt/gitlab/version-manifest.json
+  - name: Enough disk space
+    command:
+      cmd: |
+        echo "GitLab needs 10 GB of free disk for the installation, there are $(df -BG --output=avail /opt | tail -n 1 | tr -d ' ')" >&2
+        exit 1
+      unless: test -e /opt/gitlab/version-manifest.json || [ "$(df -BM --output=avail /opt | tail -n 1 | tr -dc 0-9)" -ge 10000 ]
+  - name: Certificate and private key go together
+    when: (inputs.certificate != '') != (inputs.certificate_key != '')
+    command:
+      cmd: |
+        echo "Enter both the certificate file and the private key file, or neither" >&2
+        exit 1
+      unless: "false"
+  - name: Ports are not taken by GitLab itself
+    # Its parts listen on these on 127.0.0.1. The web server would never start, without a word about the reason
+    loop: >-
+      {{ [(inputs.external_url.split(':') + ['80'])[2] | int if inputs.external_url.startswith('http://') else inputs.http_port]
+         + ([inputs.registry_port] if inputs.registry_url else []) }}
+    when: item in [3807, 5000, 5001, 5432, 6379, 8060, 8080, 8082, 8083, 8092, 8150, 8151, 8153, 8154, 8155, 9090, 9093, 9100, 9121, 9168,
+                   9187, 9229, 9236]
+    command:
+      cmd: |
+        echo "GitLab uses port {{ item }} for one of its own parts. Take another one, for example 8929" >&2
+        exit 1
+      unless: "false"
+  - name: Password of root is long enough
+    when: inputs.root_password
+    command:
+      # GitLab's own rules. It would only complain after ten minutes, with nothing but "could not create the account".
+      cmd: |
+        echo "GitLab does not accept this password for root: it needs 8 characters or more and must not contain gitlab, devops, root, admin, example or parts of the mail address" >&2
+        exit 1
+      unless: |
+        [ ! -e /var/opt/gitlab/bootstrapped ] || exit 0
+        p={{ inputs.root_password | quote }}
+        n=$(printf '%s' "$p" | wc -m)
+        [ "$n" -ge 8 ] || exit 1
+        [ "$n" -lt 64 ] || exit 0
+        p=${p,,}
+        for w in gitlab devops root administrator admin example $(printf '%s' {{ inputs.root_email | lower | quote }} | tr -c a-z0-9 ' '); do
+          if [[ $w == ????* && $p == *"$w"* ]]; then exit 1; fi
+        done
+  - name: Prerequisites
+    package: {name: [ca-certificates, curl, openssh-server, perl, tzdata]}
+  - name: GitLab has packages for this system
+    command:
+      cmd: |
+        echo "GitLab has no packages for {{ facts.os_id }} {{ facts.codename }} (or packages.gitlab.com does not answer)" >&2
+        exit 1
+      unless: >-
+        test -e /opt/gitlab/version-manifest.json || curl -fsSL --retry 3 -o /dev/null
+        https://packages.gitlab.com/gitlab/gitlab-ce/{{ facts.os_id }}/{{ facts.codename }}/dists/{{ facts.codename }}/InRelease
+  # apt refuses the same repository twice with different keys
+  - name: No second entry from GitLab's install script
+    file: {dest: /etc/apt/sources.list.d/gitlab_gitlab-ce.list, state: absent}
+  - name: GitLab repository
+    apt_repo:
+      name: gitlab-ce
+      key_url: https://packages.gitlab.com/gpgkey/gpg.key
+      uri: https://packages.gitlab.com/gitlab/gitlab-ce/{{ facts.os_id }}/{{ facts.codename }}
+      suites: "{{ facts.codename }}"
+      components: [main]
+  - name: Script for the upgrade path
+    file: {src: proxer-gitlab-pin, dest: /usr/local/sbin/proxer-gitlab-pin, mode: "0755"}
+  - name: Upgrade path is kept up to date
+    file:
+      dest: /etc/apt/apt.conf.d/80proxer-gitlab
+      content: |
+        // Managed by Proxer (module gitlab-ce)
+        APT::Update::Pre-Invoke {"[ ! -x /usr/local/sbin/proxer-gitlab-pin ] || /usr/local/sbin/proxer-gitlab-pin || true";};
+  # Data of an earlier installation: only a version that can take them over
+  - name: Version for the data that are there
+    command:
+      cmd: /usr/local/sbin/proxer-gitlab-pin
+      unless: test -e /etc/apt/preferences.d/proxer-gitlab || ! test -e /var/opt/gitlab/gitlab-rails/VERSION
+  # About 1 GB: one step may take 15 minutes, a slow line gets several of them and apt goes on where it stopped
+  - name: Download
+    loop: [1, 2, 3, 4]
+    command:
+      cmd: |
+        export DEBIAN_FRONTEND=noninteractive
+        timeout 800 apt-get -q -y -o DPkg::Lock::Timeout=300 install --download-only gitlab-ce
+        rc=$?
+        [ $rc = 124 ] && exit 0
+        [ $rc != 0 ] || touch /run/proxer-gitlab-downloaded
+        exit $rc
+      unless: test -e /opt/gitlab/version-manifest.json || test -e /run/proxer-gitlab-downloaded
+  - name: GitLab
+    package: {name: gitlab-ce}
+  - name: Settings
+    template: {src: proxer.rb.j2, dest: /etc/gitlab/proxer.rb, mode: "0600"}
+  - name: Settings are loaded
+    line: {path: /etc/gitlab/gitlab.rb, line: "from_file '/etc/gitlab/proxer.rb'"}
+  - name: Password of root is not a common one
+    when: inputs.root_password
+    command:
+      cmd: |
+        echo "GitLab does not accept this password for root: it is on its list of common passwords" >&2
+        exit 1
+      unless: |
+        [ ! -e /var/opt/gitlab/bootstrapped ] || exit 0
+        p={{ inputs.root_password | quote }}
+        digest=$(printf '%s' "${p,,}" | /opt/gitlab/embedded/bin/openssl dgst -sha256 -binary | base64)
+        ! grep -qF -- "$digest" /opt/gitlab/embedded/service/gitlab-rails/config/weak_password_digests.yml
+  - name: Settings applied
+    command:
+      # The stamp is written after success only: a run that broke off is repeated
+      cmd: |
+        {% if inputs.root_password %}
+        export GITLAB_ROOT_PASSWORD={{ inputs.root_password | quote }}
+        {% endif %}
+        {% if inputs.root_email %}
+        export GITLAB_ROOT_EMAIL={{ inputs.root_email | quote }}
+        {% endif %}
+        out=$(gitlab-ctl reconfigure 2>&1) || { printf '%s\n' "$out" | tail -n 40 >&2; exit 1; }
+        sha256sum /etc/gitlab/proxer.rb > /var/opt/gitlab/.proxer-applied
+        echo "GitLab is set up"
+      unless: sha256sum --status -c /var/opt/gitlab/.proxer-applied
+  - name: GitLab running
+    service: {name: gitlab-runsvdir, state: started, enabled: true}
+  - name: Upgrade path
+    command: {cmd: /usr/local/sbin/proxer-gitlab-pin, creates: /etc/apt/preferences.d/proxer-gitlab}
+  - name: Address for programs on this machine
+    # The module gitlab-runner reads it: without the way through DNS and the reverse proxy
+    file:
+      dest: /etc/gitlab/proxer-internal-url
+      content: >-
+        {{ 'http://' ~ vm.address if not inputs.external_url
+        else inputs.external_url | replace(inputs.external_url.split('/')[2].split(':')[0], vm.address, 1) if inputs.external_url.startswith('http://')
+        else inputs.external_url if inputs.certificate
+        else 'http://' ~ vm.address ~ ':' ~ inputs.http_port }}
+  - name: Whether visitors may create an account
+    command:
+      cmd: |
+        out=$(printf '%s\n' 'ApplicationSetting.current_without_cache.update!(signup_enabled: {{ inputs.sign_up | to_json }})' \
+          | gitlab-rails runner - 2>&1) || { printf '%s\n' "$out" | tail -n 10 >&2; exit 1; }
+      unless: >-
+        [ "$(gitlab-psql -d gitlabhq_production -qtAc
+        'select signup_enabled from application_settings order by id desc limit 1' </dev/null)" = {{ 't' if inputs.sign_up else 'f' }} ]
+checks:
+  - name: Web page
+    http: "{{ (inputs.external_url or 'http://' ~ vm.address) if (not inputs.external_url.startswith('https://') or inputs.certificate) else 'http://127.0.0.1:' ~ inputs.http_port }}/users/sign_in"
+    address: 127.0.0.1
+    verify: false
+    expect: 200
+    timeout: 30
+    wait: 600
+  - name: Background jobs
+    command: gitlab-ctl status sidekiq >/dev/null
+    wait: 120
+remove:
+  - name: GitLab stopped
+    command:
+      cmd: |
+        gitlab-ctl stop || true
+        systemctl disable --now gitlab-runsvdir
+      onlyif: systemctl is-enabled --quiet gitlab-runsvdir
+  - name: GitLab (data stay in /var/opt/gitlab, settings and keys in /etc/gitlab)
+    package: {name: gitlab-ce, state: absent}
+  - name: Settings are not loaded any more
+    command:
+      cmd: sed -i "\\|^from_file '/etc/gitlab/proxer.rb'$|d" /etc/gitlab/gitlab.rb
+      onlyif: grep -qsF "from_file '/etc/gitlab/proxer.rb'" /etc/gitlab/gitlab.rb
+  - name: Files of the module
+    loop: [/etc/gitlab/proxer.rb, /etc/gitlab/proxer-internal-url, /var/opt/gitlab/.proxer-applied, /run/proxer-gitlab-downloaded,
+           /etc/apt/preferences.d/proxer-gitlab, /etc/apt/apt.conf.d/80proxer-gitlab, /usr/local/sbin/proxer-gitlab-pin,
+           /etc/apt/sources.list.d/gitlab-ce.sources, /etc/apt/keyrings/gitlab-ce.asc]
+    file: {dest: "{{ item }}", state: absent}

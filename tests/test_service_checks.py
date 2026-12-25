@@ -72,4 +72,4 @@ def test_chrony_does_not_take_its_own_clock_for_a_time_source(tmp_path):
 def test_what_needs_the_network_is_not_asked_in_a_restore_test():
     """The copy of a machine that Proxer restores to test a backup has no network."""
     assert {m for m, mod in MODULES.items() if any(c.get("isolated") is False for c in mod.checks)} == \
-        {"chrony", "nfs", "mysql-exporter", "postgres-exporter", "restic-backup"}
+        {"chrony", "nfs", "mysql-exporter", "postgres-exporter", "restic-backup", "gitlab-runner"}

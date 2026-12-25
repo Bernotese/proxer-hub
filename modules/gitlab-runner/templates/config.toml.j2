@@ -1,0 +1,24 @@
+# Managed by Proxer (module gitlab-runner). Changes here are overwritten.
+concurrent = {{ inputs.concurrent }}
+check_interval = 3
+
+[[runners]]
+  name = {{ (inputs.name or vm.name) | to_json }}
+  url = "@URL@"
+  clone_url = "@URL@"
+  token = "@TOKEN@"
+  # GitLab holds a request for new jobs open; with a single one the next job would wait for it
+  request_concurrency = {{ [2, [inputs.concurrent, 4] | min] | max }}
+  executor = "{{ inputs.executor }}"
+{%- if inputs.ca_file %}
+  tls-ca-file = "{{ inputs.ca_file }}"
+{%- endif %}
+{%- if inputs.executor == 'docker' %}
+  [runners.docker]
+    image = {{ inputs.image | to_json }}
+    privileged = {{ inputs.privileged | to_json }}
+    volumes = {{ (['/cache'] + inputs.volumes) | to_json }}
+{%- if inputs.extra_hosts %}
+    extra_hosts = {{ inputs.extra_hosts | to_json }}
+{%- endif %}
+{%- endif %}
