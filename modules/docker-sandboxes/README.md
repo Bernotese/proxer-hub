@@ -40,10 +40,11 @@ A token you change here is only used when nobody is signed in: run "sbx logout" 
 3. Docker repository
 4. Install Docker Sandboxes
 5. Sandbox user may use KVM
-6. Background service
-7. Background service running
-8. Daemon answers
-9. Signed in to Docker
+6. Daemon of the user before stopped
+7. Background service
+8. Background service running
+9. Daemon answers
+10. Signed in to Docker
 
 ## What must answer afterwards
 

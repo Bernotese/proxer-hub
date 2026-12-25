@@ -54,6 +54,13 @@ steps:
     package: {name: docker-sbx}
   - name: Sandbox user may use KVM
     user: {name: "{{ inputs.user or vm.user }}", groups: [kvm]}
+  - name: Daemon of the user before stopped
+    # While the old unit is still there, its ExecStop runs as that user
+    command:
+      cmd: systemctl stop proxer-sbx.service
+      onlyif: >-
+        test -f /etc/systemd/system/proxer-sbx.service
+        && ! grep -qx {{ ('User=' ~ (inputs.user or vm.user)) | quote }} /etc/systemd/system/proxer-sbx.service
   - name: Background service
     file:
       dest: /etc/systemd/system/proxer-sbx.service
@@ -77,7 +84,7 @@ steps:
     service: {name: proxer-sbx, state: started, enabled: true, daemon_reload: true}
   - name: Daemon answers
     command:
-      cmd: "runuser -l {{ (inputs.user or vm.user) | quote }} -c 'sbx daemon start --detach'"
+      cmd: "runuser -l {{ (inputs.user or vm.user) | quote }} -c 'sbx daemon start --detach --policy {{ inputs.network }}'"
       unless: "runuser -l {{ (inputs.user or vm.user) | quote }} -c 'sbx daemon status' 2>/dev/null | grep -q running"
   - name: Signed in to Docker
     when: inputs.docker_id and inputs.docker_token

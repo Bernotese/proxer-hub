@@ -14,7 +14,7 @@ notes: |
   can override. Everybody on the machine can read them, so do not put a token there.
 
   Codex runs commands in a sandbox (bubblewrap). Ubuntu 24.04 blocks it by default; the module loads the AppArmor
-  profile that allows it for bubblewrap only. In an LXC container the sandbox may not work: use a VM.
+  profile that allows it for bubblewrap only (it stays when the module is removed). In an LXC container the sandbox may not work: use a VM.
 category: AI
 icon: code
 homepage: https://developers.openai.com/codex/cli
@@ -61,11 +61,11 @@ steps:
         export TAR_OPTIONS=--no-same-owner
         export HOME=/root CODEX_HOME=/opt/codex CODEX_INSTALL_DIR=/usr/local/bin CODEX_NON_INTERACTIVE=1
         sh "$tmp" --release "${1:-latest}"
-        # Old releases: keep the current one and the one before
-        cd /opt/codex/packages/standalone/releases
-        ls -1t | tail -n +3 | while IFS= read -r old; do
-          [ "$(readlink -f ../current)" = "$PWD/$old" ] || rm -rf -- "./$old"
-        done
+  - name: No update in between
+    when: inputs.version or not inputs.auto_update
+    command:
+      cmd: systemctl disable --now proxer-codex-update.timer; systemctl stop proxer-codex-update.service
+      onlyif: systemctl show -p ActiveState proxer-codex-update.timer proxer-codex-update.service | grep -qE '=(active|activating)$'
   - name: Install Codex
     command:
       cmd: "/usr/local/sbin/proxer-codex-install {{ inputs.version | quote }}"
@@ -137,7 +137,7 @@ checks:
 remove:
   - name: No more updates
     command:
-      cmd: systemctl disable --now proxer-codex-update.timer
+      cmd: systemctl disable --now proxer-codex-update.timer; systemctl stop proxer-codex-update.service
       onlyif: test -f /etc/systemd/system/proxer-codex-update.timer
   - name: Update timer
     file: {dest: /etc/systemd/system/proxer-codex-update.timer, state: absent}

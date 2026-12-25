@@ -14,7 +14,7 @@ installs new releases at night; a running session keeps its version until it end
 can override. Everybody on the machine can read them, so do not put a token there.
 
 Codex runs commands in a sandbox (bubblewrap). Ubuntu 24.04 blocks it by default; the module loads the AppArmor
-profile that allows it for bubblewrap only. In an LXC container the sandbox may not work: use a VM.
+profile that allows it for bubblewrap only (it stays when the module is removed). In an LXC container the sandbox may not work: use a VM.
 
 - **Category:** AI
 - **Runs on:** ubuntu, debian
@@ -34,14 +34,15 @@ profile that allows it for bubblewrap only. In an LXC container the sandbox may 
 2. AppArmor profiles
 3. Sandbox allowed by AppArmor
 4. Install script
-5. Install Codex
-6. Settings are valid TOML
-7. Settings folder
-8. Settings for everyone
-9. No settings for everyone
-10. Update service
-11. Update timer
-12. Update every day
+5. No update in between
+6. Install Codex
+7. Settings are valid TOML
+8. Settings folder
+9. Settings for everyone
+10. No settings for everyone
+11. Update service
+12. Update timer
+13. Update every day
 
 ## What must answer afterwards
 

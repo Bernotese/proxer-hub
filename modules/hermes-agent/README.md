@@ -49,8 +49,8 @@ Browser and computer control are left out; "hermes pm install chromium" adds the
 7. Command hermes
 8. Install Hermes
 9. Settings script
-10. Web app settings
-11. Web app password
+10. Web app password
+11. Web app settings
 12. Web app built
 13. Gateway service
 14. Gateway running
