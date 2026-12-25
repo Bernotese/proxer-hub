@@ -1,0 +1,153 @@
+id: codex
+name: Codex
+description: OpenAI's coding agent for the terminal, from OpenAI's own installer, with automatic updates.
+notes: |
+  Installs the command codex for every user of the machine, in /opt/codex. Each user signs in once: run
+  "codex login --device-auth" over SSH and enter the code in a browser (allow device code login in the security settings
+  of ChatGPT first), or pipe an API key into "codex login --with-api-key". The login stays in that user's ~/.codex.
+  Proxer does not sign in for you.
+
+  OpenAI has no apt repository for Codex, so the page Updates does not show it. With "Update every day" on, a timer
+  installs new releases at night; a running session keeps its version until it ends. A fixed version is never updated.
+
+  "Settings for everyone" is /etc/codex/config.toml: the defaults of the machine, which a user's own ~/.codex/config.toml
+  can override. Everybody on the machine can read them, so do not put a token there.
+
+  Codex runs commands in a sandbox (bubblewrap). Ubuntu 24.04 blocks it by default; the module loads the AppArmor
+  profile that allows it for bubblewrap only (it stays when the module is removed). In an LXC container the sandbox may not work: use a VM.
+category: AI
+icon: code
+homepage: https://developers.openai.com/codex/cli
+version: 1.0.0
+min_proxer: 0.13.0
+order: 40
+inputs:
+  version: {type: string, default: "", label: Version, placeholder: 0.180.0, help: "Empty = the newest release",
+            pattern: "([0-9]+\\.[0-9]+\\.[0-9]+)?"}
+  auto_update: {type: bool, default: true, label: Update every day, help: "Only without a fixed version"}
+  config:
+    type: text
+    default: ""
+    label: Settings for everyone (TOML)
+    help: "e.g. sandbox_mode = \"workspace-write\". Empty = none"
+steps:
+  - name: Prerequisites
+    package: {name: [ca-certificates, curl, git, tar, bubblewrap]}
+  - name: AppArmor profiles
+    when: facts.os_id == 'ubuntu' and vm.kind != 'container'
+    package: {name: [apparmor-profiles, apparmor-utils]}
+  - name: Sandbox allowed by AppArmor
+    when: facts.os_id == 'ubuntu' and vm.kind != 'container'
+    command:
+      cmd: |
+        set -e
+        cp /usr/share/apparmor/extra-profiles/bwrap-userns-restrict /etc/apparmor.d/bwrap-userns-restrict
+        apparmor_parser -r /etc/apparmor.d/bwrap-userns-restrict
+      onlyif: >-
+        test -f /usr/share/apparmor/extra-profiles/bwrap-userns-restrict
+        && ! test -f /etc/apparmor.d/bwrap-userns-restrict
+  - name: Install script
+    file:
+      dest: /usr/local/sbin/proxer-codex-install
+      mode: "0755"
+      content: |
+        #!/bin/sh
+        # Managed by Proxer (module codex): installs a release of Codex for every user. Usage: [VERSION]
+        set -eu
+        umask 022
+        tmp=$(mktemp); trap 'rm -f "$tmp"' EXIT
+        curl -fsSL --retry 3 https://chatgpt.com/codex/install.sh -o "$tmp"
+        # The archive carries a foreign user id: as root, tar would give the program to whoever has that id here
+        export TAR_OPTIONS=--no-same-owner
+        export HOME=/root CODEX_HOME=/opt/codex CODEX_INSTALL_DIR=/usr/local/bin CODEX_NON_INTERACTIVE=1
+        sh "$tmp" --release "${1:-latest}"
+  - name: No update in between
+    when: inputs.version or not inputs.auto_update
+    command:
+      cmd: systemctl disable --now proxer-codex-update.timer; systemctl stop proxer-codex-update.service
+      onlyif: systemctl show -p ActiveState proxer-codex-update.timer proxer-codex-update.service | grep -qE '=(active|activating)$'
+  - name: Install Codex
+    command:
+      cmd: "/usr/local/sbin/proxer-codex-install {{ inputs.version | quote }}"
+      unless: >-
+        {% if inputs.version %}HOME=/nonexistent codex --version 2>/dev/null | grep -qxF {{ ('codex-cli ' ~ inputs.version) | quote }}
+        {%- else %}test -x /usr/local/bin/codex{% endif %}
+  - name: Settings are valid TOML
+    when: inputs.config | trim
+    command:
+      cmd: |
+        echo "The settings for everyone are not valid TOML, nothing was written" >&2
+        exit 1
+      # tomllib comes with Python 3.11; on an older system the check is left out
+      unless: >-
+        ! python3 -c 'import tomllib' 2>/dev/null || printf '%s' {{ inputs.config | quote }}
+        | python3 -c 'import sys, tomllib; tomllib.loads(sys.stdin.read())' 2>/dev/null
+  - name: Settings folder
+    directory: {path: /etc/codex}
+  - name: Settings for everyone
+    when: inputs.config | trim
+    file:
+      dest: /etc/codex/config.toml
+      content: |
+        # Managed by Proxer (module codex)
+        {{ inputs.config | trim }}
+  - name: No settings for everyone
+    when: not (inputs.config | trim)
+    command:
+      cmd: rm -f /etc/codex/config.toml
+      onlyif: head -n1 /etc/codex/config.toml 2>/dev/null | grep -q 'Managed by Proxer'
+  - name: Update service
+    file:
+      dest: /etc/systemd/system/proxer-codex-update.service
+      content: |
+        # Managed by Proxer (module codex)
+        [Unit]
+        Description=Update Codex
+        Wants=network-online.target
+        After=network-online.target
+        [Service]
+        Type=oneshot
+        ExecStart=/usr/local/sbin/proxer-codex-install
+    notify: reload
+  - name: Update timer
+    file:
+      dest: /etc/systemd/system/proxer-codex-update.timer
+      content: |
+        # Managed by Proxer (module codex)
+        [Unit]
+        Description=Update Codex every day
+        [Timer]
+        OnCalendar=*-*-* 04:00:00
+        RandomizedDelaySec=1h
+        Persistent=true
+        [Install]
+        WantedBy=timers.target
+    notify: reload
+  - name: Update every day
+    service:
+      name: proxer-codex-update.timer
+      state: "{{ 'started' if inputs.auto_update and not inputs.version else 'stopped' }}"
+      enabled: "{{ inputs.auto_update and not inputs.version }}"
+      daemon_reload: true
+handlers:
+  reload:
+    command: {cmd: systemctl daemon-reload}
+checks:
+  - {name: Codex starts, command: "HOME=/nonexistent timeout 20 codex --version >/dev/null", timeout: 30}
+remove:
+  - name: No more updates
+    command:
+      cmd: systemctl disable --now proxer-codex-update.timer; systemctl stop proxer-codex-update.service
+      onlyif: test -f /etc/systemd/system/proxer-codex-update.timer
+  - name: Update timer
+    file: {dest: /etc/systemd/system/proxer-codex-update.timer, state: absent}
+  - name: Update service
+    file: {dest: /etc/systemd/system/proxer-codex-update.service, state: absent}
+  - name: Codex (logins and settings of the users stay in ~/.codex)
+    command:
+      cmd: rm -rf /opt/codex /usr/local/bin/codex /usr/local/bin/codex-code-mode-host /usr/local/sbin/proxer-codex-install
+      onlyif: test -e /opt/codex -o -L /usr/local/bin/codex -o -e /usr/local/sbin/proxer-codex-install
+  - name: Settings for everyone
+    command:
+      cmd: rm -f /etc/codex/config.toml
+      onlyif: head -n1 /etc/codex/config.toml 2>/dev/null | grep -q 'Managed by Proxer'

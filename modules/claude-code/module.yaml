@@ -1,0 +1,70 @@
+id: claude-code
+name: Claude Code
+description: Anthropic's coding agent for the terminal, from Anthropic's signed apt repository.
+notes: |
+  Installs the command claude for every user of the machine. Each user signs in once: run claude over SSH and open the
+  link it prints in a browser (subscription or API account). The login stays in that user's ~/.claude. Proxer does not
+  sign in for you.
+
+  Updates arrive as a normal package: on the page Updates or with apt. "Stable" is about a week behind and
+  skips releases with major problems, "latest" gets every release at once.
+
+  "Managed settings" apply to every user of the machine and win over their own settings. Everybody on the machine can
+  read them, so do not put a token there.
+
+  Claude Code works with the rights of the user who starts it: it can read what that user can read. Use a machine or a
+  sandbox (module Docker Sandboxes) per project when projects must not see each other. To let it use Proxer, create an API
+  token in Proxer and run as that user: claude mcp add --scope user --transport http proxer https://<proxer>/api/mcp
+  --header "Authorization: Bearer <token>".
+category: AI
+icon: terminal
+homepage: https://code.claude.com/docs/en/setup
+version: 1.0.0
+min_proxer: 0.13.0
+order: 40
+inputs:
+  channel: {type: choice, options: [stable, latest], default: stable, label: Release channel}
+  settings:
+    type: text
+    default: ""
+    label: Managed settings (JSON)
+    help: "e.g. {\"permissions\": {\"deny\": [\"Read(./.env)\"]}}. Empty = none"
+steps:
+  - name: Prerequisites
+    package: {name: [ca-certificates, curl, git]}
+  - name: Claude Code repository
+    apt_repo:
+      name: claude-code
+      key_url: https://downloads.claude.ai/keys/claude-code.asc
+      uri: "https://downloads.claude.ai/claude-code/apt/{{ inputs.channel }}"
+      suites: "{{ inputs.channel }}"
+      components: [main]
+  - name: Install Claude Code
+    package: {name: claude-code}
+  - name: Managed settings are a JSON object
+    when: inputs.settings | trim
+    command:
+      cmd: |
+        echo "The managed settings are not a JSON object, nothing was written" >&2
+        exit 1
+      unless: >-
+        printf '%s' {{ inputs.settings | quote }}
+        | python3 -c 'import json, sys; sys.exit(not isinstance(json.load(sys.stdin), dict))' 2>/dev/null
+  - name: Managed settings folder
+    directory: {path: /etc/claude-code/managed-settings.d}
+  - name: Managed settings
+    file:
+      dest: /etc/claude-code/managed-settings.d/50-proxer.json
+      state: "{{ 'present' if inputs.settings | trim else 'absent' }}"
+      content: "{{ inputs.settings | trim }}\n"
+checks:
+  - {name: Claude Code starts, command: "HOME=/nonexistent timeout 20 claude --version >/dev/null", timeout: 30}
+remove:
+  - name: Claude Code (logins and settings of the users stay in ~/.claude)
+    package: {name: claude-code, state: absent}
+  - name: Managed settings
+    file: {dest: /etc/claude-code/managed-settings.d/50-proxer.json, state: absent}
+  - name: Repository
+    file: {dest: /etc/apt/sources.list.d/claude-code.sources, state: absent}
+  - name: Key of the repository
+    file: {dest: /etc/apt/keyrings/claude-code.asc, state: absent}

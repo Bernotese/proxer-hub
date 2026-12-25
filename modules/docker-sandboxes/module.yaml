@@ -1,0 +1,116 @@
+id: docker-sandboxes
+name: Docker Sandboxes
+description: Docker's sbx, which runs coding agents (Claude Code, Codex and others) each in a small virtual machine of its own.
+notes: |
+  Every sandbox is a microVM with its own files, Docker and network rules, so agents of different projects cannot see each
+  other or this machine. Runs on Ubuntu 24.04 or newer, in a VM or on a physical host, not in an LXC container, and does not
+  need Docker itself.
+
+  The VM must be able to run VMs (nested virtualization): in Proxer set the CPU type of the machine to "host", and on
+  the Proxmox host /sys/module/kvm_intel/parameters/nested (or kvm_amd) must say Y or 1. Without /dev/kvm the module
+  stops with that message. Plan memory and disk for all sandboxes that run at the same time.
+
+  Docker wants an account (free). Give a Docker ID and an access token here (Docker account settings, read access is
+  enough), or sign in yourself over SSH as the sandbox user with "sbx login". Keys for the models are stored with
+  "sbx secret set anthropic" or "sbx secret set openai"; the sandboxes only see placeholders.
+
+  A sandbox stops by itself when no session is open. To keep one running, start it with "sbx run -d --name <name>
+  claude <folder>": it then runs until "sbx stop". The background service of sbx is started at boot and does not
+  depend on a login.
+
+  A token you change here is only used when nobody is signed in: run "sbx logout" first.
+category: AI
+icon: layers
+homepage: https://docs.docker.com/sandboxes/
+version: 1.0.0
+min_proxer: 0.13.0
+os: [ubuntu]
+order: 40
+inputs:
+  user: {type: string, default: "", label: Sandbox user, help: "Who runs sbx. Empty = the machine's user",
+         pattern: "([a-z_][a-z0-9_-]{0,31})?"}
+  docker_id: {type: string, default: "", label: Docker ID, help: "Empty = sign in yourself with sbx login",
+              pattern: "[a-zA-Z0-9]*"}
+  docker_token: {type: secret, label: Docker access token}
+  network: {type: choice, options: [balanced, deny-all, allow-all], default: balanced, label: Network of the sandboxes,
+            help: "Only for the first start, later with sbx policy. balanced = common development sites"}
+steps:
+  - name: This machine can run VMs
+    command:
+      cmd: |
+        echo "No /dev/kvm: Docker Sandboxes needs Ubuntu 24.04 or newer in a VM with CPU type host (nested virtualization on the Proxmox host) or on a physical host" >&2
+        exit 1
+      unless: test -c /dev/kvm && dpkg --compare-versions {{ facts.os_version | quote }} ge 24.04
+  - name: Prerequisites
+    package: {name: [ca-certificates, curl, git]}
+  - name: Docker repository
+    apt_repo:
+      name: docker
+      key_url: https://download.docker.com/linux/{{ facts.os_id }}/gpg
+      uri: https://download.docker.com/linux/{{ facts.os_id }}
+      suites: "{{ facts.codename }}"
+      components: [stable]
+  - name: Install Docker Sandboxes
+    package: {name: docker-sbx}
+  - name: Sandbox user may use KVM
+    user: {name: "{{ inputs.user or vm.user }}", groups: [kvm]}
+  - name: Daemon of the user before stopped
+    # While the old unit is still there, its ExecStop runs as that user
+    command:
+      cmd: systemctl stop proxer-sbx.service
+      onlyif: >-
+        test -f /etc/systemd/system/proxer-sbx.service
+        && ! grep -qx {{ ('User=' ~ (inputs.user or vm.user)) | quote }} /etc/systemd/system/proxer-sbx.service
+  - name: Background service
+    file:
+      dest: /etc/systemd/system/proxer-sbx.service
+      content: |
+        # Managed by Proxer (module docker-sandboxes). Starts the daemon at boot; sbx may restart it itself later on.
+        [Unit]
+        Description=Docker Sandboxes daemon
+        Wants=network-online.target
+        After=network-online.target
+        [Service]
+        Type=oneshot
+        RemainAfterExit=yes
+        User={{ inputs.user or vm.user }}
+        ExecStart=/usr/bin/sbx daemon start --detach --policy {{ inputs.network }}
+        ExecStop=-/usr/bin/sbx daemon stop
+        TimeoutStopSec=180
+        [Install]
+        WantedBy=multi-user.target
+    notify: reload
+  - name: Background service running
+    service: {name: proxer-sbx, state: started, enabled: true, daemon_reload: true}
+  - name: Daemon answers
+    command:
+      cmd: "runuser -l {{ (inputs.user or vm.user) | quote }} -c 'sbx daemon start --detach --policy {{ inputs.network }}'"
+      unless: "runuser -l {{ (inputs.user or vm.user) | quote }} -c 'sbx daemon status' 2>/dev/null | grep -q running"
+  - name: Signed in to Docker
+    when: inputs.docker_id and inputs.docker_token
+    command:
+      cmd: >-
+        printf '%s' {{ inputs.docker_token | quote }}
+        | runuser -l {{ (inputs.user or vm.user) | quote }} -c {{ ('sbx login --username ' ~ inputs.docker_id ~ ' --password-stdin') | quote }}
+      unless: >-
+        runuser -l {{ (inputs.user or vm.user) | quote }} -c 'sbx diagnose --json' 2>/dev/null
+        | python3 -c 'import json, sys; c = {x["id"]: x["status"] for x in json.load(sys.stdin)["checks"]}; sys.exit(c.get("authentication") != "pass")'
+handlers:
+  reload:
+    command: {cmd: systemctl daemon-reload}
+checks:
+  - {name: Daemon answers, command: "runuser -l {{ (inputs.user or vm.user) | quote }} -c 'sbx daemon status' | grep -q running", timeout: 20}
+remove:
+  - name: Background service stopped (the sandboxes stay in the user's ~/.local/state/sandboxes)
+    command:
+      cmd: systemctl disable --now proxer-sbx.service
+      onlyif: test -f /etc/systemd/system/proxer-sbx.service
+  - name: Daemon stopped
+    command:
+      cmd: "runuser -l {{ (inputs.user or vm.user) | quote }} -c 'sbx daemon stop'"
+      onlyif: "command -v sbx >/dev/null && runuser -l {{ (inputs.user or vm.user) | quote }} -c 'sbx daemon status' 2>/dev/null | grep -q running"
+  - name: Background service
+    file: {dest: /etc/systemd/system/proxer-sbx.service, state: absent}
+    notify: reload
+  - name: Docker Sandboxes (Docker's repository stays, the module Docker may use it)
+    package: {name: docker-sbx, state: absent}
