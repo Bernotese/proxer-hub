@@ -119,6 +119,30 @@
    "os": "debian",
    "version": "1.0.0"
   },
+  "home-assistant-os": {
+   "description": "The official Home Assistant OS disk for VMs, amd64. An appliance; you set it up in its own web interface.",
+   "image": {
+    "appliance": true,
+    "bios": "ovmf",
+    "checksum_url": "https://github.com/home-assistant/operating-system/releases/download/18.4/SHA256SUMS",
+    "description": "The official Home Assistant OS disk for VMs, amd64. An appliance; you set it up in its own web interface.",
+    "id": "home-assistant-os",
+    "machine": "q35",
+    "name": "Home Assistant OS",
+    "os": "other",
+    "url": "https://github.com/home-assistant/operating-system/releases/download/18.4/haos_ova-18.4.qcow2.xz",
+    "vm_defaults": {
+     "cores": 2,
+     "disk_gb": 32,
+     "memory_mb": 4096
+    },
+    "web": "http://{address}:8123"
+   },
+   "min_proxer": "0.21.0",
+   "name": "Home Assistant OS",
+   "os": "other",
+   "version": "1.0.0"
+  },
   "ubuntu-22.04": {
    "description": "The official Ubuntu Server cloud image, amd64. Supported by Canonical until 2027.",
    "image": {
