@@ -20,7 +20,7 @@ USER = "hermes"
 HOME = Path("/home/hermes")
 CONF = Path("/etc/proxer-ai-projects.json")
 FOLDERS = HOME / "projects"
-MARKS = HOME / ".local/state/proxer-ai-projects"  # one file per project this module made
+MARKS = HOME / ".local/state/proxer-ai-projects"  # sandboxes/NAME and agents/NAME: made by this module
 PROFILES = HOME / ".hermes/profiles"
 SSH_CONFIG = HOME / ".ssh/config"
 # The network of the house, this machine and the other sandboxes
@@ -62,13 +62,38 @@ def sandboxes():
     return {s["name"]: s for s in (found if isinstance(found, list) else found.get("sandboxes") or [])}
 
 
-def made():
-    return sorted(p.name for p in MARKS.iterdir()) if MARKS.is_dir() else []
+def made(kind):
+    return sorted(p.name for p in (MARKS / kind).iterdir()) if (MARKS / kind).is_dir() else []
 
 
-def mark(name):
-    run("mkdir", "-p", MARKS)
-    run("touch", MARKS / name)
+def mark(kind, name):
+    run("mkdir", "-p", MARKS / kind)
+    run("touch", MARKS / kind / name)
+
+
+def unmark(kind, name):
+    run("rm", "-f", MARKS / kind / name)
+
+
+def is_ours(name, box):
+    """The name alone says little: somebody may have made a sandbox of that name again, for another folder."""
+    return [str(w) for w in box.get("workspaces") or []] == [str(FOLDERS / name)]
+
+
+def listed_sandboxes():
+    """{project: its sandbox or None}; a foreign sandbox with the name of a project is an error."""
+    have = sandboxes()
+    for name in projects():
+        if name in have and not is_ours(name, have[name]):
+            raise Problem(f"There is already a sandbox {name} with other folders. Give the project another name")
+    return {name: have.get(name) for name in projects()}
+
+
+def off_the_list():
+    """The sandboxes this module made whose project is no longer listed."""
+    have = sandboxes()
+    return {name: have[name] for name in made("sandboxes")
+            if name not in projects() and name in have and is_ours(name, have[name])}
 
 
 # --- the parts: check_* gives a list of what differs, set_* puts it right --------------------------------------------
@@ -87,7 +112,8 @@ def set_login():
 
 
 def ssh_ready():
-    return "sandboxes/ssh/config" in (SSH_CONFIG.read_text() if SSH_CONFIG.is_file() else "")
+    lines = SSH_CONFIG.read_text().splitlines() if SSH_CONFIG.is_file() else []
+    return any(x.strip().lower().startswith("include") and "sandboxes/ssh/config" in x for x in lines)
 
 
 def check_ssh():
@@ -100,7 +126,10 @@ def set_ssh():
     # Only read when the daemon starts, and that stops all sandboxes: they are started again further down
     run("sbx", "settings", "set", "feature.ssh", "true")
     subprocess.run(["systemctl", "restart", "proxer-sbx.service"], check=True)
-    run("sbx", "setup", "ssh")
+    for tries in range(10, 0, -1):  # the daemon says it runs before its SSH access does
+        if run("sbx", "setup", "ssh", check=tries == 1).returncode == 0:
+            return
+        time.sleep(3)
 
 
 def check_network():
@@ -114,58 +143,49 @@ def set_network():
     run("sbx", "policy", "deny", "network", ",".join(check_network()))
 
 
-def foreign(name, box):
-    if str(FOLDERS / name) not in (box.get("workspaces") or []):
-        raise Problem(f"There is already a sandbox {name} with another folder. Give the project another name")
-
-
 def check_sandbox():
-    have = sandboxes()
-    for name in projects():
-        if name in have:
-            foreign(name, have[name])
-    return [f"no sandbox {name}" for name in projects() if name not in have]
+    return [f"no sandbox {name}" for name, box in listed_sandboxes().items() if not box]
 
 
 def set_sandbox():
-    have = sandboxes()
-    for name, p in projects().items():
-        if name not in have:
-            mark(name)
+    for name, box in listed_sandboxes().items():
+        if not box:
+            p = projects()[name]
+            mark("sandboxes", name)
             run("sbx", "run", "-d", "--name", name, "--cpus", p["cpus"], "--memory", f"{p['memory_gb']}g", "claude",
                 FOLDERS / name)
 
 
 def check_running():
-    have = sandboxes()
-    return [f"{name} does not run" for name in projects() if have.get(name, {}).get("status") != "running"]
+    return [f"{name} does not run" for name, box in listed_sandboxes().items() if not box or box["status"] != "running"]
 
 
 def set_running():
     failed = []
-    have = sandboxes()
-    for name in projects():
-        if name in have and have[name].get("status") != "running":
+    for name, box in listed_sandboxes().items():
+        if not box:
+            failed.append(f"{name} has no sandbox, run the module AI projects")
+        elif box["status"] != "running":
             try:
                 run("sbx", "run", "-d", "--name", name)
             except Problem as e:
                 failed.append(f"{name}: {e}")
     if failed:
-        raise Problem("\n".join(failed))
+        raise Problem("; ".join(failed))
 
 
 CODEX = "command -v codex >/dev/null"
 
 
 def check_codex():
-    return [f"no Codex in {name}" for name in projects()
+    return [f"no Codex in {name}" for name in listed_sandboxes()
             if run("sbx", "exec", name, "--", "bash", "-lc", CODEX, check=False).returncode]
 
 
 def set_codex():
     install = (f"{CODEX} || {{ set -e; f=$(mktemp); curl -fsSL --retry 3 https://chatgpt.com/codex/install.sh -o $f; "
                f"CODEX_NON_INTERACTIVE=1 sh $f; rm -f $f; {CODEX}; }}")
-    for name in projects():
+    for name in listed_sandboxes():
         run("sbx", "exec", name, "--", "bash", "-lc", install)
 
 
@@ -224,10 +244,10 @@ def check_agent():
 def set_agent():
     for name in projects():
         if not (PROFILES / name).is_dir():
-            mark(name)
+            mark("agents", name)
             run("hermes", "profile", "create", name, "--no-alias", "--description",
                 f"Project {name}. Works in its own sandbox, with Claude Code and Codex in it.")
-        elif name not in made():
+        elif name not in made("agents"):
             raise Problem(f"There is already a Hermes agent {name} that this module did not make. "
                           "Give the project another name")
         for key, value in differs(name).items():
@@ -237,69 +257,73 @@ def set_agent():
 
 
 def check_others():
-    have = sandboxes()
-    return [f"{name} is off the list and still runs" for name in made()
-            if name not in projects() and have.get(name, {}).get("status") == "running"]
+    return [f"{name} is off the list and still runs" for name, box in off_the_list().items() if box["status"] == "running"]
 
 
 def set_others():
-    have = sandboxes()
-    for name in made():
-        if name not in projects() and have.get(name, {}).get("status") == "running":
+    for name, box in off_the_list().items():
+        if box["status"] == "running":
             run("sbx", "stop", name)
 
 
 def check_size():
-    have = sandboxes()
-    out = []
-    for name, p in projects().items():
-        box = have.get(name)
-        if box and (box.get("cpus"), box.get("memory_mib")) != (p["cpus"], p["memory_gb"] * 1024):
-            out.append(f"{name} has {box.get('cpus')} CPUs and {(box.get('memory_mib') or 0) / 1024:g} GB, the list says "
-                       f"{p['cpus']} and {p['memory_gb']}")
-    return out
+    return [f"{name} has {box['cpus']} CPUs and {box['memory_mib'] / 1024:g} GB, the list says {p['cpus']} and "
+            f"{p['memory_gb']}" for name, p in projects().items() if (box := listed_sandboxes()[name])
+            and (box["cpus"], box["memory_mib"]) != (p["cpus"], p["memory_gb"] * 1024)]
 
 
 def set_size():
     raise Problem(
         "; ".join(check_size()) + ". A sandbox keeps the size it was made with. Put the old numbers back, or make it "
-        "anew: \"sudo proxer-ai-projects rebuild NAME\", then run this again. The folder and the Hermes agent stay; what "
-        "was installed or signed in inside the sandbox is gone")
+        "anew: \"sudo proxer-ai-projects rebuild NAME\", then run this again. The folder and the Hermes agent stay; "
+        "what was installed or signed in inside the sandbox is gone")
 
 
 # --- for people -----------------------------------------------------------------------------------------------------
 
 def show():
     have, listed = sandboxes(), projects()
-    for name in sorted({*listed, *made()}):
+    for name in sorted({*listed, *made("sandboxes"), *made("agents")}):
         box = have.get(name)
-        print(f"{name:24} sandbox: {box['status'] if box else 'none':10} "
-              f"agent: {'yes' if (PROFILES / name).is_dir() else 'no':4} {'' if name in listed else 'off the list'}")
+        state = "none" if not box else box["status"] if is_ours(name, box) else "foreign"
+        print(f"{name:32} sandbox: {state:10} agent: {'yes' if (PROFILES / name).is_dir() else 'no':4} "
+              f"{'' if name in listed else 'off the list'}".rstrip())
 
 
-def confirmed(name, what):
-    if name not in made():
-        raise Problem(f"No project {name}. There are: {', '.join(made()) or 'none'}")
+def confirm(name, what):
     print(f"This deletes {what} of the project {name}. It cannot be undone. The folder {FOLDERS / name} stays.")
     if input("Type the name of the project to go on: ").strip() != name:
         raise Problem("Nothing deleted")
 
 
+def remove_sandbox(name):
+    box = sandboxes().get(name)
+    if box and not (name in made("sandboxes") and is_ours(name, box)):
+        raise Problem(f"The sandbox {name} was not made by this module. Nothing deleted")
+    if box:
+        run("sbx", "rm", "--force", name)
+    unmark("sandboxes", name)
+
+
 def rebuild(name):
-    confirmed(name, "the sandbox, with everything installed and signed in inside it,")
-    run("sbx", "rm", "--force", name)
+    if name not in projects():
+        raise Problem(f"{name} is not on the list")
+    confirm(name, "the sandbox, with everything installed and signed in inside it,")
+    remove_sandbox(name)
     print("Deleted. Run the module AI projects in Proxer again to make a new one.")
 
 
 def delete(name):
     if name in projects():
         raise Problem(f"{name} is still on the list. Take it off in Proxer and run the module first")
-    confirmed(name, "the sandbox and the Hermes agent, with its chats and memory,")
-    if name in sandboxes():
-        run("sbx", "rm", "--force", name)
-    if (PROFILES / name).is_dir():
-        run("hermes", "profile", "delete", "-y", name)
-    run("rm", "-f", MARKS / name)
+    if name not in made("sandboxes") + made("agents"):
+        raise Problem(f"This module made no project {name}")
+    confirm(name, "the sandbox and the Hermes agent, with its chats and memory,")
+    remove_sandbox(name)
+    if name in made("agents"):
+        if (PROFILES / name).is_dir():
+            run("hermes", "profile", "delete", "-y", name)
+        unmark("agents", name)
     print("Deleted.")
 
 

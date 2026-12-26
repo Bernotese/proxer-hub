@@ -42,6 +42,8 @@ class Host:
             case ["sbx", "run", "-d", "--name", name, "--cpus", cpus, "--memory", mem, "claude", folder]:
                 self.boxes[name] = {"name": name, "status": "running", "cpus": int(cpus),
                                     "memory_mib": int(mem[:-1]) * 1024, "workspaces": [folder]}
+            case ["sbx", "daemon", "status"]:
+                pass
             case ["sbx", "stop", name]:
                 self.boxes[name]["status"] = "stopped"
             case ["sbx", "rm", "--force", name]:
@@ -188,12 +190,48 @@ def test_nothing_of_others_is_touched(host):
     apply(host)
     assert host.boxes["mine"]["status"] == "running"
     listed(host, "mine")
-    with pytest.raises(host.m.Problem, match="another folder"):
+    with pytest.raises(host.m.Problem, match="other folders"):
         apply(host)
     (host.m.PROFILES / "own").mkdir()
     listed(host, "own")
     with pytest.raises(host.m.Problem, match="did not make"):
         host.m.set_agent()
+
+
+def test_a_sandbox_made_again_by_hand_is_not_ours(host, monkeypatch):
+    listed(host, "shop")
+    apply(host)
+    host.boxes["shop"]["workspaces"] = ["/elsewhere"]
+    for part in ("check_running", "set_running", "set_codex", "set_sandbox"):
+        with pytest.raises(host.m.Problem, match="other folders"):
+            getattr(host.m, part)()
+    listed(host, "")
+    assert apply(host) == [] and host.boxes["shop"]["status"] == "running"
+    monkeypatch.setattr("builtins.input", lambda _: "shop")
+    with pytest.raises(host.m.Problem, match="not made by this module"):
+        host.m.main(["delete", "shop"])
+    assert "shop" in host.boxes and (host.m.PROFILES / "shop").is_dir()
+
+
+def test_an_agent_of_ones_own_with_the_name_of_a_project_stays_as_it_is(host):
+    (host.m.PROFILES / "shop").mkdir(parents=True)
+    listed(host, "shop")
+    with pytest.raises(host.m.Problem, match="did not make"):
+        apply(host)
+    assert not list((host.m.PROFILES / "shop").iterdir())
+
+
+def test_a_missing_sandbox_is_no_successful_start(host):
+    listed(host, "shop")
+    with pytest.raises(host.m.Problem, match="shop has no sandbox"):
+        host.m.main(["start"])
+
+
+def test_a_commented_include_is_no_ssh_access(host, monkeypatch, tmp_path):
+    monkeypatch.setattr(host.m, "SSH_CONFIG", tmp_path / "ssh")
+    for text, ready in (('Include "/x/sandboxes/ssh/config"', True), ("# Include /x/sandboxes/ssh/config", False)):
+        (tmp_path / "ssh").write_text(text)
+        assert host.m.ssh_ready() is ready
 
 
 def test_another_size_is_said_not_ignored(host):
@@ -217,7 +255,8 @@ def test_deleting_asks_for_the_name(host, monkeypatch, capsys):
     assert "shop" in host.boxes
     monkeypatch.setattr("builtins.input", lambda _: "shop")
     host.m.main(["delete", "shop"])
-    assert "shop" not in host.boxes and not (host.m.PROFILES / "shop").exists() and host.m.made() == ["blog"]
+    assert "shop" not in host.boxes and not (host.m.PROFILES / "shop").exists() \
+        and host.m.made("sandboxes") == host.m.made("agents") == ["blog"]
     monkeypatch.setattr("builtins.input", lambda _: "blog")
     host.m.main(["rebuild", "blog"])
     assert (host.m.PROFILES / "blog").is_dir() and apply(host) == ["sandbox", "codex"]
