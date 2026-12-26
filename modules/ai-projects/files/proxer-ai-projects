@@ -1,0 +1,341 @@
+#!/usr/bin/python3
+# Managed by Proxer (module ai-projects)
+"""The projects of an AI host: one Docker sandbox and one Hermes agent each.
+
+  proxer-ai-projects list             what there is
+  proxer-ai-projects start            start every sandbox of the list that does not run
+  proxer-ai-projects rebuild NAME     delete the sandbox of a project; the next run of the module makes a new one
+  proxer-ai-projects delete NAME      delete the sandbox and the Hermes agent of a project
+The folder of a project is never deleted. "check PART" and "set PART" are for the module.
+"""
+import json
+import os
+import shlex
+import subprocess
+import sys
+import time
+from pathlib import Path
+
+USER = "hermes"
+HOME = Path("/home/hermes")
+CONF = Path("/etc/proxer-ai-projects.json")
+FOLDERS = HOME / "projects"
+MARKS = HOME / ".local/state/proxer-ai-projects"  # one file per project this module made
+PROFILES = HOME / ".hermes/profiles"
+SSH_CONFIG = HOME / ".ssh/config"
+# The network of the house, this machine and the other sandboxes
+PRIVATE = ["10.0.0.0/8", "172.16.0.0/12", "192.168.0.0/16", "100.64.0.0/10", "169.254.0.0/16", "fc00::/7", "fe80::/10",
+           "localhost"]
+# They would run on this machine, not in the sandbox
+HOST_TOOLS = ["browser", "computer_use"]
+
+
+class Problem(Exception):
+    pass
+
+
+def run(*argv, check=True, timeout=1800):
+    """A command as the user hermes; what it says is only shown when it fails."""
+    argv = [str(a) for a in argv]
+    if os.geteuid() == 0:
+        argv = ["runuser", "-l", USER, "-c", shlex.join(argv)]
+    p = subprocess.run(argv, stdin=subprocess.DEVNULL, capture_output=True, text=True, timeout=timeout)
+    if check and p.returncode:
+        raise Problem((p.stderr.strip() or p.stdout.strip() or f"exit code {p.returncode}")[-1500:])
+    return p
+
+
+def answer(*argv):
+    return json.loads(run(*argv).stdout)
+
+
+def conf():
+    return json.loads(CONF.read_text())
+
+
+def projects():
+    return {p["name"]: p for p in conf()["projects"]}
+
+
+def sandboxes():
+    found = answer("sbx", "ls", "--json")
+    return {s["name"]: s for s in (found if isinstance(found, list) else found.get("sandboxes") or [])}
+
+
+def made():
+    return sorted(p.name for p in MARKS.iterdir()) if MARKS.is_dir() else []
+
+
+def mark(name):
+    run("mkdir", "-p", MARKS)
+    run("touch", MARKS / name)
+
+
+# --- the parts: check_* gives a list of what differs, set_* puts it right --------------------------------------------
+
+def check_login():
+    checks = {c["id"]: c["status"] for c in answer("sbx", "diagnose", "--json")["checks"]}
+    return [] if checks.get("authentication") == "pass" else ["not signed in to Docker"]
+
+
+def set_login():
+    # One line: Proxer shows the last one
+    raise Problem(
+        "Docker Sandboxes is not signed in to Docker, and without that no sandbox starts. Sign in once: run \"sudo -iu "
+        "hermes sbx login\" in a shell on this machine and confirm the code in your browser (or give the module Docker "
+        "Sandboxes a Docker ID and an access token). Then run this again")
+
+
+def ssh_ready():
+    return "sandboxes/ssh/config" in (SSH_CONFIG.read_text() if SSH_CONFIG.is_file() else "")
+
+
+def check_ssh():
+    setting = answer("sbx", "settings", "get", "--json", "feature.ssh")
+    on = setting.get("source") == "override" and (setting.get("value") or {}).get("enabled")
+    return [] if on and ssh_ready() else ["the SSH access of the sandboxes is not set up"]
+
+
+def set_ssh():
+    # Only read when the daemon starts, and that stops all sandboxes: they are started again further down
+    run("sbx", "settings", "set", "feature.ssh", "true")
+    subprocess.run(["systemctl", "restart", "proxer-sbx.service"], check=True)
+    run("sbx", "setup", "ssh")
+
+
+def check_network():
+    rules = answer("sbx", "policy", "ls", "--json", "--type", "network", "--decision", "deny").get("rules") or []
+    have = {r for rule in rules if rule.get("applies_to") == "all" and rule.get("status") == "active"
+            for r in rule.get("resources") or []}
+    return [r for r in PRIVATE if r not in have]
+
+
+def set_network():
+    run("sbx", "policy", "deny", "network", ",".join(check_network()))
+
+
+def foreign(name, box):
+    if str(FOLDERS / name) not in (box.get("workspaces") or []):
+        raise Problem(f"There is already a sandbox {name} with another folder. Give the project another name")
+
+
+def check_sandbox():
+    have = sandboxes()
+    for name in projects():
+        if name in have:
+            foreign(name, have[name])
+    return [f"no sandbox {name}" for name in projects() if name not in have]
+
+
+def set_sandbox():
+    have = sandboxes()
+    for name, p in projects().items():
+        if name not in have:
+            mark(name)
+            run("sbx", "run", "-d", "--name", name, "--cpus", p["cpus"], "--memory", f"{p['memory_gb']}g", "claude",
+                FOLDERS / name)
+
+
+def check_running():
+    have = sandboxes()
+    return [f"{name} does not run" for name in projects() if have.get(name, {}).get("status") != "running"]
+
+
+def set_running():
+    failed = []
+    have = sandboxes()
+    for name in projects():
+        if name in have and have[name].get("status") != "running":
+            try:
+                run("sbx", "run", "-d", "--name", name)
+            except Problem as e:
+                failed.append(f"{name}: {e}")
+    if failed:
+        raise Problem("\n".join(failed))
+
+
+CODEX = "command -v codex >/dev/null"
+
+
+def check_codex():
+    return [f"no Codex in {name}" for name in projects()
+            if run("sbx", "exec", name, "--", "bash", "-lc", CODEX, check=False).returncode]
+
+
+def set_codex():
+    install = (f"{CODEX} || {{ set -e; f=$(mktemp); curl -fsSL --retry 3 https://chatgpt.com/codex/install.sh -o $f; "
+               f"CODEX_NON_INTERACTIVE=1 sh $f; rm -f $f; {CODEX}; }}")
+    for name in projects():
+        run("sbx", "exec", name, "--", "bash", "-lc", install)
+
+
+def wanted(name):
+    c = conf()
+    values = {"terminal.backend": "ssh", "terminal.cwd": str(FOLDERS / name), "terminal.ssh_host": f"{name}.sbx",
+              "terminal.ssh_user": "agent",
+              # Neither files nor keys of this machine go into the sandbox
+              "terminal.ssh_sync_files": False, "terminal.ssh_passthrough_env": False,
+              # Agents of different projects do not talk to each other
+              "agent.bot_mode_protocol": False}
+    if c["provider"]:
+        values["model.provider"] = c["provider"]
+    if c["model"]:
+        values["model.default"] = c["model"]
+    return values
+
+
+def differs(name):
+    """{setting: value} that the Hermes agent of a project does not have yet."""
+    import yaml
+    try:
+        have = yaml.safe_load((PROFILES / name / "config.yaml").read_text()) or {}
+        env = (PROFILES / name / ".env").read_text().splitlines()
+    except FileNotFoundError:
+        have, env = {}, []
+
+    def get(key):
+        value = have
+        for part in key.split("."):
+            value = value.get(part) if isinstance(value, dict) else None
+        return value
+
+    out = {k: v for k, v in wanted(name).items() if get(k) != v}
+    # Hermes connects to what stands in .env; "config set" writes both
+    for key, line in (("terminal.ssh_host", f"TERMINAL_SSH_HOST={name}.sbx"),
+                      ("terminal.ssh_user", "TERMINAL_SSH_USER=agent")):
+        if line not in env:
+            out[key] = wanted(name)[key]
+    off = get("agent.disabled_toolsets") or []
+    if missing := [t for t in HOST_TOOLS if t not in off]:
+        out["agent.disabled_toolsets"] = off + missing
+    return out
+
+
+def check_agent():
+    out = []
+    for name in projects():
+        if not (PROFILES / name).is_dir():
+            out.append(f"no Hermes agent {name}")
+        elif d := differs(name):
+            out.append(f"Hermes agent {name}: {', '.join(d)}")
+    return out
+
+
+def set_agent():
+    for name in projects():
+        if not (PROFILES / name).is_dir():
+            mark(name)
+            run("hermes", "profile", "create", name, "--no-alias", "--description",
+                f"Project {name}. Works in its own sandbox, with Claude Code and Codex in it.")
+        elif name not in made():
+            raise Problem(f"There is already a Hermes agent {name} that this module did not make. "
+                          "Give the project another name")
+        for key, value in differs(name).items():
+            run("hermes", "-p", name, "config", "set", key, value if isinstance(value, str) else json.dumps(value))
+        if left := differs(name):
+            raise Problem(f"Hermes did not take these settings for {name}: {', '.join(left)}")
+
+
+def check_others():
+    have = sandboxes()
+    return [f"{name} is off the list and still runs" for name in made()
+            if name not in projects() and have.get(name, {}).get("status") == "running"]
+
+
+def set_others():
+    have = sandboxes()
+    for name in made():
+        if name not in projects() and have.get(name, {}).get("status") == "running":
+            run("sbx", "stop", name)
+
+
+def check_size():
+    have = sandboxes()
+    out = []
+    for name, p in projects().items():
+        box = have.get(name)
+        if box and (box.get("cpus"), box.get("memory_mib")) != (p["cpus"], p["memory_gb"] * 1024):
+            out.append(f"{name} has {box.get('cpus')} CPUs and {(box.get('memory_mib') or 0) / 1024:g} GB, the list says "
+                       f"{p['cpus']} and {p['memory_gb']}")
+    return out
+
+
+def set_size():
+    raise Problem(
+        "; ".join(check_size()) + ". A sandbox keeps the size it was made with. Put the old numbers back, or make it "
+        "anew: \"sudo proxer-ai-projects rebuild NAME\", then run this again. The folder and the Hermes agent stay; what "
+        "was installed or signed in inside the sandbox is gone")
+
+
+# --- for people -----------------------------------------------------------------------------------------------------
+
+def show():
+    have, listed = sandboxes(), projects()
+    for name in sorted({*listed, *made()}):
+        box = have.get(name)
+        print(f"{name:24} sandbox: {box['status'] if box else 'none':10} "
+              f"agent: {'yes' if (PROFILES / name).is_dir() else 'no':4} {'' if name in listed else 'off the list'}")
+
+
+def confirmed(name, what):
+    if name not in made():
+        raise Problem(f"No project {name}. There are: {', '.join(made()) or 'none'}")
+    print(f"This deletes {what} of the project {name}. It cannot be undone. The folder {FOLDERS / name} stays.")
+    if input("Type the name of the project to go on: ").strip() != name:
+        raise Problem("Nothing deleted")
+
+
+def rebuild(name):
+    confirmed(name, "the sandbox, with everything installed and signed in inside it,")
+    run("sbx", "rm", "--force", name)
+    print("Deleted. Run the module AI projects in Proxer again to make a new one.")
+
+
+def delete(name):
+    if name in projects():
+        raise Problem(f"{name} is still on the list. Take it off in Proxer and run the module first")
+    confirmed(name, "the sandbox and the Hermes agent, with its chats and memory,")
+    if name in sandboxes():
+        run("sbx", "rm", "--force", name)
+    if (PROFILES / name).is_dir():
+        run("hermes", "profile", "delete", "-y", name)
+    run("rm", "-f", MARKS / name)
+    print("Deleted.")
+
+
+def start():
+    # The daemon was started just before
+    for _ in range(30):
+        if run("sbx", "daemon", "status", check=False).returncode == 0:
+            break
+        time.sleep(2)
+    set_running()
+
+
+PARTS = ("login", "ssh", "network", "sandbox", "running", "codex", "agent", "others", "size")
+
+
+def main(args):
+    if len(args) == 2 and args[0] in ("check", "set") and args[1] in PARTS:
+        if args[0] == "set":
+            globals()[f"set_{args[1]}"]()
+        elif found := globals()[f"check_{args[1]}"]():
+            raise Problem("; ".join(found))
+    elif args == ["list"]:
+        show()
+    elif args == ["start"]:
+        start()
+    elif len(args) == 2 and args[0] in ("rebuild", "delete"):
+        {"rebuild": rebuild, "delete": delete}[args[0]](args[1])
+    else:
+        print(__doc__.strip())
+        return 2
+    return 0
+
+
+if __name__ == "__main__":
+    try:
+        sys.exit(main(sys.argv[1:]))
+    except (Problem, OSError, ValueError, KeyError, subprocess.SubprocessError) as error:
+        print(error, file=sys.stderr)
+        sys.exit(1)

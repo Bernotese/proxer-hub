@@ -28,7 +28,7 @@ A token you change here is only used when nobody is signed in: run "sbx logout" 
 
 | Input | Key | Type | Default | Notes |
 |---|---|---|---|---|
-| Sandbox user | `user` | string |  | Who runs sbx. Empty = the machine's user |
+| Sandbox user | `user` | string |  | Who runs sbx. Empty = the machine's user, with the module AI projects hermes |
 | Docker ID | `docker_id` | string |  | Empty = sign in yourself with sbx login |
 | Docker access token | `docker_token` | secret |  |  |
 | Network of the sandboxes | `network` | choice: balanced, deny-all, allow-all | `"balanced"` | Only for the first start, later with sbx policy. balanced = common development sites |
