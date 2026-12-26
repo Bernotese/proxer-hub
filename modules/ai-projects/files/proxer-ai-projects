@@ -257,7 +257,8 @@ def set_agent():
 
 
 def check_others():
-    return [f"{name} is off the list and still runs" for name, box in off_the_list().items() if box["status"] == "running"]
+    return [f"{name} is off the list and still runs" for name, box in off_the_list().items()
+            if box["status"] == "running"]
 
 
 def set_others():
