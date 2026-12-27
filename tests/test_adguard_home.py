@@ -10,7 +10,15 @@ from pathlib import Path
 import pytest
 import yaml
 from proxer.engine import NullReporter
-from proxer.engine.modules import check_inputs, plan_lines, resolve_inputs, run_modules, vm_context
+from proxer.engine.modules import (
+    build_step,
+    check_inputs,
+    make_env,
+    plan_lines,
+    resolve_inputs,
+    run_modules,
+    vm_context,
+)
 from proxer.models import VM
 
 from helpers import ROOT, Guest, ctx, hub_modules, render, step
@@ -25,7 +33,7 @@ SECRET = {"admin_password": "correct-horse"}
 
 @pytest.fixture
 def box(tmp_path):
-    """The helper with its folders in tmp_path and stand-ins for ss, ip, systemctl, chown and tar's program."""
+    """The helper with its folders in tmp_path and stand-ins for ss, ip, systemctl and runuser."""
     text = HELPER.read_text()
     for path in ("/opt/adguard-home", "/var/lib/adguard-home", "/etc/systemd/resolved.conf.d", "/etc/resolv.conf",
                  "/run/systemd/resolve/resolv.conf"):
@@ -36,8 +44,8 @@ def box(tmp_path):
         (tmp_path / folder).mkdir()
     stubs = {
         "ss": 'cat "$STATE/ss" 2>/dev/null || true',
-        "ip": "echo '2: eth0    inet 10.0.0.5/24 scope global eth0'",
-        "chown": "exit 0",
+        "ip": "echo '2: eth0    inet 10.0.0.5/24 scope eth0'; echo '2: eth0    inet6 fd00:0:0:0::5/64'",
+        "runuser": 'shift 3; exec "$@"',  # -u adguard-home --
         "journalctl": "exit 0",
         # a restart of systemd-resolved frees the port, unless the test says it does not
         "systemctl": 'echo "$*" >> "$STATE/systemctl"; case "$*" in "restart systemd-resolved") '
@@ -121,7 +129,6 @@ def test_version_of_the_module_and_a_newer_one():
 
 
 def test_arm64_gets_its_own_program():
-    from proxer.engine.modules import build_step, make_env
     mod, c = ctx(MOD)
     raw = next(s for s in mod.steps if s.get("name") == RELEASE)
     c = {**c, "facts": {**c["facts"], "arch": "arm64"}}
@@ -182,6 +189,71 @@ def test_passwords_adguard_home_does_not_take(box, password, why):
     assert r.returncode == 1 and why in r.stderr and box.config.read_text() == "users: []\n"
 
 
+def test_a_link_in_the_data_folder_leads_nowhere(box):
+    """The folder is the service's own. What a hacked AdGuard Home leaves there must not send root to another file."""
+    other = box.root / "other"
+    other.write_text("untouched\n")
+    for name in ("AdGuardHome.yaml.new", ".new.yaml"):
+        (box.config.parent / name).symlink_to(other)
+    box.config.write_text("users: []\n")
+    assert box("set-login", "admin", stdin="correct-horse\n").returncode == 0
+    assert other.read_text() == "untouched\n" and "admin" in box.config.read_text()
+    # and root itself neither reads nor writes there
+    lines = [x for x in HELPER.read_text().splitlines() if "$CONFIG" in x and not x.lstrip().startswith("#")]
+    assert all("as_owner" in x or "-s \"$CONFIG\"" in x or "' sh \"$CONFIG\"" in x for x in lines), lines
+
+
+# --- updates -------------------------------------------------------------------------------------------
+def program(version):
+    return f"#!/bin/bash\necho 'AdGuard Home, version v{version}'\n"
+
+
+@pytest.fixture
+def updated(box):
+    """AdGuard Home 1.0.3 is installed, the release that was downloaded is 1.0.4. It never answers: nothing listens."""
+    app = box.root / "opt-adguard-home"
+    (app / "AdGuardHome").write_text(program("1.0.3"))
+    (app / "AdGuardHome").chmod(0o755)
+    box.config.write_text("schema_version: 35\n")
+    new = box.root / "new/AdGuardHome"
+    new.mkdir(parents=True)
+    (new / "AdGuardHome").write_text(program("1.0.4"))
+    (new / "AdGuardHome").chmod(0o755)
+    subprocess.run(["tar", "-czf", app / "AdGuardHome.tar.gz", "-C", new.parent, "AdGuardHome"], check=True)
+    # do not wait half a minute for an answer
+    helper = box.root / "helper"
+    helper.write_text(helper.read_text().replace("SECONDS + 30", "SECONDS + 1"))
+    box.app = app
+    return box
+
+
+def test_an_update_that_does_not_answer_is_taken_back(updated):
+    r = updated("install", "1.0.4")
+    assert r.returncode == 1 and "1.0.4 did not answer" in r.stderr
+    assert "1.0.3" in (updated.app / "AdGuardHome").read_text() and not (updated.app / "updating").exists()
+    assert updated("installed", "1.0.3").returncode == 0 and updated("installed", "1.0.4").returncode == 1
+
+
+def test_an_update_that_was_cut_off_is_not_taken_for_done(updated):
+    (updated.app / "AdGuardHome").rename(updated.app / "AdGuardHome.before-update")
+    (updated.app / "AdGuardHome").write_text(program("1.0.4"))
+    (updated.app / "AdGuardHome").chmod(0o755)
+    (updated.app / "settings.before-update").write_text("schema_version: 35\n")
+    (updated.app / "updating").touch()
+    updated.config.write_text("schema_version: 36\n")
+    assert updated("installed", "1.0.4").returncode == 1
+    assert updated("install", "1.0.3").returncode == 0
+    assert "1.0.3" in (updated.app / "AdGuardHome").read_text()
+    assert updated.config.read_text() == "schema_version: 35\n"
+
+
+def test_settings_of_a_newer_version_are_not_given_to_an_older_one(updated):
+    (updated.app / "AdGuardHome").unlink()  # as after a removal
+    (updated.app / "newest-version").write_text("1.1.0\n")
+    r = updated("install", "1.0.4")
+    assert r.returncode == 1 and "Enter 1.1.0 or newer" in r.stderr and not (updated.app / "AdGuardHome").exists()
+
+
 # --- port 53 -------------------------------------------------------------------------------------------
 STUB = 'udp UNCONN 0 0 127.0.0.53%lo:53 0.0.0.0:* users:(("systemd-resolve",pid=999999,fd=14))\n'
 DNSMASQ = 'udp UNCONN 0 0 10.0.0.5:53 0.0.0.0:* users:(("dnsmasq",pid=999998,fd=4))\n'
@@ -191,6 +263,28 @@ def test_another_dns_server_stops_the_run(box):
     box.ss.write_text(STUB + DNSMASQ)
     r = box("free", "3000")
     assert r.returncode == 1 and "dnsmasq (10.0.0.5:53)" in r.stderr and "systemd-resolve" not in r.stderr
+    box.ss.write_text("")
+    assert box("free", "3000").returncode == 0 and box("free", "53").returncode == 1
+
+
+def test_a_hand_over_that_was_cut_off_is_finished(box):
+    """The port is free, but the machine still asks the listener that is gone."""
+    box.ss.write_text("")
+    box.uplink.write_text("nameserver 192.0.2.53\n")
+    box.resolv.write_text("nameserver 127.0.0.53\n")
+    box.dropin.parent.mkdir()
+    box.dropin.write_text("[Resolve]\nDNSStubListener=no\n")
+    assert box("port53-free").returncode == 1
+    assert box("free-port53").returncode == 0 and "192.0.2.53" in box.resolv.read_text()
+
+
+def test_a_resolv_conf_somebody_wrote_since_stays(box):
+    box.dropin.parent.mkdir()
+    box.dropin.write_text("[Resolve]\nDNSStubListener=no\n")
+    (box.root / "opt-adguard-home/resolv.conf.before").write_text("nameserver 127.0.0.53\n")
+    box.resolv.write_text("nameserver 192.0.2.99\n")
+    assert box("restore-resolver").returncode == 0
+    assert box.resolv.read_text() == "nameserver 192.0.2.99\n" and not box.dropin.exists()
 
 
 def test_systemd_resolved_gives_up_the_port_and_gets_it_back(box):
@@ -221,7 +315,9 @@ def test_the_machine_keeps_its_dns_when_the_port_cannot_be_freed(box, uplink, st
 
 
 @pytest.mark.parametrize("servers, fine", [(["192.0.2.53"], True), (["10.0.0.5", "192.0.2.53"], True),
-                                           (["10.0.0.5"], False), (["127.0.0.1"], False)])
+                                           (["10.0.0.5"], False), (["127.0.0.1"], False),
+                                           (["fd00::5", "::1", "::ffff:127.0.0.1"], False), (["fd00::53"], True),
+                                           (["fe80::1%eth0"], True)])
 def test_removal_needs_another_dns_server(box, servers, fine):
     box.resolv.write_text("".join(f"nameserver {s}\n" for s in servers))
     assert (box("own-dns").returncode == 0) is fine
@@ -236,12 +332,18 @@ def test_removal_keeps_the_data_and_asks_first():
     assert not any(p.startswith("/var/lib/adguard-home") for p in gone)
 
 
-@pytest.mark.parametrize("name", [FIRST, "Password of the administrator"])
-def test_shell_lines_are_valid_with_any_password(name):
-    s = step(MOD, name, secrets={"admin_password": EVIL})
-    for line in (s.p("cmd"), s.p("unless")):
-        r = subprocess.run(["bash", "-n"], input=line, capture_output=True, text=True)
-        assert r.returncode == 0 and not r.stderr, r.stderr
+def test_every_shell_line_is_valid():
+    mod, c = ctx(MOD, {"version": "1.10.0", "sha256": "a" * 64}, secrets={"admin_password": EVIL})
+    env, seen = make_env(Path(mod.path)), 0
+    for raw in [*mod.steps, *mod.remove, *mod.handlers.values()]:
+        if "command" not in raw:
+            continue
+        s = build_step(raw, env, c, Path(mod.path))
+        for line in filter(None, (s.p("cmd"), s.p("unless"), s.p("onlyif"))):
+            r = subprocess.run(["bash", "-n"], input=line, capture_output=True, text=True)
+            assert r.returncode == 0 and not r.stderr, (line, r.stderr)
+            seen += 1
+    assert seen > 20
 
 
 @pytest.mark.skipif(not shutil.which("shellcheck"), reason="needs shellcheck")

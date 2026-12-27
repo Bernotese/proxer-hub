@@ -20,13 +20,13 @@ notes: |
   address of the web page, the administrator's password and the version are always as set here.
 
   Meant for your own network. "Networks that may ask" lets in private addresses only; later you find it in AdGuard Home
-  under Settings, DNS settings, Access settings. Leave 127.0.0.0/8 in it, because Proxer's own
+  under Settings, DNS, Access settings. Leave 127.0.0.0/8 in it, because Proxer's own
   check asks from there. Devices that ask over a public IPv6 address have to be added there. Never forward port 53 from the internet to this machine. With the firewall module, allow 53/tcp, 53/udp and 3000/tcp.
 
   On Ubuntu systemd-resolved holds port 53. The module ends only that listener. The machine itself goes on asking the
   DNS servers of its network settings, so it can resolve names even when AdGuard Home is stopped. Those should
   not be this machine alone. When another DNS server holds the port, such as the module DNS forwarder, the run stops
-  before it changes anything. The module DHCP server fits next to it.
+  before it touches DNS. The module DHCP server fits next to it.
 
   Updates come with new versions of this module; AdGuard Home's own updater is off, so the two do not work against each
   other. If you do not want to wait, enter a newer version and its checksum. A new version that does not answer
@@ -54,7 +54,7 @@ inputs:
   admin_user: {type: string, default: admin, required: true, label: Administrator,
                help: "Another name later adds a second one, the old one stays", pattern: "[A-Za-z0-9._@-]+", max: 64}
   admin_password: {type: secret, required: true, label: Password of the administrator,
-                   help: "Up to 72 characters. A new value is set with the next run"}
+                   help: "Up to 72 bytes (ü or é count as two). A new value is set with the next run"}
   web_port: {type: int, default: 3000, min: 1, max: 65535, label: Port of the web page}
   listen_address: {type: string, default: "", label: Listen address of the web page,
                    help: "Empty = every address of the machine. DNS always answers on all",
@@ -93,8 +93,8 @@ steps:
     file: {src: proxer-adguard-home, dest: /usr/local/sbin/proxer-adguard-home, mode: "0755"}
   - name: No other program uses port 53 or the port of the web page
     command:
-      cmd: /usr/local/sbin/proxer-adguard-home free {{ inputs.web_port }}
-      unless: /usr/local/sbin/proxer-adguard-home free {{ inputs.web_port }} 2>/dev/null
+      cmd: /usr/local/sbin/proxer-adguard-home free {{ inputs.web_port | string | quote }}
+      unless: /usr/local/sbin/proxer-adguard-home free {{ inputs.web_port | string | quote }} 2>/dev/null
   - name: Program folder
     directory: {path: /opt/adguard-home}
   - name: Release of AdGuard Home
@@ -121,14 +121,18 @@ steps:
     command:
       cmd: systemctl daemon-reload
       unless: "[ \"$(systemctl show -p LoadState -p NeedDaemonReload adguard-home | sort | paste -sd ' ')\" = 'LoadState=loaded NeedDaemonReload=no' ]"
+  - name: Port 53 is not held by systemd-resolved
+    command:
+      cmd: /usr/local/sbin/proxer-adguard-home free-port53
+      unless: /usr/local/sbin/proxer-adguard-home port53-free
   - name: Program in the wanted version
     command:
       cmd: >-
         /usr/local/sbin/proxer-adguard-home install
-        {{ inputs.version if (inputs.version.split('.') | map('int') | list) > [1, 0, 3] else '1.0.3' }}
+        {{ (inputs.version if (inputs.version.split('.') | map('int') | list) > [1, 0, 3] else '1.0.3') | quote }}
       unless: >-
         /usr/local/sbin/proxer-adguard-home installed
-        {{ inputs.version if (inputs.version.split('.') | map('int') | list) > [1, 0, 3] else '1.0.3' }}
+        {{ (inputs.version if (inputs.version.split('.') | map('int') | list) > [1, 0, 3] else '1.0.3') | quote }}
   - name: First settings (AdGuard Home owns them afterwards)
     command:
       cmd: |
@@ -138,10 +142,6 @@ steps:
           ~ '\nusers: []\nschema_version: 35') | quote }} |
           /usr/local/sbin/proxer-adguard-home first-settings {{ inputs.admin_user | quote }}
       unless: /usr/local/sbin/proxer-adguard-home has-settings
-  - name: Port 53 is not held by systemd-resolved
-    command:
-      cmd: /usr/local/sbin/proxer-adguard-home free-port53
-      unless: /usr/local/sbin/proxer-adguard-home port53-free
   - name: Password of the administrator
     command:
       cmd: printf '%s\n' {{ inputs.admin_password | quote }} | /usr/local/sbin/proxer-adguard-home set-login {{ inputs.admin_user | quote }}
@@ -184,6 +184,6 @@ remove:
       onlyif: test -e /etc/systemd/resolved.conf.d/proxer-adguard-home.conf || test -L /opt/adguard-home/resolv.conf.before || test -e /opt/adguard-home/resolv.conf.before
   - name: Service, program and helper (settings and data stay in /var/lib/adguard-home)
     loop: [/etc/systemd/system/adguard-home.service, /opt/adguard-home/AdGuardHome, /opt/adguard-home/AdGuardHome.before-update,
-           /opt/adguard-home/AdGuardHome.tar.gz, /usr/local/sbin/proxer-adguard-home]
+           /opt/adguard-home/settings.before-update, /opt/adguard-home/AdGuardHome.tar.gz, /usr/local/sbin/proxer-adguard-home]
     file: {dest: "{{ item }}", state: absent}
     notify: daemon-reload

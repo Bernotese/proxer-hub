@@ -20,13 +20,13 @@ owns its settings: what you change on its page, filters, clients and the DNS rew
 address of the web page, the administrator's password and the version are always as set here.
 
 Meant for your own network. "Networks that may ask" lets in private addresses only; later you find it in AdGuard Home
-under Settings, DNS settings, Access settings. Leave 127.0.0.0/8 in it, because Proxer's own
+under Settings, DNS, Access settings. Leave 127.0.0.0/8 in it, because Proxer's own
 check asks from there. Devices that ask over a public IPv6 address have to be added there. Never forward port 53 from the internet to this machine. With the firewall module, allow 53/tcp, 53/udp and 3000/tcp.
 
 On Ubuntu systemd-resolved holds port 53. The module ends only that listener. The machine itself goes on asking the
 DNS servers of its network settings, so it can resolve names even when AdGuard Home is stopped. Those should
 not be this machine alone. When another DNS server holds the port, such as the module DNS forwarder, the run stops
-before it changes anything. The module DHCP server fits next to it.
+before it touches DNS. The module DHCP server fits next to it.
 
 Updates come with new versions of this module; AdGuard Home's own updater is off, so the two do not work against each
 other. If you do not want to wait, enter a newer version and its checksum. A new version that does not answer
@@ -51,7 +51,7 @@ another DNS server first. When the machine itself has no other one, the removal 
 | Input | Key | Type | Default | Notes |
 |---|---|---|---|---|
 | Administrator | `admin_user` | string | `"admin"` | Another name later adds a second one, the old one stays Required. |
-| Password of the administrator | `admin_password` | secret |  | Up to 72 characters. A new value is set with the next run Required. |
+| Password of the administrator | `admin_password` | secret |  | Up to 72 bytes (ü or é count as two). A new value is set with the next run Required. |
 | Port of the web page | `web_port` | int | `3000` |  |
 | Listen address of the web page | `listen_address` | string |  | Empty = every address of the machine. DNS always answers on all |
 | Upstream servers (first run) | `upstream` | list | `["https://dns10.quad9.net/dns-query"]` | Where questions go that AdGuard Home cannot answer: 9.9.9.9, https://..., tls://..., or [/lab.example/]192.0.2.1 for one domain Required. |
@@ -73,9 +73,9 @@ another DNS server first. When the machine itself has no other one, the removal 
 9. Data folder
 10. Service
 11. systemd knows the service
-12. Program in the wanted version
-13. First settings (AdGuard Home owns them afterwards)
-14. Port 53 is not held by systemd-resolved
+12. Port 53 is not held by systemd-resolved
+13. Program in the wanted version
+14. First settings (AdGuard Home owns them afterwards)
 15. Password of the administrator
 16. AdGuard Home running
 17. AdGuard Home has started with the first settings
