@@ -49,7 +49,7 @@
 <div class="head">
   <span class="tile c-purple"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m12 3 9 5-9 5-9-5z"/><path d="m3 13 9 5 9-5"/><path d="m3 17.5 9 5 9-5"/></svg></span>
   <div>
-    <div class="title-row"><h1>AI projects</h1><span>1.0.0</span><span><a href="../?group=AI">AI</a></span></div>
+    <div class="title-row"><h1>AI projects</h1><span>1.1.0</span><span><a href="../?group=AI">AI</a></span></div>
     <p>A list of projects, each with a sandbox of its own that keeps running, Claude Code and Codex in it, and a Hermes agent tied to it.</p>
   </div>
 </div>
@@ -61,7 +61,12 @@
 <p>Every project gets a folder in /home/hermes/projects, a sandbox (a small virtual machine) with that folder, and a Hermes agent whose commands and files are in that sandbox. Projects cannot see each other, this machine or your home network. The sandboxes keep running without a session and start again after a reboot.</p>
 <p>Memory: a sandbox only takes what it uses, up to its limit. Plan 4 GB for the machine itself and the sum of all limits on top, and 20 GB of disk per project. The machine needs the CPU type &#34;host&#34;; the image &#34;Ubuntu 24.04 for AI hosts&#34; of the set brings it.</p>
 <p>Sign in to Docker once, it is free and no sandbox starts without it: &#34;sudo -iu hermes sbx login&#34; on the machine, or a Docker ID and access token in the module Docker Sandboxes. Until then the run stops with that message; run it again afterwards.</p>
-<p>Sign in to the models yourself, Proxer does not know these logins. Hermes: &#34;hermes model&#34; on the machine; the login counts for all projects, provider and model for them stand here. Claude Code, once for all projects: &#34;sudo -iu hermes sbx exec -it PROJECT claude&#34;, then &#34;/login&#34;; the login stays outside the sandboxes. Codex, in each project: &#34;sudo -iu hermes sbx exec -it PROJECT codex login --device-auth&#34;; this login is stored inside that sandbox.</p>
+<p>Models: either give keys here, best as entries of Proxer&#39;s secret store, or leave them empty and sign in once by hand.</p>
+<p>Claude with a subscription (Pro, Max): run &#34;claude setup-token&#34; on any computer with Claude Code and a browser, and enter what it prints (sk-ant-oat01-..., valid for one year) under &#34;Claude token&#34;. Without a subscription enter an API key, which is billed per use. By hand, once for all projects: &#34;sudo -iu hermes sbx exec -it PROJECT claude&#34;, then &#34;/login&#34;.</p>
+<p>OpenAI: a ChatGPT Plus or Pro subscription has no token that could be entered here. Sign in by hand, which stays valid: Codex in each project with &#34;sudo -iu hermes sbx exec -it PROJECT codex login --device-auth&#34;, Hermes with &#34;hermes model&#34; on the machine, once for all projects. Do not copy Codex&#39;s auth.json into the secret store: Codex renews it, the copy goes stale. An OpenAI API key works for both, but is billed per use, on top of a subscription.</p>
+<p>Hermes agents get the OpenAI API key with the model provider &#34;openai-api&#34; and the Claude API key with &#34;anthropic&#34;. They do not get the Claude token: outside Claude Code it only works with bought extra credits.</p>
+<p>The keys are kept outside the sandboxes, in files only the user hermes can read. A sandbox has a placeholder; the proxy of Docker Sandboxes puts the key into requests to api.anthropic.com or api.openai.com and nowhere else. Whatever runs in a project can use the models with it, but cannot read it. A changed key is used by the next run of this module, an emptied one is taken away. What you set yourself stays: Codex keeps a sign-in with ChatGPT and Hermes its own key, while Claude Code prefers the token given here. With a wrong Claude API key Claude Code retries for minutes before it gives up.</p>
+<p>A sandbox can only use the kind of key it was made with. When you enter the first Claude token or API key later, or change from one to the other, the run says which sandboxes have to be made anew: &#34;sudo proxer-ai-projects rebuild PROJECT&#34; deletes the old one. The same goes for a sandbox with a Claude key in which you want to use &#34;/login&#34; again.</p>
 <p>A project you take off the list loses nothing: its sandbox is stopped, and sandbox, folder and Hermes agent stay. To delete sandbox and agent run &#34;sudo proxer-ai-projects delete PROJECT&#34; on the machine; the folder always stays. &#34;sudo proxer-ai-projects list&#34; shows all.</p>
 <p>CPU and memory of a sandbox are fixed when it is made. If you change them here, the run says how to make it anew.</p>
 <p>The agent &#34;default&#34; of Hermes, and agents you add in its web app, work on this machine itself and reach all project folders. Use the agents of the projects for work.</p>
@@ -81,10 +86,19 @@
 <p>Default: <code>4</code></p>        </div>
         <div class="input">
           <div class="line"><h3>Model provider of the Hermes agents</h3><code>provider</code><span>string</span></div>
-<p>As in hermes model. Empty = set it yourself for each agent</p>        </div>
+<p>As in hermes model; openai-api or anthropic with an API key. Empty = set it yourself for each agent</p>        </div>
         <div class="input">
           <div class="line"><h3>Model of the Hermes agents</h3><code>model</code><span>string</span></div>
 <p>Empty = set it yourself for each agent</p>        </div>
+        <div class="input">
+          <div class="line"><h3>Claude token (subscription)</h3><code>claude_token</code><span>secret</span></div>
+<p>From claude setup-token. For Claude Code in the projects. Empty = sign in by hand</p>        </div>
+        <div class="input">
+          <div class="line"><h3>Claude API key</h3><code>claude_api_key</code><span>secret</span></div>
+<p>Billed per use. For Claude Code when there is no token, and for Hermes with the provider anthropic</p>        </div>
+        <div class="input">
+          <div class="line"><h3>OpenAI API key</h3><code>openai_api_key</code><span>secret</span></div>
+<p>Billed per use, not part of ChatGPT Plus. For Codex, and for Hermes with the provider openai-api</p>        </div>
       </div>
     </section>
     <section>
@@ -169,6 +183,95 @@ notify: reload</pre></details></li>
 <li><details><summary>No access to the home network<span>command</span></summary><pre tabindex="0">command:
   cmd: proxer-ai-projects set network
   unless: proxer-ai-projects check network</pre></details></li>
+<li><details><summary>Folders of the kits<span>directory</span></summary><pre tabindex="0">loop:
+- claude-token
+- claude-key
+- openai-key
+directory:
+  path: /usr/local/share/proxer-ai-projects/{{ item }}</pre></details></li>
+<li><details><summary>Kit for the Claude token<span>file</span></summary><pre tabindex="0">file:
+  dest: /usr/local/share/proxer-ai-projects/claude-token/spec.yaml
+  content: |
+    # syntax=docker/sandbox-kit:3
+    # Managed by Proxer (module ai-projects)
+    schemaVersion: &#34;3&#34;
+    displayName: the Claude token from Proxer
+    description: The proxy of Docker Sandboxes sends it, the sandbox has a placeholder
+    kind: mixin
+    version: &#34;1.0.0&#34;
+    capabilities:
+      - type: com.docker.sandbox/network-policy@2
+        config:
+          runtime:
+            allow:
+              - hosts: [api.anthropic.com]
+      - type: com.docker.sandbox/credential@1
+        optional: true
+        description: Claude subscription token
+        config:
+          service: proxer-claude-token
+          phase: runtime
+          apiKey:
+            proxyManaged: true
+            inject:
+              - {domain: api.anthropic.com, header: Authorization, format: &#34;Bearer %s&#34;}</pre></details></li>
+<li><details><summary>Kit for the Claude API key<span>file</span></summary><pre tabindex="0">file:
+  dest: /usr/local/share/proxer-ai-projects/claude-key/spec.yaml
+  content: |
+    # syntax=docker/sandbox-kit:3
+    # Managed by Proxer (module ai-projects)
+    schemaVersion: &#34;3&#34;
+    displayName: the Claude API key from Proxer
+    description: The proxy of Docker Sandboxes sends it, the sandbox has a placeholder
+    kind: mixin
+    version: &#34;1.0.0&#34;
+    capabilities:
+      - type: com.docker.sandbox/network-policy@2
+        config:
+          runtime:
+            allow:
+              - hosts: [api.anthropic.com]
+      - type: com.docker.sandbox/credential@1
+        optional: true
+        description: Claude API key
+        config:
+          service: proxer-claude-key
+          phase: runtime
+          apiKey:
+            proxyManaged: true
+            inject:
+              - {domain: api.anthropic.com, header: x-api-key, format: &#34;%s&#34;}</pre></details></li>
+<li><details><summary>Kit for the OpenAI key<span>file</span></summary><pre tabindex="0">file:
+  dest: /usr/local/share/proxer-ai-projects/openai-key/spec.yaml
+  content: |
+    # syntax=docker/sandbox-kit:3
+    # Managed by Proxer (module ai-projects)
+    schemaVersion: &#34;3&#34;
+    displayName: the OpenAI key from Proxer
+    description: The proxy of Docker Sandboxes sends it, the sandbox has a placeholder
+    kind: mixin
+    version: &#34;1.0.0&#34;
+    capabilities:
+      - type: com.docker.sandbox/network-policy@2
+        config:
+          runtime:
+            allow:
+              - hosts: [api.openai.com]
+      - type: com.docker.sandbox/credential@1
+        optional: true
+        description: OpenAI API key
+        config:
+          service: proxer-openai-key
+          phase: runtime
+          apiKey:
+            proxyManaged: true
+            inject:
+              - {domain: api.openai.com, header: Authorization, format: &#34;Bearer %s&#34;}</pre></details></li>
+<li><details><summary>Keys for the sandboxes<span>command</span></summary><pre tabindex="0">command:
+  cmd: &#39;printf &#39;&#39;%s&#39;&#39; {{ {&#39;&#39;claude_token&#39;&#39;: inputs.claude_token, &#39;&#39;claude_api_key&#39;&#39;: inputs.claude_api_key,
+    &#39;&#39;openai_api_key&#39;&#39;: inputs.openai_api_key} | to_json | quote }} | proxer-ai-projects set model-keys&#39;
+  unless: &#39;printf &#39;&#39;%s&#39;&#39; {{ {&#39;&#39;claude_token&#39;&#39;: inputs.claude_token, &#39;&#39;claude_api_key&#39;&#39;: inputs.claude_api_key,
+    &#39;&#39;openai_api_key&#39;&#39;: inputs.openai_api_key} | to_json | quote }} | proxer-ai-projects check model-keys&#39;</pre></details></li>
 <li><details><summary>Sandboxes<span>command</span></summary><pre tabindex="0">command:
   cmd: proxer-ai-projects set sandbox
   unless: proxer-ai-projects check sandbox</pre></details></li>
@@ -183,12 +286,23 @@ notify: reload</pre></details></li>
 <li><details><summary>Codex in the sandboxes<span>command</span></summary><pre tabindex="0">command:
   cmd: proxer-ai-projects set codex
   unless: proxer-ai-projects check codex</pre></details></li>
+<li><details><summary>Claude Code and Codex use the keys<span>command</span></summary><pre tabindex="0">command:
+  cmd: proxer-ai-projects set sandbox-keys
+  unless: proxer-ai-projects check sandbox-keys</pre></details></li>
 <li><details><summary>Hermes agents<span>command</span></summary><pre tabindex="0">command:
   cmd: proxer-ai-projects set agent
   unless: proxer-ai-projects check agent</pre></details></li>
+<li><details><summary>Keys for the Hermes agents<span>command</span></summary><pre tabindex="0">command:
+  cmd: &#39;printf &#39;&#39;%s&#39;&#39; {{ {&#39;&#39;claude_token&#39;&#39;: inputs.claude_token, &#39;&#39;claude_api_key&#39;&#39;: inputs.claude_api_key,
+    &#39;&#39;openai_api_key&#39;&#39;: inputs.openai_api_key} | to_json | quote }} | proxer-ai-projects set agent-keys&#39;
+  unless: &#39;printf &#39;&#39;%s&#39;&#39; {{ {&#39;&#39;claude_token&#39;&#39;: inputs.claude_token, &#39;&#39;claude_api_key&#39;&#39;: inputs.claude_api_key,
+    &#39;&#39;openai_api_key&#39;&#39;: inputs.openai_api_key} | to_json | quote }} | proxer-ai-projects check agent-keys&#39;</pre></details></li>
 <li><details><summary>Projects off the list stopped (sandbox, folder and agent stay)<span>command</span></summary><pre tabindex="0">command:
   cmd: proxer-ai-projects set others
   unless: proxer-ai-projects check others</pre></details></li>
+<li><details><summary>Every sandbox can use the keys<span>command</span></summary><pre tabindex="0">command:
+  cmd: proxer-ai-projects set kits
+  unless: proxer-ai-projects check kits</pre></details></li>
 <li><details><summary>CPUs and memory as in the list<span>command</span></summary><pre tabindex="0">command:
   cmd: proxer-ai-projects set size
   unless: proxer-ai-projects check size</pre></details></li>
@@ -208,6 +322,10 @@ isolated: false</pre></details></li>
       <h2>Removal</h2>
       <p class="hint">What a run does to take it off a machine again.</p>
       <ol class="steps sheet">
+<li><details><summary>Keys given here taken away (what you set yourself stays)<span>command</span></summary><pre tabindex="0">command:
+  cmd: proxer-ai-projects forget-keys
+  onlyif: test -x /usr/local/sbin/proxer-ai-projects &amp;&amp; ls /home/hermes/.local/state/proxer-ai-projects/keys/*
+    &gt;/dev/null 2&gt;&amp;1</pre></details></li>
 <li><details><summary>Sandboxes no longer started at boot (sandboxes, folders and Hermes agents stay)<span>command</span></summary><pre tabindex="0">command:
   cmd: systemctl disable --now proxer-ai-projects.service
   onlyif: test -f /etc/systemd/system/proxer-ai-projects.service</pre></details></li>
@@ -220,6 +338,9 @@ file:
   dest: &#39;{{ item }}&#39;
   state: absent
 notify: reload</pre></details></li>
+<li><details><summary>Kits of the sandboxes<span>command</span></summary><pre tabindex="0">command:
+  cmd: rm -rf /usr/local/share/proxer-ai-projects
+  onlyif: test -d /usr/local/share/proxer-ai-projects</pre></details></li>
       </ol>
     </section>
   </article>
@@ -231,7 +352,7 @@ notify: reload</pre></details></li>
 <dt>Installs with it</dt><dd><a href="../../modules/docker-sandboxes/">Docker Sandboxes</a>, <a href="../../modules/hermes-agent/">Hermes Agent</a></dd><dt>Part of the set</dt><dd><a href="../../sets/#ai-host">AI host</a></dd>      <dt>Runs on</dt><dd>Ubuntu</dd>
       <dt>Needs</dt><dd>Proxer 0.13.0 or newer</dd>
       <dt>Versions</dt>
-      <dd><div><a href="../../modules/ai-projects/ai-projects-1.0.0.tar.gz">1.0.0</a><small>SHA-256 b6770b3a58849cdec806b10caa14b453dd065cb47d4f332b7317fdcadbb8f1a6</small></div></dd>
+      <dd><div><a href="../../modules/ai-projects/ai-projects-1.1.0.tar.gz">1.1.0</a><small>SHA-256 71af1de1531a6033893feda4d7a7bed6b45543143873b43de44de89580b563aa</small></div><div><a href="../../modules/ai-projects/ai-projects-1.0.0.tar.gz">1.0.0</a></div></dd>
       <dt>More</dt>
       <dd><a href="https://github.com/Bernotese/proxer-hub/tree/main/modules/ai-projects">Source on GitHub</a><br><a href="https://docs.docker.com/ai/sandboxes/">Documentation of the software</a></dd>
     </dl>
