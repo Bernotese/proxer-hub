@@ -6,10 +6,13 @@
   proxer-ai-projects start            start every sandbox of the list that does not run
   proxer-ai-projects rebuild NAME     delete the sandbox of a project; the next run of the module makes a new one
   proxer-ai-projects delete NAME      delete the sandbox and the Hermes agent of a project
-The folder of a project is never deleted. "check PART" and "set PART" are for the module.
+The folder of a project is never deleted. "check PART", "set PART" and "forget-keys" are for the module; the parts
+about keys read them as JSON on stdin.
 """
+import hashlib
 import json
 import os
+import re
 import shlex
 import subprocess
 import sys
@@ -21,6 +24,8 @@ HOME = Path("/home/hermes")
 CONF = Path("/etc/proxer-ai-projects.json")
 FOLDERS = HOME / "projects"
 MARKS = HOME / ".local/state/proxer-ai-projects"  # sandboxes/NAME and agents/NAME: made by this module
+KITS = Path("/usr/local/share/proxer-ai-projects")  # what a sandbox is made with: openai-key always, claude-token with one
+BINDINGS = HOME / ".config/sbx/credentials.yaml"
 PROFILES = HOME / ".hermes/profiles"
 SSH_CONFIG = HOME / ".ssh/config"
 SSH_INCLUDE = HOME / ".config/sandboxes/sandboxes/ssh/config"  # what "sbx setup ssh" writes and includes
@@ -35,12 +40,12 @@ class Problem(Exception):
     pass
 
 
-def run(*argv, check=True, timeout=1800):
-    """A command as the user hermes; what it says is only shown when it fails."""
+def run(*argv, check=True, timeout=1800, stdin=None):
+    """A command as the user hermes; what it says is only shown when it fails. A secret goes in as stdin."""
     argv = [str(a) for a in argv]
     if os.geteuid() == 0:
         argv = ["runuser", "-l", USER, "-c", shlex.join(argv)]
-    p = subprocess.run(argv, stdin=subprocess.DEVNULL, capture_output=True, text=True, timeout=timeout)
+    p = subprocess.run(argv, input=stdin or "", capture_output=True, text=True, timeout=timeout)
     if check and p.returncode:
         raise Problem((p.stderr.strip() or p.stdout.strip() or f"exit code {p.returncode}")[-1500:])
     return p
@@ -161,11 +166,14 @@ def check_sandbox():
 
 
 def set_sandbox():
+    # A sandbox gets its kits when it is made and never again. With the kit for the Claude token, "/login" and an API
+    # key do nothing in it, so it is only there when there is a token
+    kits = ["--kit", KITS / "openai-key", *(["--kit", KITS / "claude-token"] if stored("proxer-claude-token") else [])]
     for name, box in listed_sandboxes().items():
         if not box:
             p = projects()[name]
             make("sandboxes", name, lambda name=name: name in sandboxes(), "sbx", "run", "-d", "--name", name,
-                 "--cpus", p["cpus"], "--memory", f"{p['memory_gb']}g", "claude", FOLDERS / name)
+                 "--cpus", p["cpus"], "--memory", f"{p['memory_gb']}g", *kits, "claude", FOLDERS / name)
 
 
 def check_running():
@@ -267,6 +275,239 @@ def set_agent():
             raise Problem(f"Hermes did not take these settings for {name}: {', '.join(left)}")
 
 
+# --- keys from Proxer's secret store: they come as JSON on stdin, so that no command line has them -------------------
+#
+# sbx keeps the keys and its proxy puts them into the requests to the one host they are for; the sandboxes only have the
+# placeholder. MARKS/keys has the SHA-256 of what this module set, to see a change and to leave alone what a person set.
+
+KEYS = ("claude_token", "claude_api_key", "openai_api_key")
+# The provider of a Hermes agent: the variable it reads and the key for it. A Claude subscription is not among them:
+# Hermes would only use bought extra credits with it
+HERMES_KEYS = {"openai-api": ("OPENAI_API_KEY", "openai_api_key"), "anthropic": ("ANTHROPIC_API_KEY", "claude_api_key")}
+
+
+def given_keys():
+    if sys.stdin.isatty():
+        raise Problem("The keys are expected as JSON on stdin")
+    given = json.loads(sys.stdin.read() or "{}")
+    return {k: str(given.get(k) or "").strip() for k in KEYS}
+
+
+def fingerprint(value):
+    return hashlib.sha256(value.encode()).hexdigest()
+
+
+def write(path, text):
+    """A file of the user hermes that only they can read."""
+    run("sh", "-c", 'umask 077; cat > "$1.proxer" && mv "$1.proxer" "$1"', "sh", path, stdin=text)
+
+
+def key_marks(name):
+    """The fingerprints of what this module set there (two while a key is being replaced). All else is a person's."""
+    path = MARKS / "keys" / name
+    return path.read_text().split() if path.is_file() else []
+
+
+def mark_key(name, *prints):
+    run("mkdir", "-p", MARKS / "keys")
+    write(MARKS / "keys" / name, "\n".join(prints) + "\n")
+
+
+def env_value(text, variable):
+    found = re.findall(rf"^\s*(?:export\s+)?{variable}\s*=(.*)$", text, re.M)
+    return found[-1].strip().strip("\"'") if found else ""
+
+
+def stored(service):
+    """The global secret of that name in sbx."""
+    return next((s for s in answer("sbx", "secret", "ls", "--global", "--json").get("secrets") or []
+                 if s["name"] == service and s["scope"] == "global"), None)
+
+
+def claude_by_hand():
+    """A login or key for Claude that a person gave sbx: this module's is a key, a login by "/login" is not."""
+    there = stored("anthropic")
+    return bool(there) and not (key_marks("sbx.anthropic") and there["secret"] == "(stored)")
+
+
+def model_keys(keys):
+    """[(service of sbx, value or "" to remove it)] for what differs."""
+    wanted = {"proxer-claude-token": keys["claude_token"], "proxer-openai-key": keys["openai_api_key"]}
+    if not claude_by_hand():
+        # The token goes first: with both, Claude Code uses the subscription
+        wanted["anthropic"] = "" if keys["claude_token"] else keys["claude_api_key"]
+    out = []
+    for service, value in wanted.items():
+        there, marks = stored(service), key_marks(f"sbx.{service}")
+        if value and not (there and marks == [fingerprint(value)]) or not value and (there or marks):
+            out.append((service, value))
+    return out
+
+
+def bindings():
+    """The file in which the user of sbx allows a kit to send a key to a host, and whether something is missing."""
+    import yaml
+    have = (yaml.safe_load(BINDINGS.read_text()) if BINDINGS.is_file() else None) or {}
+    allowed = have.get("bindings") or {}
+    ours = {"proxer-claude-token": {"apiKey": {"domains": ["api.anthropic.com"]}},
+            "proxer-openai-key": {"apiKey": {"domains": ["api.openai.com"]}}}
+    return {**have, "bindings": {**allowed, **ours}}, any(allowed.get(k) != v for k, v in ours.items())
+
+
+def check_model_keys():
+    return [f"the key {service} {'differs' if value else 'is no longer wanted'}"
+            for service, value in model_keys(given_keys())] + (["keys are not allowed"] if bindings()[1] else [])
+
+
+def set_model_keys(keys=None):
+    import yaml
+    data, missing = bindings()
+    if missing:
+        run("mkdir", "-p", "-m", "700", BINDINGS.parent)
+        write(BINDINGS, yaml.safe_dump(data, sort_keys=False))
+    for service, value in model_keys(keys or given_keys()):
+        if value:
+            mark_key(f"sbx.{service}", *key_marks(f"sbx.{service}"), fingerprint(value))
+            run("sbx", "secret", "set", service, "--force", stdin=value)
+            mark_key(f"sbx.{service}", fingerprint(value))
+        else:
+            # Without a login to Docker it is removed as well, only the exit code says otherwise
+            if stored(service):
+                failed = run("sbx", "secret", "rm", service, "--force", check=False)
+                if stored(service):
+                    raise Problem(f"The key {service} could not be removed: {failed.stderr.strip()[-500:]}")
+            unmark("keys", f"sbx.{service}")
+
+
+def has_kit(name, kit):
+    found = answer("sbx", "inspect", name, "--json")
+    return str(KITS / kit) in ((found[0] if isinstance(found, list) else found).get("kits") or [])
+
+
+PLACEHOLDER = "proxer-placeholder"
+MANAGED = "/etc/claude-code/managed-settings.d/50-proxer.json"
+# In the sandbox. A Codex login of a person stays, only the placeholder is ours
+KEYS_INSIDE = f"""
+[ -f {MANAGED} ] && echo "claude $(cat {MANAGED})"
+[ -f ~/.codex/auth.json ] && {{ grep -q '"{PLACEHOLDER}"' ~/.codex/auth.json && echo codex ours || echo codex other; }}
+true
+"""
+
+
+def sandbox_keys(name):
+    """[script to run in the sandbox]: Claude Code and Codex take the placeholder for a key."""
+    found = dict(x.split(" ", 1) for x in
+                 run("sbx", "exec", name, "--", "bash", "-lc", KEYS_INSIDE).stdout.splitlines()
+                 if x.startswith(("claude ", "codex ")))
+    settings = ""
+    if key_marks("sbx.proxer-claude-token"):
+        # The empty helper: the sandbox may have one of its own, and Claude Code would ask that first
+        if has_kit(name, "claude-token"):
+            settings = {"apiKeyHelper": "", "env": {"CLAUDE_CODE_OAUTH_TOKEN": PLACEHOLDER}}
+    elif key_marks("sbx.anthropic") and not claude_by_hand():
+        settings = {"apiKeyHelper": f"echo {PLACEHOLDER}"}
+    settings = json.dumps(settings) if settings else ""
+    out = []
+    if settings and settings != found.get("claude"):
+        out.append(f"sudo mkdir -p {os.path.dirname(MANAGED)} && echo {shlex.quote(settings)} "
+                   f"| sudo tee {MANAGED} >/dev/null")
+    if not settings and "claude" in found:
+        out.append(f"sudo rm -f {MANAGED}")
+    codex = key_marks("sbx.proxer-openai-key") and has_kit(name, "openai-key")
+    if codex and "codex" not in found:
+        out.append(f"echo {PLACEHOLDER} | codex login --with-api-key")
+    if not codex and found.get("codex") == "ours":
+        out.append("rm -f ~/.codex/auth.json")
+    return out
+
+
+def check_sandbox_keys():
+    return [f"Claude Code or Codex in {name} does not use the keys as given" for name in listed_sandboxes()
+            if sandbox_keys(name)]
+
+
+def set_sandbox_keys():
+    for name in listed_sandboxes():
+        for script in sandbox_keys(name):
+            run("sbx", "exec", name, "--", "bash", "-lc", script)
+
+
+def check_kits():
+    """A key a sandbox cannot use, because it was made without the kit for it (or with one that is in the way)."""
+    token, key = key_marks("sbx.proxer-claude-token"), key_marks("sbx.anthropic")
+    out = []
+    for name, box in listed_sandboxes().items():
+        if box and token and not has_kit(name, "claude-token"):
+            out.append(f"{name} was made before there was a Claude token and cannot use it")
+        elif box and key and not token and has_kit(name, "claude-token"):
+            out.append(f"{name} was made for a Claude token and cannot use an API key")
+        if box and key_marks("sbx.proxer-openai-key") and not has_kit(name, "openai-key"):
+            out.append(f"{name} was made by an older version of this module and cannot use the OpenAI key")
+    return out
+
+
+def set_kits():
+    raise Problem("; ".join(check_kits()) + ". " + ANEW)
+
+
+def agent_keys(keys):
+    """[(agent, variable, value or "" to remove it)]: what the .env files of the Hermes agents need."""
+    import yaml
+    out = []
+    for name in made("agents"):
+        folder = PROFILES / name
+        if not folder.is_dir():
+            continue
+        config = yaml.safe_load((folder / "config.yaml").read_text()) if (folder / "config.yaml").is_file() else {}
+        model = (config or {}).get("model")
+        provider = conf()["provider"] or (model.get("provider") if isinstance(model, dict) else "")
+        text = (folder / ".env").read_text() if (folder / ".env").is_file() else ""
+        for its_provider, (variable, key) in HERMES_KEYS.items():
+            want = keys[key] if provider == its_provider and name in projects() else ""
+            have = env_value(text, variable)
+            ours = have and fingerprint(have) in key_marks(f"{name}.{variable}")
+            # A key somebody entered in Hermes stays
+            if want != have and (ours or not have):
+                out.append((name, variable, want))
+    return out
+
+
+def check_agent_keys():
+    return [f"Hermes agent {name}: {variable} {'differs' if value else 'is no longer wanted'}"
+            for name, variable, value in agent_keys(given_keys())]
+
+
+def set_agent_keys(keys=None):
+    for name, variable, value in agent_keys(keys or given_keys()):
+        path = PROFILES / name / ".env"
+        lines = path.read_text().splitlines() if path.is_file() else []
+        lines = [x for x in lines if not re.match(rf"\s*(export\s+)?{variable}\s*=", x)]
+        if value:
+            # Old and new: after a stop in between, the next run still knows whose key it is
+            mark_key(f"{name}.{variable}", *key_marks(f"{name}.{variable}"), fingerprint(value))
+            lines.append(f"{variable}={value}")
+        write(path, "\n".join(lines) + "\n")
+        if value:
+            mark_key(f"{name}.{variable}", fingerprint(value))
+        else:
+            unmark("keys", f"{name}.{variable}")
+
+
+def forget_keys():
+    """The module goes: so do its keys, while the sandboxes and agents stay."""
+    nothing = dict.fromkeys(KEYS, "")
+    set_agent_keys(nothing)
+    set_model_keys(nothing)
+    try:
+        boxes = listed_sandboxes()
+    except Problem:  # not signed in to Docker any more: no sandbox runs, and only placeholders are left in them
+        return
+    for name, box in boxes.items():
+        if box and box["status"] == "running":
+            for script in sandbox_keys(name):
+                run("sbx", "exec", name, "--", "bash", "-lc", script)
+
+
 def check_others():
     return [f"{name} is off the list and still runs" for name, box in off_the_list().items()
             if box["status"] == "running"]
@@ -278,6 +519,10 @@ def set_others():
             run("sbx", "stop", name)
 
 
+ANEW = ("Make it anew: \"sudo proxer-ai-projects rebuild NAME\", then run this again. The folder and the Hermes agent "
+        "stay; what was installed or signed in inside the sandbox is gone")
+
+
 def check_size():
     return [f"{name} has {box['cpus']} CPUs and {box['memory_mib'] / 1024:g} GB, the list says {p['cpus']} and "
             f"{p['memory_gb']}" for name, p in projects().items() if (box := listed_sandboxes()[name])
@@ -286,9 +531,7 @@ def check_size():
 
 def set_size():
     raise Problem(
-        "; ".join(check_size()) + ". A sandbox keeps the size it was made with. Put the old numbers back, or make it "
-        "anew: \"sudo proxer-ai-projects rebuild NAME\", then run this again. The folder and the Hermes agent stay; "
-        "what was installed or signed in inside the sandbox is gone")
+        "; ".join(check_size()) + ". A sandbox keeps the size it was made with. Put the old numbers back, or: " + ANEW)
 
 
 # --- for people -----------------------------------------------------------------------------------------------------
@@ -348,17 +591,20 @@ def start():
     set_running()
 
 
-PARTS = ("login", "ssh", "network", "sandbox", "running", "codex", "agent", "others", "size")
+PARTS = ("login", "ssh", "network", "model-keys", "sandbox", "running", "codex", "sandbox-keys", "agent", "agent-keys",
+         "others", "kits", "size")
 
 
 def main(args):
     if len(args) == 2 and args[0] in ("check", "set") and args[1] in PARTS:
         if args[0] == "set":
-            globals()[f"set_{args[1]}"]()
-        elif found := globals()[f"check_{args[1]}"]():
+            globals()["set_" + args[1].replace("-", "_")]()
+        elif found := globals()["check_" + args[1].replace("-", "_")]():
             raise Problem("; ".join(found))
     elif args == ["list"]:
         show()
+    elif args == ["forget-keys"]:
+        forget_keys()
     elif args == ["start"]:
         start()
     elif len(args) == 2 and args[0] in ("rebuild", "delete"):
