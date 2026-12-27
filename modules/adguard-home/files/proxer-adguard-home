@@ -1,0 +1,259 @@
+#!/bin/bash
+# Managed by Proxer (module adguard-home). What the module's steps ask and do on this machine.
+# Commands that end in a question (free, installed, has-settings, login-ok, port53-free) only look.
+set -euo pipefail
+
+APP=/opt/adguard-home
+DATA=/var/lib/adguard-home
+CONFIG=$DATA/AdGuardHome.yaml
+UNIT=adguard-home.service
+OWNER=adguard-home
+FIRST=$APP/first-run          # there until AdGuard Home has answered once with the first settings
+DROPIN=/etc/systemd/resolved.conf.d/proxer-adguard-home.conf
+RESOLV=/etc/resolv.conf
+UPLINK=/run/systemd/resolve/resolv.conf  # systemd-resolved's list of the real DNS servers
+RESOLV_BEFORE=$APP/resolv.conf.before
+
+die() { echo "$*" >&2; exit 1; }
+
+# --- ports ------------------------------------------------------------------------------------------
+# holders PORT: "program (address)" for everything that listens on it, except our own AdGuard Home
+holders() {
+  local line pid name
+  ss -Hlntup "( sport = :$1 )" | while read -r line; do
+    pid=$(sed -n 's/.*pid=\([0-9]*\).*/\1/p' <<<"$line")
+    if [ -n "$pid" ] && [[ $(readlink "/proc/$pid/exe" 2>/dev/null) == "$APP/AdGuardHome"* ]]; then continue; fi
+    name=$(sed -n 's/.*users:(("\([^"]*\)".*/\1/p' <<<"$line")
+    echo "${name:-another program} ($(awk '{print $5}' <<<"$line"))"
+  done | sort -u
+}
+
+free() {
+  local found
+  found=$(holders 53 | grep -v '^systemd-resolve ' || true)
+  [ -z "$found" ] || die "Port 53 is taken by $(paste -sd ',' <<<"$found" | sed 's/,/, /g'). Only one DNS server fits on a machine: remove that one first or use another machine. Nothing was changed"
+  found=$(holders "$1")
+  [ -z "$found" ] || die "Port $1 is taken by $(paste -sd ',' <<<"$found" | sed 's/,/, /g'). Choose another port for the web page. Nothing was changed"
+}
+
+# --- does it answer ---------------------------------------------------------------------------------
+# A DNS question for "localhost" over UDP; any reply to it counts. Needs no internet.
+answers() {
+  # shellcheck disable=SC2016
+  [ "$(timeout 3 bash -c 'exec 3<>/dev/udp/127.0.0.1/53
+    printf "\x12\x34\x01\x00\x00\x01\x00\x00\x00\x00\x00\x00\x09localhost\x00\x00\x01\x00\x01" >&3
+    head -c 2 <&3 | od -An -tx1 | tr -d " "' 2>/dev/null)" = 1234 ]
+}
+
+running() { systemctl is-active --quiet "$UNIT" && [ -n "$(ss -Hlun 'sport = :53')" ] && answers; }
+
+wait_for_answer() {
+  local _
+  for _ in {1..30}; do
+    if running; then return 0; fi
+    sleep 1
+  done
+  return 1
+}
+
+# Why it does not start: the last errors of its log since the given time
+reason() {
+  journalctl -u "$UNIT" --since "$1" -o cat --no-pager 2>/dev/null | grep -iE '\[(error|fatal)\]|fatal|panic' \
+    | tail -n 2 | cut -c 1-400 || true
+}
+
+# --- program ----------------------------------------------------------------------------------------
+version_of() { "$1" --version 2>/dev/null | sed -n 's/.*version v\([0-9][0-9.]*\).*/\1/p' | head -n 1; }
+
+installed() {
+  local now
+  [ -x "$APP/AdGuardHome" ] || return 1
+  now=$(version_of "$APP/AdGuardHome")
+  [ -n "$now" ] && dpkg --compare-versions "$now" ge "$1"
+}
+
+# A new version answers, or the old one comes back with its settings: a newer version rewrites the settings in a
+# format the older one does not read.
+install_version() {
+  local want=$1 tmp was_running=0 since why
+  tmp=$(mktemp -d "$APP/.new.XXXXXX")
+  # shellcheck disable=SC2064
+  trap "rm -rf '$tmp'" EXIT
+  tar -xzf "$APP/AdGuardHome.tar.gz" -C "$tmp" --no-same-owner
+  [ "$(version_of "$tmp/AdGuardHome/AdGuardHome")" = "$want" ] || die "The downloaded program is not AdGuard Home $want or does not run on this machine"
+  chmod 0755 "$tmp/AdGuardHome/AdGuardHome"
+  if [ ! -x "$APP/AdGuardHome" ] || [ ! -s "$CONFIG" ]; then
+    mv -f "$tmp/AdGuardHome/AdGuardHome" "$APP/AdGuardHome"
+    return 0
+  fi
+  if running; then was_running=1; fi
+  systemctl stop "$UNIT" 2>/dev/null || true
+  cp -p "$CONFIG" "$DATA/AdGuardHome.yaml.before-update"
+  cp -p "$APP/AdGuardHome" "$APP/AdGuardHome.before-update"
+  mv -f "$tmp/AdGuardHome/AdGuardHome" "$APP/AdGuardHome"
+  if [ $was_running = 0 ]; then return 0; fi
+  since=$(date '+%F %T')
+  if systemctl start "$UNIT" && wait_for_answer; then
+    rm -f "$APP/AdGuardHome.before-update"
+    return 0
+  fi
+  why=$(reason "$since")
+  systemctl stop "$UNIT" 2>/dev/null || true
+  mv -f "$APP/AdGuardHome.before-update" "$APP/AdGuardHome"
+  cp -p "$DATA/AdGuardHome.yaml.before-update" "$CONFIG"
+  systemctl reset-failed "$UNIT" 2>/dev/null || true
+  systemctl start "$UNIT" || true
+  if wait_for_answer; then
+    die "AdGuard Home $want did not answer, so the version before is running again with its settings. ${why:-Look into: journalctl -u $UNIT}"
+  fi
+  die "AdGuard Home $want did not answer, and the version before does not either. ${why:-Look into: journalctl -u $UNIT}"
+}
+
+# --- settings ---------------------------------------------------------------------------------------
+has_settings() { [ -s "$CONFIG" ] && [ ! -e "$FIRST" ]; }
+
+# The user NAME with the password PW in a settings file. Mode "check": is it so? Mode "set": print the file with it.
+# AdGuard Home has no way to change a password but this file. Other users stay as they are.
+login() {
+  PW=$pw perl - "$1" "$2" "$3" <<'PERL'
+use strict; use warnings;
+my ($mode, $name, $file) = @ARGV;
+my $pw = $ENV{PW};
+open(my $fh, '<', $file) or die "cannot read $file\n";
+my @lines = <$fh>;
+close $fh;
+my ($start, $end, $user, $hash);
+for my $i (0 .. $#lines) {
+  if (!defined $start) { $start = $i if $lines[$i] =~ /^users:/; next }
+  if ($lines[$i] =~ /^[^\s#-]/) { $end = $i; last }
+  if ($lines[$i] =~ /^\s*(?:-\s+)?name:\s*(.*?)\s*$/) {
+    my $n = $1; $n =~ s/^(["'])(.*)\1$/$2/;
+    $user = ($n eq $name);
+  }
+  $hash = $i if $user && $lines[$i] =~ /^\s*(?:-\s+)?password:\s*\S/;
+}
+$end //= scalar @lines;
+if (defined $hash) {
+  my ($h) = $lines[$hash] =~ /password:\s*["']?([^"'\s]+)/;
+  my $same = crypt($pw, $h);
+  exit 0 if $mode eq 'check' && defined $same && $same eq $h;
+}
+exit 1 if $mode eq 'check';
+open(my $r, '<:raw', '/dev/urandom') or die "no random numbers\n";
+read($r, my $raw, 22) == 22 or die "no random numbers\n";
+my @c = ('.', '/', 'A' .. 'Z', 'a' .. 'z', '0' .. '9');
+my $new = crypt($pw, '$2b$10$' . join('', map { $c[ord($_) % 64] } split(//, $raw)));
+die "this system cannot make a bcrypt hash\n" unless defined $new && $new =~ /^\$2b\$10\$.{53}$/;
+if (defined $hash) {
+  $lines[$hash] =~ s/(password:\s*).*/$1$new/;
+} else {
+  my @entry = ("  - name: \"$name\"\n", "    password: $new\n");
+  if (!defined $start) { push @lines, "users:\n", @entry }
+  else { $lines[$start] = "users:\n"; splice(@lines, $end, 0, @entry) }
+}
+print @lines;
+PERL
+}
+
+# The password is the first line of the input
+read_password() {
+  IFS= read -r pw || true
+  [ -n "$pw" ] || die "The password of the administrator is empty"
+  [ "$(printf '%s' "$pw" | wc -c)" -le 72 ] || die "AdGuard Home does not take passwords longer than 72 bytes"
+}
+
+put_settings() {
+  chown "$OWNER:$OWNER" "$1"
+  chmod 0600 "$1"
+  mv -f "$1" "$CONFIG"
+}
+
+# --- systemd-resolved -------------------------------------------------------------------------------
+# Real DNS servers in a resolv.conf
+servers() { awk '$1 == "nameserver" && $2 != "127.0.0.53" && $2 != "127.0.0.54" {print $2}' "$1" 2>/dev/null || true; }
+
+stub_listens() { grep -q '^systemd-resolve ' <<<"$(holders 53)"; }
+
+# Ends the listener of systemd-resolved on port 53. systemd-resolved goes on running, and programs of this machine ask
+# its real DNS servers directly, so the machine's own DNS does not depend on AdGuard Home.
+free_port53() {
+  stub_listens || return 0
+  [ -n "$(servers "$UPLINK")" ] || die "This machine has no DNS server of its own (see: resolvectl status). Give it one in its network settings first. Nothing was changed"
+  install -d -m 0755 "$(dirname "$DROPIN")"
+  printf '# Managed by Proxer (module adguard-home): port 53 belongs to AdGuard Home\n[Resolve]\nDNSStubListener=no\n' > "$DROPIN"
+  if systemctl restart systemd-resolved && ! stub_listens; then
+    if [ -z "$(servers "$RESOLV")" ] && [ -n "$(servers "$UPLINK")" ]; then
+      [ -e "$RESOLV_BEFORE" ] || [ -L "$RESOLV_BEFORE" ] || cp -a "$RESOLV" "$RESOLV_BEFORE" 2>/dev/null || true
+      ln -sfn "$UPLINK" "$RESOLV" || true
+    fi
+    if [ -n "$(servers "$RESOLV")" ]; then return 0; fi
+  fi
+  restore_resolver
+  die "systemd-resolved could not give up port 53, its settings are as before"
+}
+
+restore_resolver() {
+  if [ -e "$RESOLV_BEFORE" ] || [ -L "$RESOLV_BEFORE" ]; then
+    rm -f "$RESOLV"
+    mv -f "$RESOLV_BEFORE" "$RESOLV"
+  fi
+  if [ -e "$DROPIN" ]; then
+    rm -f "$DROPIN"
+    rmdir "$(dirname "$DROPIN")" 2>/dev/null || true
+    if systemctl is-active --quiet systemd-resolved; then systemctl restart systemd-resolved; fi
+  fi
+}
+
+# Does this machine have a DNS server that is not itself? Without one it could not resolve names after a removal.
+own_dns() {
+  local s mine file=$RESOLV
+  if [ -z "$(servers "$RESOLV")" ]; then file=$UPLINK; fi
+  mine=$(ip -o addr show | awk '{sub("/.*", "", $4); print $4}')
+  for s in $(servers "$file"); do
+    [[ $s == 127.* ]] || grep -qxF -- "$s" <<<"$mine" || return 0
+  done
+  return 1
+}
+
+# ----------------------------------------------------------------------------------------------------
+cmd=${1:-}
+shift || true
+case $cmd in
+  free) free "$1" ;;
+  installed) installed "$1" ;;
+  install) install_version "$1" ;;
+  has-settings) has_settings ;;
+  first-settings)  # NAME; input: the password, then the settings
+    read_password
+    umask 077
+    systemctl stop "$UNIT" 2>/dev/null || true
+    touch "$FIRST"
+    cat > "$DATA/.new.yaml"
+    login set "$1" "$DATA/.new.yaml" > "$DATA/.new2.yaml"
+    rm -f "$DATA/.new.yaml"
+    put_settings "$DATA/.new2.yaml"
+    ;;
+  login-ok) read_password; login check "$1" "$CONFIG" ;;
+  set-login)
+    read_password
+    umask 077
+    was=0
+    if systemctl is-active --quiet "$UNIT"; then was=1; fi
+    # it writes its settings when it stops or something is changed, so it must not run meanwhile
+    systemctl stop "$UNIT" 2>/dev/null || true
+    if login set "$1" "$CONFIG" > "$DATA/.new.yaml"; then put_settings "$DATA/.new.yaml"; ok=1; else ok=0; fi
+    if [ $was = 1 ]; then systemctl start "$UNIT"; fi
+    [ $ok = 1 ] || die "The password could not be written to $CONFIG"
+    ;;
+  port53-free) ! stub_listens ;;
+  free-port53) free_port53 ;;
+  first-start)
+    since=$(date '+%F %T' -d '-60 seconds')
+    if wait_for_answer; then rm -f "$FIRST"; else
+      die "AdGuard Home does not start with these settings: $(reason "$since") - correct them and run this again (more: journalctl -u $UNIT)"
+    fi
+    ;;
+  own-dns) own_dns ;;
+  restore-resolver) restore_resolver ;;
+  *) die "unknown command: $cmd" ;;
+esac
