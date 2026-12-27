@@ -49,7 +49,7 @@
 <div class="head">
   <span class="tile c-purple"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m12 3 9 5-9 5-9-5z"/><path d="m3 13 9 5 9-5"/><path d="m3 17.5 9 5 9-5"/></svg></span>
   <div>
-    <div class="title-row"><h1>Docker Sandboxes</h1><span>1.0.0</span><span><a href="../?group=AI">AI</a></span></div>
+    <div class="title-row"><h1>Docker Sandboxes</h1><span>1.1.0</span><span><a href="../?group=AI">AI</a></span></div>
     <p>Docker&#39;s sbx, which runs coding agents (Claude Code, Codex and others) each in a small virtual machine of its own.</p>
   </div>
 </div>
@@ -68,7 +68,7 @@
       <div class="sheet">
         <div class="input">
           <div class="line"><h3>Sandbox user</h3><code>user</code><span>string</span></div>
-<p>Who runs sbx. Empty = the machine&#39;s user</p>        </div>
+<p>Who runs sbx. Empty = the machine&#39;s user, with the module AI projects hermes</p>        </div>
         <div class="input">
           <div class="line"><h3>Docker ID</h3><code>docker_id</code><span>string</span></div>
 <p>Empty = sign in yourself with sbx login</p>        </div>
@@ -104,13 +104,13 @@
 <li><details><summary>Install Docker Sandboxes<span>package</span></summary><pre tabindex="0">package:
   name: docker-sbx</pre></details></li>
 <li><details><summary>Sandbox user may use KVM<span>user</span></summary><pre tabindex="0">user:
-  name: &#39;{{ inputs.user or vm.user }}&#39;
+  name: &#39;{{ inputs.user or (&#39;&#39;hermes&#39;&#39; if &#39;&#39;ai-projects&#39;&#39; in vm.machine_modules else vm.user) }}&#39;
   groups:
   - kvm</pre></details></li>
 <li><details><summary>Daemon of the user before stopped<span>command</span></summary><pre tabindex="0">command:
   cmd: systemctl stop proxer-sbx.service
-  onlyif: test -f /etc/systemd/system/proxer-sbx.service &amp;&amp; ! grep -qx {{ (&#39;User=&#39; ~ (inputs.user or vm.user))
-    | quote }} /etc/systemd/system/proxer-sbx.service</pre></details></li>
+  onlyif: test -f /etc/systemd/system/proxer-sbx.service &amp;&amp; ! grep -qx {{ (&#39;User=&#39; ~ (inputs.user or (&#39;hermes&#39;
+    if &#39;ai-projects&#39; in vm.machine_modules else vm.user))) | quote }} /etc/systemd/system/proxer-sbx.service</pre></details></li>
 <li><details><summary>Background service<span>file</span></summary><pre tabindex="0">file:
   dest: /etc/systemd/system/proxer-sbx.service
   content: |
@@ -122,7 +122,7 @@
     [Service]
     Type=oneshot
     RemainAfterExit=yes
-    User={{ inputs.user or vm.user }}
+    User={{ inputs.user or (&#39;hermes&#39; if &#39;ai-projects&#39; in vm.machine_modules else vm.user) }}
     ExecStart=/usr/bin/sbx daemon start --detach --policy {{ inputs.network }}
     ExecStop=-/usr/bin/sbx daemon stop
     TimeoutStopSec=180
@@ -135,24 +135,26 @@ notify: reload</pre></details></li>
   enabled: true
   daemon_reload: true</pre></details></li>
 <li><details><summary>Daemon answers<span>command</span></summary><pre tabindex="0">command:
-  cmd: runuser -l {{ (inputs.user or vm.user) | quote }} -c &#39;sbx daemon start --detach --policy {{ inputs.network
-    }}&#39;
-  unless: runuser -l {{ (inputs.user or vm.user) | quote }} -c &#39;sbx daemon status&#39; 2&gt;/dev/null | grep
-    -q running</pre></details></li>
+  cmd: runuser -l {{ (inputs.user or (&#39;hermes&#39; if &#39;ai-projects&#39; in vm.machine_modules else vm.user)) |
+    quote }} -c &#39;sbx daemon start --detach --policy {{ inputs.network }}&#39;
+  unless: runuser -l {{ (inputs.user or (&#39;hermes&#39; if &#39;ai-projects&#39; in vm.machine_modules else vm.user))
+    | quote }} -c &#39;sbx daemon status&#39; 2&gt;/dev/null | grep -q running</pre></details></li>
 <li><details><summary>Signed in to Docker<span>command</span></summary><pre tabindex="0">when: inputs.docker_id and inputs.docker_token
 command:
-  cmd: printf &#39;%s&#39; {{ inputs.docker_token | quote }} | runuser -l {{ (inputs.user or vm.user) | quote
-    }} -c {{ (&#39;sbx login --username &#39; ~ inputs.docker_id ~ &#39; --password-stdin&#39;) | quote }}
-  unless: &#39;runuser -l {{ (inputs.user or vm.user) | quote }} -c &#39;&#39;sbx diagnose --json&#39;&#39; 2&gt;/dev/null |
-    python3 -c &#39;&#39;import json, sys; c = {x[&#34;id&#34;]: x[&#34;status&#34;] for x in json.load(sys.stdin)[&#34;checks&#34;]};
-    sys.exit(c.get(&#34;authentication&#34;) != &#34;pass&#34;)&#39;&#39;&#39;</pre></details></li>
+  cmd: printf &#39;%s&#39; {{ inputs.docker_token | quote }} | runuser -l {{ (inputs.user or (&#39;hermes&#39; if &#39;ai-projects&#39;
+    in vm.machine_modules else vm.user)) | quote }} -c {{ (&#39;sbx login --username &#39; ~ inputs.docker_id
+    ~ &#39; --password-stdin&#39;) | quote }}
+  unless: &#39;runuser -l {{ (inputs.user or (&#39;&#39;hermes&#39;&#39; if &#39;&#39;ai-projects&#39;&#39; in vm.machine_modules else vm.user))
+    | quote }} -c &#39;&#39;sbx diagnose --json&#39;&#39; 2&gt;/dev/null | python3 -c &#39;&#39;import json, sys; c = {x[&#34;id&#34;]: x[&#34;status&#34;]
+    for x in json.load(sys.stdin)[&#34;checks&#34;]}; sys.exit(c.get(&#34;authentication&#34;) != &#34;pass&#34;)&#39;&#39;&#39;</pre></details></li>
       </ol>
     </section>
     <section>
       <h2>What must answer afterwards</h2>
       <p class="hint">Proxer checks this on the machine after every run and then every few minutes.</p>
       <ol class="steps sheet">
-<li><details><summary>Daemon answers<span>command</span></summary><pre tabindex="0">command: runuser -l {{ (inputs.user or vm.user) | quote }} -c &#39;sbx daemon status&#39; | grep -q running
+<li><details><summary>Daemon answers<span>command</span></summary><pre tabindex="0">command: runuser -l {{ (inputs.user or (&#39;hermes&#39; if &#39;ai-projects&#39; in vm.machine_modules else vm.user))
+  | quote }} -c &#39;sbx daemon status&#39; | grep -q running
 timeout: 20</pre></details></li>
       </ol>
     </section>
@@ -164,9 +166,10 @@ timeout: 20</pre></details></li>
   cmd: systemctl disable --now proxer-sbx.service
   onlyif: test -f /etc/systemd/system/proxer-sbx.service</pre></details></li>
 <li><details><summary>Daemon stopped<span>command</span></summary><pre tabindex="0">command:
-  cmd: runuser -l {{ (inputs.user or vm.user) | quote }} -c &#39;sbx daemon stop&#39;
-  onlyif: command -v sbx &gt;/dev/null &amp;&amp; runuser -l {{ (inputs.user or vm.user) | quote }} -c &#39;sbx daemon
-    status&#39; 2&gt;/dev/null | grep -q running</pre></details></li>
+  cmd: runuser -l {{ (inputs.user or (&#39;hermes&#39; if &#39;ai-projects&#39; in vm.machine_modules else vm.user)) |
+    quote }} -c &#39;sbx daemon stop&#39;
+  onlyif: command -v sbx &gt;/dev/null &amp;&amp; runuser -l {{ (inputs.user or (&#39;hermes&#39; if &#39;ai-projects&#39; in vm.machine_modules
+    else vm.user)) | quote }} -c &#39;sbx daemon status&#39; 2&gt;/dev/null | grep -q running</pre></details></li>
 <li><details><summary>Background service<span>file</span></summary><pre tabindex="0">file:
   dest: /etc/systemd/system/proxer-sbx.service
   state: absent
@@ -182,10 +185,10 @@ notify: reload</pre></details></li>
     <div class="cmd"><code>proxer hub install docker-sandboxes</code><button class="btn" type="button" data-copy="proxer hub install docker-sandboxes">Copy</button></div>
     <p>Or in Proxer under Modules, Hub.</p>
     <dl class="facts">
-      <dt>Runs on</dt><dd>Ubuntu</dd>
+<dt>Part of the set</dt><dd><a href="../../sets/#ai-host">AI host</a></dd>      <dt>Runs on</dt><dd>Ubuntu</dd>
       <dt>Needs</dt><dd>Proxer 0.13.0 or newer</dd>
       <dt>Versions</dt>
-      <dd><div><a href="../../modules/docker-sandboxes/docker-sandboxes-1.0.0.tar.gz">1.0.0</a><small>SHA-256 631c635c43bba3958187e1b0d2455ab39298b102033472ab7c3cf5f6397c20be</small></div></dd>
+      <dd><div><a href="../../modules/docker-sandboxes/docker-sandboxes-1.1.0.tar.gz">1.1.0</a><small>SHA-256 d7b113431991823a237149f537acb8ae19977def946d50e56a9aa566842a663a</small></div><div><a href="../../modules/docker-sandboxes/docker-sandboxes-1.0.0.tar.gz">1.0.0</a></div></dd>
       <dt>More</dt>
       <dd><a href="https://github.com/Bernotese/proxer-hub/tree/main/modules/docker-sandboxes">Source on GitHub</a><br><a href="https://docs.docker.com/sandboxes/">Documentation of the software</a></dd>
     </dl>
