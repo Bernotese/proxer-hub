@@ -1,0 +1,189 @@
+id: adguard-home
+name: AdGuard Home
+description: DNS server for your network that blocks ads and trackers, with a web page and your own DNS names.
+notes: |
+  After the first run AdGuard Home answers DNS questions on port 53 and its page is on port 3000 of the machine, for
+  example http://192.0.2.10:3000. Log in with the administrator you name here; there is no setup page. Then give the machine's address to your devices as DNS server,
+  usually in the DHCP settings of the router. The machine needs a fixed address for that.
+
+  The easiest password: click the key next to the field, name a new secret such as adguard/admin and let Proxer generate
+  it. Change the password here, not in AdGuard Home, which has no page for it: the next run sets it. DNS pauses for
+  a moment then.
+
+  To let Proxer manage DNS names in it, create the connection yourself: Settings, Connections, New connection, type
+  AdGuard Home. Endpoint: the address of the web page, for example
+  http://192.0.2.10:3000 (not port 53). User name: the
+  administrator. Secret: the entry with the password, adguard/admin in the example. Test connection says whether it works.
+
+  "Upstream servers", "Bootstrap servers" and "Networks that may ask" count for the first run only. From then on AdGuard Home
+  owns its settings: what you change on its page, filters, clients and the DNS rewrites Proxer adds stay. The port and
+  address of the web page, the administrator's password and the version are always as set here.
+
+  Meant for your own network. "Networks that may ask" lets in private addresses only; later you find it in AdGuard Home
+  under Settings, DNS, Access settings. Leave 127.0.0.0/8 in it, because Proxer's own
+  check asks from there. Devices that ask over a public IPv6 address have to be added there. Never forward port 53 from the internet to this machine. With the firewall module, allow 53/tcp, 53/udp and 3000/tcp.
+
+  On Ubuntu systemd-resolved holds port 53. The module ends only that listener. The machine itself goes on asking the
+  DNS servers of its network settings, so it can resolve names even when AdGuard Home is stopped. Those should
+  not be this machine alone. When another DNS server holds the port, such as the module DNS forwarder, the run stops
+  before it touches DNS. The module DHCP server fits next to it.
+
+  Updates come with new versions of this module; AdGuard Home's own updater is off, so the two do not work against each
+  other. If you do not want to wait, enter a newer version and its checksum. A new version that does not answer
+  is taken back, with the settings from before. Going back to an older version is not possible, because it cannot
+  read the newer settings.
+
+  AdGuard Home runs as the user adguard-home, not as root. A certificate for its encryption settings has to be readable for
+  that user, for example with the module Certificates and the group adguard-home.
+
+  A backup needs /var/lib/adguard-home. Removing the module keeps this folder with settings, filters, query log and statistics,
+  and gives port 53 back to systemd-resolved; installed again, everything is as before. Give your devices
+  another DNS server first. When the machine itself has no other one, the removal stops before it changes anything.
+category: Network
+icon: shield
+homepage: https://github.com/AdguardTeam/AdGuardHome
+version: 1.0.0
+min_proxer: 0.13.0
+order: 30
+conflicts: [dns-forwarder]
+ports:
+  - {port: 53, proto: udp, label: DNS}
+  - {port: 53, proto: tcp, label: DNS}
+  - {port: 3000, label: Web page and API}
+inputs:
+  admin_user: {type: string, default: admin, required: true, label: Administrator,
+               help: "Another name later adds a second one, the old one stays", pattern: "[A-Za-z0-9._@-]+", max: 64}
+  admin_password: {type: secret, required: true, label: Password of the administrator,
+                   help: "Up to 72 bytes (ü or é count as two). A new value is set with the next run"}
+  web_port: {type: int, default: 3000, min: 1, max: 65535, label: Port of the web page}
+  listen_address: {type: string, default: "", label: Listen address of the web page,
+                   help: "Empty = every address of the machine. DNS always answers on all",
+                   pattern: "([0-9]{1,3}(\\.[0-9]{1,3}){3})?"}
+  upstream: {type: list, default: ["https://dns10.quad9.net/dns-query"], required: true, label: Upstream servers (first run),
+             help: "Where questions go that AdGuard Home cannot answer: 9.9.9.9, https://..., tls://..., or [/lab.example/]192.0.2.1 for one domain",
+             pattern: "[A-Za-z0-9.:/_\\[\\]?=#-]+"}
+  bootstrap: {type: list, default: [9.9.9.10, 149.112.112.10], label: Bootstrap servers (first run),
+              help: "Find the address of upstream servers that are given by name", pattern: "[A-Za-z0-9.:/_\\[\\]-]+"}
+  allowed_networks: {type: list, default: [10.0.0.0/8, 172.16.0.0/12, 192.168.0.0/16, "fc00::/7", "fe80::/10"],
+                     label: Networks that may ask (first run), help: "CIDR or address. Empty = everybody who can reach the machine",
+                     pattern: "([0-9]{1,3}(\\.[0-9]{1,3}){3}|[0-9A-Fa-f:]*:[0-9A-Fa-f:]*)(/[0-9]{1,3})?"}
+  version: {type: string, default: "", label: Newer version, placeholder: 1.0.4,
+            help: "Empty = 1.0.3, the version of this module. Counts only while it is newer than that", pattern: "([0-9]+\\.[0-9]+\\.[0-9]+)?"}
+  sha256: {type: string, default: "", label: Checksum of the newer version,
+           help: "SHA-256 of AdGuardHome_linux_amd64.tar.gz (or arm64), from checksums.txt of the release on GitHub",
+           pattern: "([0-9a-fA-F]{64})?"}
+steps:
+  - name: AdGuard Home has a program for this machine
+    when: facts.arch not in ['amd64', 'arm64']
+    command:
+      cmd: |
+        echo "This module installs AdGuard Home on amd64 and arm64, this machine is {{ facts.arch }}" >&2
+        exit 1
+      unless: "false"
+  - name: A newer version comes with its checksum
+    when: (inputs.version.split('.') | map('int') | list) > [1, 0, 3] and not inputs.sha256
+    command:
+      cmd: |
+        echo "Enter the checksum of AdGuard Home {{ inputs.version }}, or leave the version empty" >&2
+        exit 1
+      unless: "false"
+  - name: Prerequisites
+    package: {name: [ca-certificates, curl, iproute2, perl]}
+  - name: Helper of this module
+    file: {src: proxer-adguard-home, dest: /usr/local/sbin/proxer-adguard-home, mode: "0755"}
+  - name: No other program uses port 53 or the port of the web page
+    command:
+      cmd: /usr/local/sbin/proxer-adguard-home free {{ inputs.web_port | string | quote }}
+      unless: /usr/local/sbin/proxer-adguard-home free {{ inputs.web_port | string | quote }} 2>/dev/null
+  - name: Program folder
+    directory: {path: /opt/adguard-home}
+  - name: Release of AdGuard Home
+    download:
+      url: >-
+        https://github.com/AdguardTeam/AdGuardHome/releases/download/v{{
+        inputs.version if (inputs.version.split('.') | map('int') | list) > [1, 0, 3] else '1.0.3'
+        }}/AdGuardHome_linux_{{ facts.arch }}.tar.gz
+      dest: /opt/adguard-home/AdGuardHome.tar.gz
+      sha256: >-
+        {{ inputs.sha256 | lower if (inputs.version.split('.') | map('int') | list) > [1, 0, 3] else
+        {'amd64': 'a0c599480f511178abec1fe1c05a7a7656a9772611618f1968243bd62ccabd2e',
+        'arm64': '87ccc0d235f4d6b1746ca173d4df9e6badda0a03ff91c499c4bf6d2df78cee45'}[facts.arch] }}
+  - name: User adguard-home
+    command:
+      cmd: useradd --system --user-group --no-create-home --home-dir /var/lib/adguard-home --shell /usr/sbin/nologin adguard-home
+      unless: getent passwd adguard-home >/dev/null
+  - name: Data folder
+    directory: {path: /var/lib/adguard-home, owner: adguard-home, group: adguard-home, mode: "0700"}
+  - name: Service
+    template: {src: adguard-home.service.j2, dest: /etc/systemd/system/adguard-home.service}
+    notify: restart
+  - name: systemd knows the service
+    command:
+      cmd: systemctl daemon-reload
+      unless: "[ \"$(systemctl show -p LoadState -p NeedDaemonReload adguard-home | sort | paste -sd ' ')\" = 'LoadState=loaded NeedDaemonReload=no' ]"
+  - name: Port 53 is not held by systemd-resolved
+    command:
+      cmd: /usr/local/sbin/proxer-adguard-home free-port53
+      unless: /usr/local/sbin/proxer-adguard-home port53-free
+  - name: Program in the wanted version
+    command:
+      cmd: >-
+        /usr/local/sbin/proxer-adguard-home install
+        {{ (inputs.version if (inputs.version.split('.') | map('int') | list) > [1, 0, 3] else '1.0.3') | quote }}
+      unless: >-
+        /usr/local/sbin/proxer-adguard-home installed
+        {{ (inputs.version if (inputs.version.split('.') | map('int') | list) > [1, 0, 3] else '1.0.3') | quote }}
+  - name: First settings (AdGuard Home owns them afterwards)
+    command:
+      cmd: |
+        printf '%s\n' {{ inputs.admin_password | quote }} {{ ('http:\n  address: 0.0.0.0:' ~ inputs.web_port ~ '\ndns:\n  bind_hosts: ["0.0.0.0"]\n  port: 53\n  upstream_dns: '
+          ~ (inputs.upstream | to_json) ~ '\n  bootstrap_dns: ' ~ (inputs.bootstrap | to_json) ~ '\n  allowed_clients: '
+          ~ ((['127.0.0.0/8', '::1'] + inputs.allowed_networks if inputs.allowed_networks else []) | to_json)
+          ~ '\nusers: []\nschema_version: 35') | quote }} |
+          /usr/local/sbin/proxer-adguard-home first-settings {{ inputs.admin_user | quote }}
+      unless: /usr/local/sbin/proxer-adguard-home has-settings
+  - name: Password of the administrator
+    command:
+      cmd: printf '%s\n' {{ inputs.admin_password | quote }} | /usr/local/sbin/proxer-adguard-home set-login {{ inputs.admin_user | quote }}
+      unless: printf '%s\n' {{ inputs.admin_password | quote }} | /usr/local/sbin/proxer-adguard-home login-ok {{ inputs.admin_user | quote }}
+  - name: AdGuard Home running
+    service: {name: adguard-home, state: started, enabled: true}
+  - name: AdGuard Home has started with the first settings
+    command:
+      cmd: /usr/local/sbin/proxer-adguard-home first-start
+      onlyif: test -e /opt/adguard-home/first-run
+handlers:
+  restart:
+    service: {name: adguard-home, state: restarted, daemon_reload: true}
+  daemon-reload:
+    command: {cmd: systemctl daemon-reload}
+checks:
+  - {name: AdGuard Home, service: adguard-home}
+  # A DNS question for "localhost" over UDP; any reply to it counts, so this needs no internet
+  - name: DNS answers
+    command: |
+      a=$(timeout 3 bash -c 'exec 3<>/dev/udp/127.0.0.1/53
+        printf "\x12\x34\x01\x00\x00\x01\x00\x00\x00\x00\x00\x00\x09localhost\x00\x00\x01\x00\x01" >&3
+        head -c 2 <&3 | od -An -tx1 | tr -d " "' 2>/dev/null)
+      [ "$a" = 1234 ] || { echo "no answer to a DNS question on 127.0.0.1"; exit 1; }
+  - {name: Web page, http: "http://{{ inputs.listen_address or '127.0.0.1' }}:{{ inputs.web_port }}/login.html", expect: [2xx, 3xx]}
+remove:
+  - name: This machine has another DNS server than itself
+    command:
+      cmd: |
+        echo "This machine asks only itself for DNS and could not resolve any name afterwards. Give it another DNS server in its network settings first. Nothing was changed" >&2
+        exit 1
+      onlyif: test -x /usr/local/sbin/proxer-adguard-home && ! /usr/local/sbin/proxer-adguard-home own-dns
+  - name: Service stopped
+    command:
+      cmd: systemctl disable --now adguard-home
+      onlyif: test -e /etc/systemd/system/adguard-home.service
+  - name: systemd-resolved as before
+    command:
+      cmd: /usr/local/sbin/proxer-adguard-home restore-resolver
+      onlyif: test -e /etc/systemd/resolved.conf.d/proxer-adguard-home.conf || test -L /opt/adguard-home/resolv.conf.before || test -e /opt/adguard-home/resolv.conf.before
+  - name: Service, program and helper (settings and data stay in /var/lib/adguard-home)
+    loop: [/etc/systemd/system/adguard-home.service, /opt/adguard-home/AdGuardHome, /opt/adguard-home/AdGuardHome.before-update,
+           /opt/adguard-home/settings.before-update, /opt/adguard-home/AdGuardHome.tar.gz, /usr/local/sbin/proxer-adguard-home]
+    file: {dest: "{{ item }}", state: absent}
+    notify: daemon-reload
