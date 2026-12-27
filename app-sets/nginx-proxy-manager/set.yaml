@@ -33,7 +33,7 @@ notes: |
   A DNS name for the admin page itself is possible once the connection exists. The page also stays reachable by
   address and port, so you get in when the proxy host is broken.
 
-  A backup needs the folders data (database, proxy hosts, keys) and letsencrypt (certificates) in /opt/stacks/<app>.
+  A backup needs the folders data (database, proxy hosts, keys) and letsencrypt (certificates) in `/opt/stacks/<app>`.
   The database is one SQLite file, so stop the app for a copy or back up the whole machine.
 
   Removing the app keeps both folders. An app with the same name starts with everything that was there, and with the
@@ -41,7 +41,7 @@ notes: |
 machine: {cores: 1, memory_mb: 1024, root_gb: 16}
 ask:
   admin_email: {type: string, default: admin@example.org, required: true, label: Mail address of the administrator, max: 254,
-                help: "The login. Enter your own: Let's Encrypt refuses the example", pattern: "[A-Za-z0-9._%+-]+@[A-Za-z0-9-]+(\\.[A-Za-z0-9-]+)+"}
+                help: "The login. Enter your own, certificates are requested with it", pattern: "[A-Za-z0-9._%+-]+@[A-Za-z0-9-]+(\\.[A-Za-z0-9-]+)+"}
   http_port: {type: int, default: 80, min: 1, max: 65535, label: HTTP port}
   https_port: {type: int, default: 443, min: 1, max: 65535, label: HTTPS port}
   admin_port: {type: int, default: 81, min: 1, max: 65535, label: Port of the admin page}
