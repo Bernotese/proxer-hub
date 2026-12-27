@@ -227,11 +227,28 @@ def test_a_missing_sandbox_is_no_successful_start(host):
         host.m.main(["start"])
 
 
-def test_a_commented_include_is_no_ssh_access(host, monkeypatch, tmp_path):
+def test_only_the_right_active_include_is_ssh_access(host, monkeypatch, tmp_path):
     monkeypatch.setattr(host.m, "SSH_CONFIG", tmp_path / "ssh")
-    for text, ready in (('Include "/x/sandboxes/ssh/config"', True), ("# Include /x/sandboxes/ssh/config", False)):
+    path = host.m.SSH_INCLUDE
+    for text, ready in ((f'Include "{path}"', True), (f"  include other {path}", True), (f"# Include {path}", False),
+                        (f"Include {path}.old", False), (f"Include other # {path}", False), ("", False)):
         (tmp_path / "ssh").write_text(text)
-        assert host.m.ssh_ready() is ready
+        assert host.m.ssh_ready() is ready, text
+
+
+def test_a_failure_that_made_nothing_owns_nothing(host, monkeypatch):
+    listed(host, "shop")
+    run = host.run
+
+    def broken(*argv, **kw):
+        if argv[:2] in (("sbx", "run"), ("hermes", "profile")):
+            raise host.m.Problem("no network")
+        return run(*argv, **kw)
+    monkeypatch.setattr(host.m, "run", broken)
+    for part, kind in ((host.m.set_sandbox, "sandboxes"), (host.m.set_agent, "agents")):
+        with pytest.raises(host.m.Problem, match="no network"):
+            part()
+        assert host.m.made(kind) == []
 
 
 def test_another_size_is_said_not_ignored(host):

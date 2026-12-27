@@ -23,6 +23,7 @@ FOLDERS = HOME / "projects"
 MARKS = HOME / ".local/state/proxer-ai-projects"  # sandboxes/NAME and agents/NAME: made by this module
 PROFILES = HOME / ".hermes/profiles"
 SSH_CONFIG = HOME / ".ssh/config"
+SSH_INCLUDE = HOME / ".config/sandboxes/sandboxes/ssh/config"  # what "sbx setup ssh" writes and includes
 # The network of the house, this machine and the other sandboxes
 PRIVATE = ["10.0.0.0/8", "172.16.0.0/12", "192.168.0.0/16", "100.64.0.0/10", "169.254.0.0/16", "fc00::/7", "fe80::/10",
            "localhost"]
@@ -75,6 +76,17 @@ def unmark(kind, name):
     run("rm", "-f", MARKS / kind / name)
 
 
+def make(kind, name, there, *argv):
+    """Marked first: a stop in between must not leave something nobody owns. A failure that made nothing owns nothing."""
+    mark(kind, name)
+    try:
+        run(*argv)
+    except Exception:
+        if not there():
+            unmark(kind, name)
+        raise
+
+
 def is_ours(name, box):
     """The name alone says little: somebody may have made a sandbox of that name again, for another folder."""
     return [str(w) for w in box.get("workspaces") or []] == [str(FOLDERS / name)]
@@ -113,7 +125,8 @@ def set_login():
 
 def ssh_ready():
     lines = SSH_CONFIG.read_text().splitlines() if SSH_CONFIG.is_file() else []
-    return any(x.strip().lower().startswith("include") and "sandboxes/ssh/config" in x for x in lines)
+    words = [shlex.split(x, comments=True) for x in lines if x.strip().lower().startswith("include")]
+    return any(w[0].lower() == "include" and str(SSH_INCLUDE) in w[1:] for w in words)
 
 
 def check_ssh():
@@ -151,9 +164,8 @@ def set_sandbox():
     for name, box in listed_sandboxes().items():
         if not box:
             p = projects()[name]
-            mark("sandboxes", name)
-            run("sbx", "run", "-d", "--name", name, "--cpus", p["cpus"], "--memory", f"{p['memory_gb']}g", "claude",
-                FOLDERS / name)
+            make("sandboxes", name, lambda name=name: name in sandboxes(), "sbx", "run", "-d", "--name", name,
+                 "--cpus", p["cpus"], "--memory", f"{p['memory_gb']}g", "claude", FOLDERS / name)
 
 
 def check_running():
@@ -244,9 +256,8 @@ def check_agent():
 def set_agent():
     for name in projects():
         if not (PROFILES / name).is_dir():
-            mark("agents", name)
-            run("hermes", "profile", "create", name, "--no-alias", "--description",
-                f"Project {name}. Works in its own sandbox, with Claude Code and Codex in it.")
+            make("agents", name, (PROFILES / name).is_dir, "hermes", "profile", "create", name, "--no-alias",
+                 "--description", f"Project {name}. Works in its own sandbox, with Claude Code and Codex in it.")
         elif name not in made("agents"):
             raise Problem(f"There is already a Hermes agent {name} that this module did not make. "
                           "Give the project another name")
