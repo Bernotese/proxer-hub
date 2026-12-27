@@ -2,6 +2,8 @@
 import importlib.util
 import json
 import re
+import shutil
+import subprocess
 from importlib.machinery import SourceFileLoader
 from pathlib import Path
 from types import SimpleNamespace
@@ -23,8 +25,9 @@ class Host:
         self.home, self.m = home, m
         self.boxes, self.rules, self.calls, self.codex = {}, [], [], set()
         self.signed_in = True
+        self.secrets, self.kits, self.inside, self.keys = {}, {}, {}, {}
 
-    def run(self, *argv, check=True, timeout=0):
+    def run(self, *argv, check=True, timeout=0, stdin=None):
         argv = [str(a) for a in argv]
         self.calls.append(argv)
         out, code = "", 0
@@ -39,7 +42,8 @@ class Host:
                 self.rules += [{"applies_to": "all", "status": "active", "resources": [r]} for r in what.split(",")]
             case ["sbx", "run", "-d", "--name", name]:
                 self.boxes[name]["status"] = "running"
-            case ["sbx", "run", "-d", "--name", name, "--cpus", cpus, "--memory", mem, "claude", folder]:
+            case ["sbx", "run", "-d", "--name", name, "--cpus", cpus, "--memory", mem, *kits, "claude", folder]:
+                self.kits[name], self.inside[name] = kits[1::2], {}
                 self.boxes[name] = {"name": name, "status": "running", "cpus": int(cpus),
                                     "memory_mib": int(mem[:-1]) * 1024, "workspaces": [folder]}
             case ["sbx", "daemon", "status"]:
@@ -49,6 +53,32 @@ class Host:
             case ["sbx", "rm", "--force", name]:
                 del self.boxes[name]
                 self.codex.discard(name)
+            case ["sbx", "secret", "ls", *_]:
+                out = json.dumps({"secrets": [
+                    {"scope": "global", "type": "service", "name": n,
+                     "secret": "(oauth)" if v == "oauth" else "(stored)"}
+                    for n, v in self.secrets.items()]})
+            case ["sbx", "secret", "set", name, "--force"]:
+                self.secrets[name] = stdin
+            case ["sbx", "secret", "rm", name, "--force"]:
+                del self.secrets[name]
+            case ["sbx", "inspect", name, "--json"]:
+                out = json.dumps({"kits": ["docker.io/sbx/claude", *self.kits[name]]})
+            case ["sh", "-c", script, "sh", path]:
+                assert "umask 077" in script
+                self.m.Path(path).write_text(stdin)
+            case ["sbx", "exec", name, "--", "bash", "-lc", self.m.KEYS_INSIDE]:
+                has = self.inside[name]
+                out = (f"claude {has['claude']}\n" if "claude" in has else "") + (
+                    f"codex {'ours' if has['codex'] == self.m.PLACEHOLDER else 'other'}\n" if "codex" in has else "")
+            case ["sbx", "exec", name, "--", "bash", "-lc", script] if "tee" in script:
+                self.inside[name]["claude"] = re.search(r"echo '(.*)' \|", script).group(1)
+            case ["sbx", "exec", name, "--", "bash", "-lc", script] if script.startswith("sudo rm"):
+                del self.inside[name]["claude"]
+            case ["sbx", "exec", name, "--", "bash", "-lc", script] if "codex login" in script:
+                self.inside[name]["codex"] = script.split()[1]
+            case ["sbx", "exec", name, "--", "bash", "-lc", "rm -f ~/.codex/auth.json"]:
+                del self.inside[name]["codex"]
             case ["sbx", "exec", name, "--", "bash", "-lc", script]:
                 if "install.sh" in script:
                     self.codex.add(name)
@@ -62,10 +92,12 @@ class Host:
                 (self.m.PROFILES / name).rmdir()
             case ["hermes", "-p", name, "config", "set", key, value]:
                 self.set(name, key, value)
-            case ["mkdir", "-p", path]:
+            case ["mkdir", "-p", *_, path]:
                 self.m.Path(path).mkdir(parents=True, exist_ok=True)
             case ["touch", path]:
                 self.m.Path(path).touch()
+            case ["rm", "-rf", path]:
+                shutil.rmtree(path)
             case ["rm", "-f", path]:
                 self.m.Path(path).unlink(missing_ok=True)
             case _:
@@ -95,8 +127,11 @@ def host(tmp_path, monkeypatch):
     monkeypatch.setattr(m, "FOLDERS", tmp_path / "projects")
     monkeypatch.setattr(m, "MARKS", tmp_path / "marks")
     monkeypatch.setattr(m, "PROFILES", tmp_path / "profiles")
+    monkeypatch.setattr(m, "BINDINGS", tmp_path / "sbx/credentials.yaml")
     h = Host(tmp_path, m)
     monkeypatch.setattr(m, "run", h.run)
+    # The keys come on stdin, anew for every call
+    monkeypatch.setattr(m.sys, "stdin", SimpleNamespace(isatty=lambda: False, read=lambda: json.dumps(h.keys)))
     return h
 
 
@@ -107,7 +142,7 @@ def listed(host, projects, **given):
 def apply(host):
     """The parts in the order of the module, without the one that needs systemd: those that changed something."""
     changed = []
-    for part in ("login", "network", "sandbox", "running", "codex", "agent", "others", "size"):
+    for part in (p for p in host.m.PARTS if p != "ssh"):
         try:
             host.m.main(["check", part])
         except host.m.Problem:
@@ -119,12 +154,15 @@ def apply(host):
 
 def test_the_steps_use_every_part_of_the_script_in_a_safe_order():
     mod, _ = ctx("ai-projects")
-    parts = [re.search(r"set (\w+)$", s["command"]["cmd"]).group(1) for s in mod.steps
+    parts = [re.search(r"set ([\w-]+)$", s["command"]["cmd"]).group(1) for s in mod.steps
              if "proxer-ai-projects set" in str(s.get("command"))]
     assert parts.index("login") == 0 and parts.index("network") < parts.index("sandbox") < parts.index("agent")
     assert parts[-1] == "size"  # what fails there keeps nothing else from being done
-    assert f'PARTS = ({", ".join(json.dumps(p) for p in ("login", "ssh"))}' in SCRIPT.read_text()
-    assert set(parts) == {"login", "ssh", "network", "sandbox", "running", "codex", "agent", "others", "size"}
+    # A sandbox is made with the kits for the keys there are, and what it gets inside needs Codex
+    assert parts.index("model-keys") < parts.index("sandbox") < parts.index("codex") < parts.index("sandbox-keys")
+    assert parts.index("agent") < parts.index("agent-keys") and parts.index("sandbox-keys") < parts.index("kits")
+    source = SCRIPT.read_text()
+    assert parts == re.findall(r'"([\w-]+)"', source[source.index("PARTS = ("):source.index("def main")])
 
 
 @pytest.mark.parametrize("line, ok", [
@@ -141,12 +179,12 @@ def test_list_with_sizes(host):
     assert [(p["name"], p["cpus"], p["memory_gb"]) for p in host.m.projects().values()] == [
         ("shop", 2, 6), ("blog", 4, 6), ("notes", 1, 2)]
     listed(host, "")
-    assert host.m.projects() == {} and apply(host) == ["network"]
+    assert host.m.projects() == {} and apply(host) == ["network", "model-keys"]
 
 
 def test_second_run_changes_nothing(host):
     listed(host, "shop\nblog 1 2", provider="openai-codex", model="some-model")
-    assert apply(host) == ["network", "sandbox", "codex", "agent"]
+    assert apply(host) == ["network", "model-keys", "sandbox", "codex", "agent"]
     assert apply(host) == []
     assert "192.168.0.0/16" in {r for rule in host.rules for r in rule["resources"]}
     conf = yaml.safe_load((host.m.PROFILES / "shop/config.yaml").read_text())
@@ -277,6 +315,223 @@ def test_deleting_asks_for_the_name(host, monkeypatch, capsys):
     monkeypatch.setattr("builtins.input", lambda _: "blog")
     host.m.main(["rebuild", "blog"])
     assert (host.m.PROFILES / "blog").is_dir() and apply(host) == ["sandbox", "codex"]
+
+
+TOKEN, API, OPENAI = "sk-ant-oat01-made-up", "sk-ant-api03-made-up", "sk-proj-made-up"
+
+
+def env(host, name):
+    return [x for x in (host.m.PROFILES / name / ".env").read_text().splitlines() if "_API_KEY" in x]
+
+
+def test_keys_go_to_sbx_and_only_placeholders_into_the_sandbox(host):
+    listed(host, "shop", provider="openai-api")
+    host.keys = {"claude_token": TOKEN, "claude_api_key": API, "openai_api_key": OPENAI}
+    assert apply(host) == ["network", "model-keys", "sandbox", "codex", "sandbox-keys", "agent", "agent-keys"]
+    assert host.secrets == {"proxer-claude-token": TOKEN, "proxer-openai-key": OPENAI}
+    assert [Path(k).name for k in host.kits["shop"]] == ["openai-key", "claude-token"]
+    assert json.loads(host.inside["shop"]["claude"])["env"] == {"CLAUDE_CODE_OAUTH_TOKEN": host.m.PLACEHOLDER}
+    assert host.inside["shop"]["codex"] == host.m.PLACEHOLDER
+    assert env(host, "shop") == [f"OPENAI_API_KEY={OPENAI}"]
+    # No command line and no mark has a key
+    marks = "".join(p.read_text() for p in (host.m.MARKS / "keys").iterdir())
+    assert not [k for k in (TOKEN, API, OPENAI) if k in str(host.calls) + marks + str(host.inside)]
+    assert apply(host) == []
+
+
+def test_a_changed_key_is_used_and_an_emptied_one_taken_away(host):
+    listed(host, "shop", provider="openai-api")
+    host.keys = {"claude_token": TOKEN, "openai_api_key": OPENAI}
+    apply(host)
+    host.keys = {"claude_token": TOKEN + "2", "openai_api_key": OPENAI + "2"}
+    assert apply(host) == ["model-keys", "agent-keys"] and apply(host) == []
+    assert host.secrets == {"proxer-claude-token": TOKEN + "2", "proxer-openai-key": OPENAI + "2"}
+    assert env(host, "shop") == [f"OPENAI_API_KEY={OPENAI}2"]
+    host.keys = {}
+    assert apply(host) == ["model-keys", "sandbox-keys", "agent-keys"] and apply(host) == []
+    assert host.secrets == {} and host.inside["shop"] == {} and env(host, "shop") == []
+    assert host.m.made("keys") == []
+
+
+def test_a_key_removed_by_hand_comes_back(host):
+    listed(host, "")
+    host.keys = {"openai_api_key": OPENAI}
+    apply(host)
+    host.secrets.clear()
+    assert apply(host) == ["model-keys"] and host.secrets == {"proxer-openai-key": OPENAI}
+
+
+def test_what_a_person_set_stays(host):
+    listed(host, "shop", provider="anthropic")
+    apply(host)
+    host.secrets["anthropic"], host.inside["shop"]["codex"] = "oauth", "chatgpt"
+    host.kits["shop"].append(str(host.m.KITS / "claude-key"))
+    with (host.m.PROFILES / "shop/.env").open("a") as f:
+        f.write("ANTHROPIC_API_KEY=by-hand\n")
+    for keys in ({"claude_api_key": API, "openai_api_key": OPENAI}, {}):
+        host.keys = keys
+        apply(host)
+        assert host.secrets["anthropic"] == "oauth" and host.inside["shop"]["codex"] == "chatgpt"
+        assert env(host, "shop") == ["ANTHROPIC_API_KEY=by-hand"]
+
+
+def test_an_api_key_leaves_the_login_of_sbx_alone(host):
+    listed(host, "shop")
+    host.secrets["anthropic"] = "by-hand"
+    host.keys = {"claude_api_key": API}
+    apply(host)
+    assert host.secrets == {"anthropic": "by-hand", "proxer-claude-key": API}
+    assert json.loads(host.inside["shop"]["claude"]) == {"apiKeyHelper": f"echo {host.m.PLACEHOLDER}"}
+    host.keys = {}
+    apply(host)
+    assert host.secrets == {"anthropic": "by-hand"} and host.inside["shop"] == {}
+
+
+def test_an_agent_only_gets_the_key_of_its_provider(host):
+    listed(host, "shop\nblog")
+    host.keys = {"claude_token": TOKEN, "claude_api_key": API, "openai_api_key": OPENAI}
+    apply(host)
+    assert env(host, "shop") == []
+    host.set("shop", "model.provider", "anthropic")
+    assert apply(host) == ["agent-keys"]
+    assert env(host, "shop") == [f"ANTHROPIC_API_KEY={API}"] and env(host, "blog") == []
+    listed(host, "blog")
+    assert apply(host) == ["agent-keys", "others"] and env(host, "shop") == []
+
+
+def test_a_sandbox_without_the_right_kit_is_said_not_ignored(host, monkeypatch):
+    listed(host, "shop")
+    apply(host)
+    host.keys = {"claude_token": TOKEN}
+    with pytest.raises(host.m.Problem, match="shop was made without the Claude token.*rebuild"):
+        apply(host)
+    monkeypatch.setattr("builtins.input", lambda _: "shop")
+    host.m.main(["rebuild", "shop"])
+    assert apply(host) == ["sandbox", "codex", "sandbox-keys"]
+    host.keys = {"claude_api_key": API}
+    with pytest.raises(host.m.Problem, match="shop was made without the Claude API key"):
+        apply(host)
+    host.kits["shop"] = []  # as version 1.0.0 made it
+    host.keys = {"openai_api_key": OPENAI}
+    with pytest.raises(host.m.Problem, match="shop was made without the OpenAI API key"):
+        apply(host)
+
+
+def test_bindings_of_a_person_stay(host):
+    host.m.BINDINGS.parent.mkdir()
+    host.m.BINDINGS.write_text("bindings:\n  github: {apiKey: {domains: [api.github.com]}}\nother: 1\n")
+    listed(host, "")
+    apply(host)
+    data = yaml.safe_load(host.m.BINDINGS.read_text())
+    assert data["other"] == 1 and set(data["bindings"]) == {
+        "github", "proxer-claude-token", "proxer-claude-key", "proxer-openai-key"}
+
+
+def test_a_stop_while_a_key_is_replaced_forgets_nothing(host, monkeypatch):
+    listed(host, "shop", provider="openai-api")
+    host.keys = {"openai_api_key": OPENAI}
+    apply(host)
+    write = host.m.write
+
+    def stopped(path, text):
+        if path.name == ".env":
+            raise host.m.Problem("stopped")
+        write(path, text)
+    monkeypatch.setattr(host.m, "write", stopped)
+    host.keys = {"openai_api_key": OPENAI + "2"}
+    with pytest.raises(host.m.Problem, match="stopped"):
+        apply(host)
+    monkeypatch.setattr(host.m, "write", write)
+    assert apply(host) == ["agent-keys"] and env(host, "shop") == [f"OPENAI_API_KEY={OPENAI}2"]
+
+
+def test_a_key_entered_in_hermes_in_between_stays(host, monkeypatch):
+    listed(host, "shop", provider="openai-api")
+    apply(host)
+    todo = [("shop", "OPENAI_API_KEY", OPENAI)]
+    (host.m.PROFILES / "shop/.env").write_text("OPENAI_API_KEY=by-hand\n")
+    monkeypatch.setattr(host.m, "agent_keys", lambda _: todo)
+    host.m.set_agent_keys({"openai_api_key": OPENAI})
+    assert env(host, "shop") == ["OPENAI_API_KEY=by-hand"] and host.m.made("keys") == []
+
+
+def test_removing_the_module_takes_its_keys_along(host, monkeypatch):
+    monkeypatch.setattr(host.m.shutil, "which", lambda _: "/usr/bin/sbx")
+    listed(host, "shop\nblog\nold", provider="openai-api")
+    host.keys = {"claude_token": TOKEN, "openai_api_key": OPENAI}
+    apply(host)
+    listed(host, "shop\nblog", provider="openai-api")
+    apply(host)
+    host.secrets["github"], host.boxes["blog"]["status"] = "by-hand", "stopped"
+    host.m.main(["forget-keys"])
+    assert host.secrets == {"github": "by-hand"} and host.inside == {"shop": {}, "blog": {}, "old": {}}
+    assert env(host, "shop") == [] and host.m.made("keys") == []
+    # A stopped one was only started for it
+    assert [c[2] for c in host.calls if c[:2] == ["sbx", "stop"]][-2:] == ["blog", "old"]
+    mod, _ = ctx("ai-projects")
+    assert "forget-keys" in mod.remove[0]["command"]["cmd"]  # while the script is still there
+
+
+def test_a_removal_that_was_stopped_goes_on(host, monkeypatch):
+    monkeypatch.setattr(host.m.shutil, "which", lambda _: "/usr/bin/sbx")
+    listed(host, "shop")
+    host.keys = {"claude_token": TOKEN}
+    apply(host)
+    inside = host.m.sandbox_keys
+
+    def stopped(*_, **__):
+        raise host.m.Problem("stopped")
+    monkeypatch.setattr(host.m, "sandbox_keys", stopped)
+    with pytest.raises(host.m.Problem, match="stopped"):
+        host.m.main(["forget-keys"])
+    assert host.m.made("keys")  # what the module asks before it runs this
+    monkeypatch.setattr(host.m, "sandbox_keys", inside)
+    host.m.main(["forget-keys"])
+    assert host.secrets == {} and host.inside["shop"] == {} and not host.m.made("keys")
+
+
+def test_removing_works_without_sbx(host, monkeypatch):
+    listed(host, "shop", provider="openai-api")
+    host.keys = {"openai_api_key": OPENAI}
+    apply(host)
+    monkeypatch.setattr(host.m.shutil, "which", lambda _: None)
+    host.calls.clear()
+    host.m.main(["forget-keys"])
+    assert env(host, "shop") == [] and host.m.made("keys") == [] and not [c for c in host.calls if c[0] == "sbx"]
+
+
+def test_the_keys_reach_the_script_on_stdin_only():
+    given = {"claude_token": "sk-ant-oat01-it's; false", "openai_api_key": None}
+    for name in ("Keys for the sandboxes", "Keys for the Hermes agents"):
+        s = step("ai-projects", name, given)
+        for line in (s.p("cmd"), s.p("unless")):
+            assert subprocess.run(["bash", "-n"], input=line, text=True).returncode == 0
+            left, right = line.split(" | proxer-ai-projects ")
+            shown = subprocess.run(["bash", "-c", left], capture_output=True, text=True).stdout
+            assert json.loads(shown)["claude_token"] == given["claude_token"] and "sk-" not in right
+
+
+@pytest.mark.parametrize("key, value, ok", [
+    ("claude_token", "sk-ant-oat01-Ab_c-9", True), ("claude_token", "sk-ant-api03-Ab_c-9", False),
+    ("claude_api_key", "sk-ant-api03-Ab_c-9", True), ("claude_api_key", "sk-ant-oat01-Ab_c-9", False),
+    ("openai_api_key", "sk-proj-Ab_c-9", True), ("openai_api_key", '{"tokens": {}}', False),
+])
+def test_a_key_in_the_wrong_field_is_refused(key, value, ok):
+    assert (not check_inputs(hub_modules()["ai-projects"], {key: value})) is ok
+
+
+@pytest.mark.parametrize("name, service, domain", [
+    ("Kit for the Claude token", "proxer-claude-token", "api.anthropic.com"),
+    ("Kit for the Claude API key", "proxer-claude-key", "api.anthropic.com"),
+    ("Kit for the OpenAI key", "proxer-openai-key", "api.openai.com")])
+def test_a_kit_sends_its_key_to_one_host_only(host, name, service, domain):
+    s = step("ai-projects", name)
+    network, credential = (c["config"] for c in yaml.safe_load(s.p("content"))["capabilities"])
+    assert network["runtime"]["allow"] == [{"hosts": [domain]}]
+    assert credential["service"] == service and credential["apiKey"]["proxyManaged"] is True
+    assert [i["domain"] for i in credential["apiKey"]["inject"]] == [domain]
+    assert host.m.bindings()[0]["bindings"][service] == {"apiKey": {"domains": [domain]}}
+    assert Path(s.p("dest")) == host.m.KITS / service.removeprefix("proxer-") / "spec.yaml"
 
 
 def test_sandboxes_start_with_the_daemon_and_before_hermes():
