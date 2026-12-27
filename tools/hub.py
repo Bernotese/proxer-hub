@@ -5,6 +5,8 @@
     python tools/hub.py check --site SITE      no published version was changed, no version went down
     python tools/hub.py build --site SITE      archives of new versions, index.json and the website into SITE
     python tools/hub.py readme [ID ...]        (re)write the README.md of modules and app sets from their YAML
+    python tools/hub.py new ID                 a new module to start from: module.yaml, README.md and a test
+                                               (--app-set: an app set instead; --name, --category, --description)
 
 SITE is a checkout of the branch the hub is published from (gh-pages). Versions already in it are never
 rebuilt or removed, so an archive keeps its URL and checksum for good.
@@ -453,6 +455,200 @@ def input_row(key: str, spec) -> str:
     return f"| {spec.label or key} | `{key}` | {kind} | {default} | {notes} |"
 
 
+# --- a new module or app set to start from --------------------------------------------------------------------
+MARK = "TODO"  # stands wherever a scaffold still has to be written; tests/test_scaffold.py refuses it in the hub
+
+NEW_MODULE = """\
+id: @ID@
+name: @NAME@
+description: @DESCRIPTION@
+notes: |
+  TODO: what the module sets up and what a person should know before using it: files it writes, a service a
+  change restarts, anything on the network.
+
+  Removing it keeps /var/lib/@ID@. TODO: say what stays on the machine, above all the user's data.
+category: @CATEGORY@
+icon: box
+version: 1.0.0
+min_proxer: @PROXER@
+inputs:
+  greeting: {type: string, default: hello, label: Greeting, help: "TODO: an example, replace it with the real inputs"}
+steps:
+  # TODO: the real steps. Packages first, then files and templates, then services (docs/modules.md of Proxer).
+  - name: Settings
+    file: {dest: /etc/@ID@.conf, content: "greeting={{ inputs.greeting }}\\n"}
+  # a command needs a guard (creates, unless or onlyif) that only looks, and `| quote` for every value
+  - name: Greeting stored
+    command:
+      cmd: mkdir -p /var/lib/@ID@ && printf '%s\\n' {{ inputs.greeting | quote }} > /var/lib/@ID@/greeting
+      unless: test "$(cat /var/lib/@ID@/greeting 2>/dev/null)" = {{ inputs.greeting | quote }}
+checks:
+  # TODO: what must answer afterwards: prefer http, tcp or service to a command
+  - name: Settings are in place
+    command: test -s /etc/@ID@.conf || { echo "/etc/@ID@.conf is missing or empty"; exit 1; }
+remove:
+  - name: Settings removed
+    file: {dest: /etc/@ID@.conf, state: absent}
+"""
+
+NEW_TEST = '''\
+"""@ID@: TODO say what these tests prove."""
+import subprocess
+
+from proxer.engine import NullReporter
+from proxer.engine.modules import check_inputs, plan_lines, resolve_inputs, run_modules, vm_context
+from proxer.engine.ssh import LocalConnection
+from proxer.engine.steps import Command
+from proxer.models import VM
+
+from helpers import Guest, hub_modules, step
+
+MOD = "@ID@"
+EVIL = "it's; touch /tmp/x"
+
+
+def test_lints_and_previews():
+    mod = hub_modules()[MOD]
+    assert mod.errors == [] and mod.notes and mod.checks
+    assert check_inputs(mod, {}) == []
+    lines = plan_lines(mod, resolve_inputs(mod, {}, {}), vm_context(VM(name="web01"), None, {}, [MOD]))
+    assert lines and not any("!" in x for x in lines), lines
+
+
+def test_runs_on_the_scripted_guest():
+    conn = Guest()
+    res = run_modules(conn, vm_context(VM(name="web01"), "10.0.0.5"), [(MOD, {"greeting": "good morning"})],
+                      hub_modules(), {}, NullReporter())
+    assert not res.failed, [r.to_dict() for r in res.results if r.status == "failed"]
+    assert "/etc/@ID@.conf" in "\\n".join(conn.scripts) and "greeting=good morning\\n" in conn.files()
+
+
+def test_shell_lines_are_valid_with_any_value():
+    s = step(MOD, "Greeting stored", {"greeting": EVIL})
+    for line in (s.p("cmd"), s.p("unless")):
+        r = subprocess.run(["bash", "-n"], input=line, capture_output=True, text=True)
+        assert r.returncode == 0 and not r.stderr, r.stderr
+
+
+def test_a_second_run_changes_nothing(tmp_path):
+    """The step for real, with its folder in tmp_path: it differs, is fixed, and then matches."""
+    s = step(MOD, "Greeting stored", {"greeting": EVIL})
+    here = Command({k: v.replace("/var/lib/@ID@", str(tmp_path)) for k, v in s.params.items()})
+    assert here.check(LocalConnection())
+    here.fix(LocalConnection())
+    assert (tmp_path / "greeting").read_text() == EVIL + "\\n"
+    assert here.check(LocalConnection()) is None
+
+
+def test_removal_keeps_the_data():
+    mod = hub_modules()[MOD]
+    assert mod.remove and "/var/lib/@ID@" not in str(mod.remove)
+'''
+
+NEW_APP_SET = """\
+id: @ID@
+name: @NAME@
+version: 1.0.0
+min_proxer: @PROXER@
+description: @DESCRIPTION@
+category: @CATEGORY@
+icon: box
+notes: |
+  TODO: who becomes the administrator and where the password is, what a backup has to contain, and what stays
+  after removing the app.
+machine: {cores: 1, memory_mb: 1024, root_gb: 16}
+ask:
+  port: {type: int, default: 8080, min: 1, max: 65535, label: Port}
+publish: {port: "{{ values.port }}"}
+secrets:
+  app_secret: {length: 32}
+modules:
+  - {id: docker, shared: true}
+  - id: compose-app
+    inputs:
+      compose: {template: compose.yaml}
+      env: |
+        APP_SECRET={{ secrets.app_secret }}
+      check_url: "http://127.0.0.1:{{ values.port }}/"
+"""
+
+NEW_COMPOSE = """\
+# TODO: the containers of the app, every image with a fixed version (docs/app-sets.md of Proxer)
+services:
+  app:
+    image: docker.io/traefik/whoami:v1.11.0
+    restart: unless-stopped
+    ports: ["{{ values.port }}:80"]
+    volumes:
+      - data:/data
+    environment:
+      # a generated secret reaches a container through .env, never through this file
+      WHOAMI_NAME: ${APP_SECRET}
+
+volumes:
+  data:
+"""
+
+
+def categories() -> list[str]:
+    """The categories the hub has so far."""
+    found = set()
+    for d, meta in [*((d, "module.yaml") for d in module_dirs()), *((d, "set.yaml") for d in app_set_dirs())]:
+        try:
+            data = yaml.safe_load((d / meta).read_text())
+        except (yaml.YAMLError, OSError, UnicodeDecodeError):
+            continue  # validate reports these
+        if isinstance(data, dict) and isinstance(data.get("category"), str):
+            found.add(data["category"])
+    return sorted(found)
+
+
+def _scalar(text: str) -> str:
+    """One line as a YAML value, quoted where YAML needs it."""
+    out = yaml.safe_dump(" ".join(text.split()), width=10 ** 6, allow_unicode=True).strip()
+    return out.removesuffix("...").strip()
+
+
+def scaffold(mid: str, name: str = "", category: str = "", description: str = "", app_set: bool = False) -> list[Path]:
+    """Writes a module (or an app set) to start from, which validates as it is. The files it wrote."""
+    from proxer import __version__
+    from proxer.models import ID_RE as PROXER_ID
+
+    what = "app set" if app_set else "module"
+    if not ID_RE.match(mid) or not PROXER_ID.match(mid):
+        raise SystemExit(f"'{mid}' is no id: lowercase letters, digits, dashes and dots, at most 42 characters, "
+                         "a letter or digit at both ends")
+    known = categories()
+    category = category or ("System" if not app_set and "System" in known else "")
+    if category not in known:
+        raise SystemExit(f"--category must be one of: {', '.join(known)}. A new category is written into the file "
+                         "by hand, with the reason in the pull request")
+    folder = ROOT / ("app-sets" if app_set else "modules") / mid
+    test = ROOT / "tests" / f"test_{re.sub(r'[^a-z0-9]', '_', mid)}.py"
+    for path in (folder, *(() if app_set else (test,))):
+        if path.exists():
+            raise SystemExit(f"{path.relative_to(ROOT)} exists already")
+    values = {"@ID@": mid, "@NAME@": _scalar(name or mid.replace("-", " ").capitalize()),
+              "@CATEGORY@": _scalar(category), "@PROXER@": __version__, "@DESCRIPTION@": _scalar(
+                  description or f"{MARK}: one sentence that says what this {what} brings to a machine.")}
+
+    def fill(text: str) -> str:
+        for key, value in values.items():
+            text = text.replace(key, value)
+        return text
+
+    folder.mkdir(parents=True)
+    if app_set:
+        (folder / "set.yaml").write_text(fill(NEW_APP_SET))
+        (folder / "compose.yaml").write_text(NEW_COMPOSE)
+        (folder / "README.md").write_text(app_set_readme(folder))
+        return [folder / "set.yaml", folder / "compose.yaml", folder / "README.md"]
+    (folder / "module.yaml").write_text(fill(NEW_MODULE))
+    (folder / "README.md").write_text(readme(folder))
+    test.write_text(fill(NEW_TEST))
+    return [folder / "module.yaml", folder / "README.md", test]
+
+
 def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     sub = ap.add_subparsers(dest="cmd", required=True)
@@ -460,7 +656,19 @@ def main() -> int:
     for name in ("check", "build"):
         sub.add_parser(name).add_argument("--site", type=Path, required=True)
     sub.add_parser("readme").add_argument("ids", nargs="*")
+    start = sub.add_parser("new", help="a new module (or app set) to start from")
+    start.add_argument("id")
+    start.add_argument("--app-set", action="store_true", help="an app set instead of a module")
+    start.add_argument("--name", default="", help="what the UI calls it (default: from the id)")
+    start.add_argument("--category", default="", help="one of the hub's categories (module default: System)")
+    start.add_argument("--description", default="", help="one sentence; left out, a TODO stands there")
     args = ap.parse_args()
+    if args.cmd == "new":
+        for path in scaffold(args.id, args.name, args.category, args.description, args.app_set):
+            print(path.relative_to(ROOT))
+        print(f"Replace every {MARK} in these files (the tests refuse one that is left), then: "
+              f"python tools/hub.py readme {args.id}")
+        return 0
     if args.cmd == "validate":
         problems = validate()
         for where, errors in problems.items():

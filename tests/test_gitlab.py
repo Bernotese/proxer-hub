@@ -161,7 +161,7 @@ def test_config_is_toml():
 ])
 def test_address_and_token_go_together(given, secrets, with_gitlab, stops, monkeypatch):
     ids = ["gitlab-ce", "gitlab-runner"] if with_gitlab else ["gitlab-runner"]
-    monkeypatch.setattr("test_base_modules.vm_context", lambda vm, ip, macs, _: vm_context(vm, ip, macs, ids))
+    monkeypatch.setattr("helpers.vm_context", lambda vm, ip, macs, _: vm_context(vm, ip, macs, ids))
     assert runs("gitlab-runner", "GitLab and token", given, secrets) is stops
 
 
