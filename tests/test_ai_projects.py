@@ -2,6 +2,7 @@
 import importlib.util
 import json
 import re
+import shutil
 import subprocess
 from importlib.machinery import SourceFileLoader
 from pathlib import Path
@@ -95,6 +96,8 @@ class Host:
                 self.m.Path(path).mkdir(parents=True, exist_ok=True)
             case ["touch", path]:
                 self.m.Path(path).touch()
+            case ["rm", "-rf", path]:
+                shutil.rmtree(path)
             case ["rm", "-f", path]:
                 self.m.Path(path).unlink(missing_ok=True)
             case _:
@@ -362,24 +365,26 @@ def test_what_a_person_set_stays(host):
     listed(host, "shop", provider="anthropic")
     apply(host)
     host.secrets["anthropic"], host.inside["shop"]["codex"] = "oauth", "chatgpt"
+    host.kits["shop"].append(str(host.m.KITS / "claude-key"))
     with (host.m.PROFILES / "shop/.env").open("a") as f:
         f.write("ANTHROPIC_API_KEY=by-hand\n")
     for keys in ({"claude_api_key": API, "openai_api_key": OPENAI}, {}):
         host.keys = keys
         apply(host)
-        assert host.secrets["anthropic"] == "oauth" and host.inside["shop"] == {"codex": "chatgpt"}
+        assert host.secrets["anthropic"] == "oauth" and host.inside["shop"]["codex"] == "chatgpt"
         assert env(host, "shop") == ["ANTHROPIC_API_KEY=by-hand"]
 
 
-def test_a_login_after_our_key_is_not_removed(host):
+def test_an_api_key_leaves_the_login_of_sbx_alone(host):
     listed(host, "shop")
+    host.secrets["anthropic"] = "by-hand"
     host.keys = {"claude_api_key": API}
     apply(host)
-    assert host.secrets["anthropic"] == API and "apiKeyHelper" in host.inside["shop"]["claude"]
-    host.secrets["anthropic"] = "oauth"
+    assert host.secrets == {"anthropic": "by-hand", "proxer-claude-key": API}
+    assert json.loads(host.inside["shop"]["claude"]) == {"apiKeyHelper": f"echo {host.m.PLACEHOLDER}"}
     host.keys = {}
     apply(host)
-    assert host.secrets == {"anthropic": "oauth"} and host.inside["shop"] == {}
+    assert host.secrets == {"anthropic": "by-hand"} and host.inside["shop"] == {}
 
 
 def test_an_agent_only_gets_the_key_of_its_provider(host):
@@ -398,17 +403,17 @@ def test_a_sandbox_without_the_right_kit_is_said_not_ignored(host, monkeypatch):
     listed(host, "shop")
     apply(host)
     host.keys = {"claude_token": TOKEN}
-    with pytest.raises(host.m.Problem, match="shop was made before there was a Claude token.*rebuild"):
+    with pytest.raises(host.m.Problem, match="shop was made without the Claude token.*rebuild"):
         apply(host)
     monkeypatch.setattr("builtins.input", lambda _: "shop")
     host.m.main(["rebuild", "shop"])
     assert apply(host) == ["sandbox", "codex", "sandbox-keys"]
     host.keys = {"claude_api_key": API}
-    with pytest.raises(host.m.Problem, match="made for a Claude token and cannot use an API key"):
+    with pytest.raises(host.m.Problem, match="shop was made without the Claude API key"):
         apply(host)
     host.kits["shop"] = []  # as version 1.0.0 made it
     host.keys = {"openai_api_key": OPENAI}
-    with pytest.raises(host.m.Problem, match="older version"):
+    with pytest.raises(host.m.Problem, match="shop was made without the OpenAI API key"):
         apply(host)
 
 
@@ -418,7 +423,8 @@ def test_bindings_of_a_person_stay(host):
     listed(host, "")
     apply(host)
     data = yaml.safe_load(host.m.BINDINGS.read_text())
-    assert data["other"] == 1 and set(data["bindings"]) == {"github", "proxer-claude-token", "proxer-openai-key"}
+    assert data["other"] == 1 and set(data["bindings"]) == {
+        "github", "proxer-claude-token", "proxer-claude-key", "proxer-openai-key"}
 
 
 def test_a_stop_while_a_key_is_replaced_forgets_nothing(host, monkeypatch):
@@ -439,22 +445,67 @@ def test_a_stop_while_a_key_is_replaced_forgets_nothing(host, monkeypatch):
     assert apply(host) == ["agent-keys"] and env(host, "shop") == [f"OPENAI_API_KEY={OPENAI}2"]
 
 
-def test_removing_the_module_takes_its_keys_along(host):
+def test_a_key_entered_in_hermes_in_between_stays(host, monkeypatch):
     listed(host, "shop", provider="openai-api")
+    apply(host)
+    todo = [("shop", "OPENAI_API_KEY", OPENAI)]
+    (host.m.PROFILES / "shop/.env").write_text("OPENAI_API_KEY=by-hand\n")
+    monkeypatch.setattr(host.m, "agent_keys", lambda _: todo)
+    host.m.set_agent_keys({"openai_api_key": OPENAI})
+    assert env(host, "shop") == ["OPENAI_API_KEY=by-hand"] and host.m.made("keys") == []
+
+
+def test_removing_the_module_takes_its_keys_along(host, monkeypatch):
+    monkeypatch.setattr(host.m.shutil, "which", lambda _: "/usr/bin/sbx")
+    listed(host, "shop\nblog\nold", provider="openai-api")
     host.keys = {"claude_token": TOKEN, "openai_api_key": OPENAI}
     apply(host)
-    host.secrets["github"] = "by-hand"
+    listed(host, "shop\nblog", provider="openai-api")
+    apply(host)
+    host.secrets["github"], host.boxes["blog"]["status"] = "by-hand", "stopped"
     host.m.main(["forget-keys"])
-    assert host.secrets == {"github": "by-hand"} and host.inside["shop"] == {} and env(host, "shop") == []
+    assert host.secrets == {"github": "by-hand"} and host.inside == {"shop": {}, "blog": {}, "old": {}}
+    assert env(host, "shop") == [] and host.m.made("keys") == []
+    # A stopped one was only started for it
+    assert [c[2] for c in host.calls if c[:2] == ["sbx", "stop"]][-2:] == ["blog", "old"]
     mod, _ = ctx("ai-projects")
     assert "forget-keys" in mod.remove[0]["command"]["cmd"]  # while the script is still there
 
 
+def test_a_removal_that_was_stopped_goes_on(host, monkeypatch):
+    monkeypatch.setattr(host.m.shutil, "which", lambda _: "/usr/bin/sbx")
+    listed(host, "shop")
+    host.keys = {"claude_token": TOKEN}
+    apply(host)
+    inside = host.m.sandbox_keys
+
+    def stopped(*_, **__):
+        raise host.m.Problem("stopped")
+    monkeypatch.setattr(host.m, "sandbox_keys", stopped)
+    with pytest.raises(host.m.Problem, match="stopped"):
+        host.m.main(["forget-keys"])
+    assert host.m.made("keys")  # what the module asks before it runs this
+    monkeypatch.setattr(host.m, "sandbox_keys", inside)
+    host.m.main(["forget-keys"])
+    assert host.secrets == {} and host.inside["shop"] == {} and not host.m.made("keys")
+
+
+def test_removing_works_without_sbx(host, monkeypatch):
+    listed(host, "shop", provider="openai-api")
+    host.keys = {"openai_api_key": OPENAI}
+    apply(host)
+    monkeypatch.setattr(host.m.shutil, "which", lambda _: None)
+    host.calls.clear()
+    host.m.main(["forget-keys"])
+    assert env(host, "shop") == [] and host.m.made("keys") == [] and not [c for c in host.calls if c[0] == "sbx"]
+
+
 def test_the_keys_reach_the_script_on_stdin_only():
-    given = {"claude_token": "sk-ant-oat01-it's", "openai_api_key": None}
+    given = {"claude_token": "sk-ant-oat01-it's; false", "openai_api_key": None}
     for name in ("Keys for the sandboxes", "Keys for the Hermes agents"):
         s = step("ai-projects", name, given)
         for line in (s.p("cmd"), s.p("unless")):
+            assert subprocess.run(["bash", "-n"], input=line, text=True).returncode == 0
             left, right = line.split(" | proxer-ai-projects ")
             shown = subprocess.run(["bash", "-c", left], capture_output=True, text=True).stdout
             assert json.loads(shown)["claude_token"] == given["claude_token"] and "sk-" not in right
@@ -471,6 +522,7 @@ def test_a_key_in_the_wrong_field_is_refused(key, value, ok):
 
 @pytest.mark.parametrize("name, service, domain", [
     ("Kit for the Claude token", "proxer-claude-token", "api.anthropic.com"),
+    ("Kit for the Claude API key", "proxer-claude-key", "api.anthropic.com"),
     ("Kit for the OpenAI key", "proxer-openai-key", "api.openai.com")])
 def test_a_kit_sends_its_key_to_one_host_only(host, name, service, domain):
     s = step("ai-projects", name)
@@ -479,7 +531,7 @@ def test_a_kit_sends_its_key_to_one_host_only(host, name, service, domain):
     assert credential["service"] == service and credential["apiKey"]["proxyManaged"] is True
     assert [i["domain"] for i in credential["apiKey"]["inject"]] == [domain]
     assert host.m.bindings()[0]["bindings"][service] == {"apiKey": {"domains": [domain]}}
-    assert Path(s.p("dest")).parent in {host.m.KITS / "claude-token", host.m.KITS / "openai-key"}
+    assert Path(s.p("dest")) == host.m.KITS / service.removeprefix("proxer-") / "spec.yaml"
 
 
 def test_sandboxes_start_with_the_daemon_and_before_hermes():

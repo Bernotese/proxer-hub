@@ -38,8 +38,9 @@ notes: |
   while Claude Code prefers the token given here. With a wrong Claude API key Claude Code retries for minutes before it
   gives up.
 
-  A sandbox made before there was a Claude token cannot use it, and in one made with a token "/login" and an API key do
-  not work: the run says so when a key needs a new sandbox, "sudo proxer-ai-projects rebuild PROJECT" deletes the old one.
+  A sandbox can only use the kind of key it was made with. When you enter the first Claude token or API key later, or change
+  from one to the other, the run says which sandboxes have to be made anew: "sudo proxer-ai-projects rebuild PROJECT"
+  deletes the old one. The same goes for a sandbox with a Claude key in which you want to use "/login" again.
 
   A project you take off the list loses nothing: its sandbox is stopped, and sandbox, folder and Hermes agent stay. To
   delete sandbox and agent run "sudo proxer-ai-projects delete PROJECT" on the machine; the folder always stays.
@@ -146,8 +147,8 @@ steps:
     # Before the first sandbox
     command: {cmd: proxer-ai-projects set network, unless: proxer-ai-projects check network}
   - name: Folders of the kits
-    loop: [/usr/local/share/proxer-ai-projects/claude-token, /usr/local/share/proxer-ai-projects/openai-key]
-    directory: {path: "{{ item }}"}
+    loop: [claude-token, claude-key, openai-key]
+    directory: {path: "/usr/local/share/proxer-ai-projects/{{ item }}"}
   - name: Kit for the Claude token
     file:
       dest: /usr/local/share/proxer-ai-projects/claude-token/spec.yaml
@@ -175,6 +176,33 @@ steps:
                 proxyManaged: true
                 inject:
                   - {domain: api.anthropic.com, header: Authorization, format: "Bearer %s"}
+  - name: Kit for the Claude API key
+    file:
+      dest: /usr/local/share/proxer-ai-projects/claude-key/spec.yaml
+      content: |
+        # syntax=docker/sandbox-kit:3
+        # Managed by Proxer (module ai-projects)
+        schemaVersion: "3"
+        displayName: the Claude API key from Proxer
+        description: The proxy of Docker Sandboxes sends it, the sandbox has a placeholder
+        kind: mixin
+        version: "1.0.0"
+        capabilities:
+          - type: com.docker.sandbox/network-policy@2
+            config:
+              runtime:
+                allow:
+                  - hosts: [api.anthropic.com]
+          - type: com.docker.sandbox/credential@1
+            optional: true
+            description: Claude API key
+            config:
+              service: proxer-claude-key
+              phase: runtime
+              apiKey:
+                proxyManaged: true
+                inject:
+                  - {domain: api.anthropic.com, header: x-api-key, format: "%s"}
   - name: Kit for the OpenAI key
     file:
       dest: /usr/local/share/proxer-ai-projects/openai-key/spec.yaml

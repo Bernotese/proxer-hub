@@ -38,8 +38,9 @@ emptied one is taken away. What you set yourself stays: Codex keeps a sign-in wi
 while Claude Code prefers the token given here. With a wrong Claude API key Claude Code retries for minutes before it
 gives up.
 
-A sandbox made before there was a Claude token cannot use it, and in one made with a token "/login" and an API key do
-not work: the run says so when a key needs a new sandbox, "sudo proxer-ai-projects rebuild PROJECT" deletes the old one.
+A sandbox can only use the kind of key it was made with. When you enter the first Claude token or API key later, or change
+from one to the other, the run says which sandboxes have to be made anew: "sudo proxer-ai-projects rebuild PROJECT"
+deletes the old one. The same goes for a sandbox with a Claude key in which you want to use "/login" again.
 
 A project you take off the list loses nothing: its sandbox is stopped, and sandbox, folder and Hermes agent stay. To
 delete sandbox and agent run "sudo proxer-ai-projects delete PROJECT" on the machine; the folder always stays.
@@ -87,18 +88,19 @@ Automatic updates of Ubuntu do not restart Hermes and the sandboxes; they use up
 13. No access to the home network
 14. Folders of the kits
 15. Kit for the Claude token
-16. Kit for the OpenAI key
-17. Keys for the sandboxes
-18. Sandboxes
-19. Sandboxes started at boot
-20. Sandboxes running
-21. Codex in the sandboxes
-22. Claude Code and Codex use the keys
-23. Hermes agents
-24. Keys for the Hermes agents
-25. Projects off the list stopped (sandbox, folder and agent stay)
-26. Every sandbox can use the keys
-27. CPUs and memory as in the list
+16. Kit for the Claude API key
+17. Kit for the OpenAI key
+18. Keys for the sandboxes
+19. Sandboxes
+20. Sandboxes started at boot
+21. Sandboxes running
+22. Codex in the sandboxes
+23. Claude Code and Codex use the keys
+24. Hermes agents
+25. Keys for the Hermes agents
+26. Projects off the list stopped (sandbox, folder and agent stay)
+27. Every sandbox can use the keys
+28. CPUs and memory as in the list
 
 ## What must answer afterwards
 

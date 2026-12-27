@@ -14,6 +14,7 @@ import json
 import os
 import re
 import shlex
+import shutil
 import subprocess
 import sys
 import time
@@ -24,7 +25,7 @@ HOME = Path("/home/hermes")
 CONF = Path("/etc/proxer-ai-projects.json")
 FOLDERS = HOME / "projects"
 MARKS = HOME / ".local/state/proxer-ai-projects"  # sandboxes/NAME and agents/NAME: made by this module
-KITS = Path("/usr/local/share/proxer-ai-projects")  # what a sandbox is made with: openai-key always, claude-token with one
+KITS = Path("/usr/local/share/proxer-ai-projects")  # KEY/spec.yaml: what a sandbox needs to use that key
 BINDINGS = HOME / ".config/sbx/credentials.yaml"
 PROFILES = HOME / ".hermes/profiles"
 SSH_CONFIG = HOME / ".ssh/config"
@@ -166,9 +167,9 @@ def check_sandbox():
 
 
 def set_sandbox():
-    # A sandbox gets its kits when it is made and never again. With the kit for the Claude token, "/login" and an API
-    # key do nothing in it, so it is only there when there is a token
-    kits = ["--kit", KITS / "openai-key", *(["--kit", KITS / "claude-token"] if stored("proxer-claude-token") else [])]
+    # A sandbox gets its kits when it is made and never again. With a kit for Claude, "/login" does nothing in it, so it
+    # is only there when there is a key
+    kits = [x for kit in ("openai-key", claude_kit()) if kit for x in ("--kit", KITS / kit)]
     for name, box in listed_sandboxes().items():
         if not box:
             p = projects()[name]
@@ -278,7 +279,8 @@ def set_agent():
 # --- keys from Proxer's secret store: they come as JSON on stdin, so that no command line has them -------------------
 #
 # sbx keeps the keys and its proxy puts them into the requests to the one host they are for; the sandboxes only have the
-# placeholder. MARKS/keys has the SHA-256 of what this module set, to see a change and to leave alone what a person set.
+# placeholder. They have names of their own in sbx, so that a login by hand ("anthropic") is never touched. MARKS/keys
+# has the SHA-256 of what this module set, to see a change and to leave alone what a person set.
 
 KEYS = ("claude_token", "claude_api_key", "openai_api_key")
 # The provider of a Hermes agent: the variable it reads and the key for it. A Claude subscription is not among them:
@@ -324,23 +326,20 @@ def stored(service):
                  if s["name"] == service and s["scope"] == "global"), None)
 
 
-def claude_by_hand():
-    """A login or key for Claude that a person gave sbx: this module's is a key, a login by "/login" is not."""
-    there = stored("anthropic")
-    return bool(there) and not (key_marks("sbx.anthropic") and there["secret"] == "(stored)")
+# The keys in sbx, as proxer-KEY, and the host each is for
+SERVICES = {"claude-token": "api.anthropic.com", "claude-key": "api.anthropic.com", "openai-key": "api.openai.com"}
 
 
 def model_keys(keys):
-    """[(service of sbx, value or "" to remove it)] for what differs."""
-    wanted = {"proxer-claude-token": keys["claude_token"], "proxer-openai-key": keys["openai_api_key"]}
-    if not claude_by_hand():
-        # The token goes first: with both, Claude Code uses the subscription
-        wanted["anthropic"] = "" if keys["claude_token"] else keys["claude_api_key"]
+    """[(key, value or "" to remove it)] for what differs."""
+    # The token goes first: with both, Claude Code uses the subscription
+    wanted = {"claude-token": keys["claude_token"], "openai-key": keys["openai_api_key"],
+              "claude-key": "" if keys["claude_token"] else keys["claude_api_key"]}
     out = []
-    for service, value in wanted.items():
-        there, marks = stored(service), key_marks(f"sbx.{service}")
+    for key, value in wanted.items():
+        there, marks = stored(f"proxer-{key}"), key_marks(f"sbx.{key}")
         if value and not (there and marks == [fingerprint(value)]) or not value and (there or marks):
-            out.append((service, value))
+            out.append((key, value))
     return out
 
 
@@ -349,14 +348,13 @@ def bindings():
     import yaml
     have = (yaml.safe_load(BINDINGS.read_text()) if BINDINGS.is_file() else None) or {}
     allowed = have.get("bindings") or {}
-    ours = {"proxer-claude-token": {"apiKey": {"domains": ["api.anthropic.com"]}},
-            "proxer-openai-key": {"apiKey": {"domains": ["api.openai.com"]}}}
+    ours = {f"proxer-{key}": {"apiKey": {"domains": [host]}} for key, host in SERVICES.items()}
     return {**have, "bindings": {**allowed, **ours}}, any(allowed.get(k) != v for k, v in ours.items())
 
 
 def check_model_keys():
-    return [f"the key {service} {'differs' if value else 'is no longer wanted'}"
-            for service, value in model_keys(given_keys())] + (["keys are not allowed"] if bindings()[1] else [])
+    return [f"the {key} {'differs' if value else 'is no longer wanted'}"
+            for key, value in model_keys(given_keys())] + (["keys are not allowed"] if bindings()[1] else [])
 
 
 def set_model_keys(keys=None):
@@ -365,23 +363,29 @@ def set_model_keys(keys=None):
     if missing:
         run("mkdir", "-p", "-m", "700", BINDINGS.parent)
         write(BINDINGS, yaml.safe_dump(data, sort_keys=False))
-    for service, value in model_keys(keys or given_keys()):
+    for key, value in model_keys(keys or given_keys()):
+        service, mark = f"proxer-{key}", f"sbx.{key}"
         if value:
-            mark_key(f"sbx.{service}", *key_marks(f"sbx.{service}"), fingerprint(value))
+            mark_key(mark, *key_marks(mark), fingerprint(value))
             run("sbx", "secret", "set", service, "--force", stdin=value)
-            mark_key(f"sbx.{service}", fingerprint(value))
+            mark_key(mark, fingerprint(value))
         else:
             # Without a login to Docker it is removed as well, only the exit code says otherwise
             if stored(service):
                 failed = run("sbx", "secret", "rm", service, "--force", check=False)
                 if stored(service):
-                    raise Problem(f"The key {service} could not be removed: {failed.stderr.strip()[-500:]}")
-            unmark("keys", f"sbx.{service}")
+                    raise Problem(f"The {key} could not be removed: {failed.stderr.strip()[-500:]}")
+            unmark("keys", mark)
 
 
-def has_kit(name, kit):
+def claude_kit():
+    return next((kit for kit in ("claude-token", "claude-key") if key_marks(f"sbx.{kit}")), None)
+
+
+def kits_of(name):
     found = answer("sbx", "inspect", name, "--json")
-    return str(KITS / kit) in ((found[0] if isinstance(found, list) else found).get("kits") or [])
+    have = (found[0] if isinstance(found, list) else found).get("kits") or []
+    return {kit for kit in SERVICES if str(KITS / kit) in have}
 
 
 PLACEHOLDER = "proxer-placeholder"
@@ -394,18 +398,16 @@ true
 """
 
 
-def sandbox_keys(name):
+def sandbox_keys(name, forget=False):
     """[script to run in the sandbox]: Claude Code and Codex take the placeholder for a key."""
     found = dict(x.split(" ", 1) for x in
                  run("sbx", "exec", name, "--", "bash", "-lc", KEYS_INSIDE).stdout.splitlines()
                  if x.startswith(("claude ", "codex ")))
-    settings = ""
-    if key_marks("sbx.proxer-claude-token"):
+    kits = set() if forget else kits_of(name)
+    settings = {
         # The empty helper: the sandbox may have one of its own, and Claude Code would ask that first
-        if has_kit(name, "claude-token"):
-            settings = {"apiKeyHelper": "", "env": {"CLAUDE_CODE_OAUTH_TOKEN": PLACEHOLDER}}
-    elif key_marks("sbx.anthropic") and not claude_by_hand():
-        settings = {"apiKeyHelper": f"echo {PLACEHOLDER}"}
+        "claude-token": {"apiKeyHelper": "", "env": {"CLAUDE_CODE_OAUTH_TOKEN": PLACEHOLDER}},
+        "claude-key": {"apiKeyHelper": f"echo {PLACEHOLDER}"}}.get(claude_kit() if claude_kit() in kits else None)
     settings = json.dumps(settings) if settings else ""
     out = []
     if settings and settings != found.get("claude"):
@@ -413,7 +415,7 @@ def sandbox_keys(name):
                    f"| sudo tee {MANAGED} >/dev/null")
     if not settings and "claude" in found:
         out.append(f"sudo rm -f {MANAGED}")
-    codex = key_marks("sbx.proxer-openai-key") and has_kit(name, "openai-key")
+    codex = key_marks("sbx.openai-key") and "openai-key" in kits
     if codex and "codex" not in found:
         out.append(f"echo {PLACEHOLDER} | codex login --with-api-key")
     if not codex and found.get("codex") == "ours":
@@ -433,17 +435,11 @@ def set_sandbox_keys():
 
 
 def check_kits():
-    """A key a sandbox cannot use, because it was made without the kit for it (or with one that is in the way)."""
-    token, key = key_marks("sbx.proxer-claude-token"), key_marks("sbx.anthropic")
-    out = []
-    for name, box in listed_sandboxes().items():
-        if box and token and not has_kit(name, "claude-token"):
-            out.append(f"{name} was made before there was a Claude token and cannot use it")
-        elif box and key and not token and has_kit(name, "claude-token"):
-            out.append(f"{name} was made for a Claude token and cannot use an API key")
-        if box and key_marks("sbx.proxer-openai-key") and not has_kit(name, "openai-key"):
-            out.append(f"{name} was made by an older version of this module and cannot use the OpenAI key")
-    return out
+    """A key a sandbox cannot use, because it was made without the kit for it."""
+    wanted = [kit for kit in (claude_kit(), key_marks("sbx.openai-key") and "openai-key") if kit]
+    what = {"claude-token": "Claude token", "claude-key": "Claude API key", "openai-key": "OpenAI API key"}
+    return [f"{name} was made without the {what[kit]} and cannot use it"
+            for name, box in listed_sandboxes().items() if box for kit in wanted if kit not in kits_of(name)]
 
 
 def set_kits():
@@ -480,7 +476,10 @@ def check_agent_keys():
 def set_agent_keys(keys=None):
     for name, variable, value in agent_keys(keys or given_keys()):
         path = PROFILES / name / ".env"
-        lines = path.read_text().splitlines() if path.is_file() else []
+        text = path.read_text() if path.is_file() else ""
+        if (have := env_value(text, variable)) and fingerprint(have) not in key_marks(f"{name}.{variable}"):
+            continue  # entered in Hermes just now
+        lines = text.splitlines()
         lines = [x for x in lines if not re.match(rf"\s*(export\s+)?{variable}\s*=", x)]
         if value:
             # Old and new: after a stop in between, the next run still knows whose key it is
@@ -494,18 +493,25 @@ def set_agent_keys(keys=None):
 
 
 def forget_keys():
-    """The module goes: so do its keys, while the sandboxes and agents stay."""
+    """The module goes: so do its keys, while the sandboxes and agents stay. The keys last: with them goes the note that
+    there is something to do."""
     nothing = dict.fromkeys(KEYS, "")
     set_agent_keys(nothing)
-    set_model_keys(nothing)
-    try:
-        boxes = listed_sandboxes()
-    except Problem:  # not signed in to Docker any more: no sandbox runs, and only placeholders are left in them
+    if not shutil.which("sbx"):
+        run("rm", "-rf", MARKS / "keys")
         return
+    try:
+        boxes = {**listed_sandboxes(), **off_the_list()}
+    except Problem as e:  # not signed in to Docker any more: no sandbox can start. Only placeholders are left in them
+        print(f"The sandboxes keep their placeholders: {e}")
+        boxes = {}
     for name, box in boxes.items():
-        if box and box["status"] == "running":
-            for script in sandbox_keys(name):
+        if box:
+            for script in sandbox_keys(name, forget=True):  # starts one that is stopped
                 run("sbx", "exec", name, "--", "bash", "-lc", script)
+            if box["status"] != "running":
+                run("sbx", "stop", name)
+    set_model_keys(nothing)
 
 
 def check_others():
@@ -541,8 +547,9 @@ def show():
     for name in sorted({*listed, *made("sandboxes"), *made("agents")}):
         box = have.get(name)
         state = "none" if not box else box["status"] if is_ours(name, box) else "foreign"
+        kit = kits_of(name) & {"claude-token", "claude-key"} if state not in ("none", "foreign") else ()
         print(f"{name:32} sandbox: {state:10} agent: {'yes' if (PROFILES / name).is_dir() else 'no':4} "
-              f"{'' if name in listed else 'off the list'}".rstrip())
+              f"{'' if name in listed else 'off the list '}{'only for a ' + min(kit) if kit else ''}".rstrip())
 
 
 def confirm(name, what):
