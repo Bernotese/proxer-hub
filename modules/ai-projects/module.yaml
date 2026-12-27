@@ -1,0 +1,151 @@
+id: ai-projects
+name: AI projects
+description: A list of projects, each with a sandbox of its own that keeps running, Claude Code and Codex in it, and a Hermes agent tied to it.
+notes: |
+  Makes an AI host out of the modules Docker Sandboxes and Hermes Agent; both must be on the machine. All three come
+  together as the module set "AI host". Everything runs as the user hermes, who has no sudo.
+
+  Every project gets a folder in /home/hermes/projects, a sandbox (a small virtual machine) with that folder, and a
+  Hermes agent whose commands and files are in that sandbox. Projects cannot see each other, this machine or your home
+  network. The sandboxes keep running without a session and start again after a reboot.
+
+  Memory: a sandbox only takes what it uses, up to its limit. Plan 4 GB for the machine itself and the sum of all limits
+  on top, and 20 GB of disk per project. The machine needs the CPU type "host"; the image "Ubuntu 24.04 for AI hosts"
+  of the set brings it.
+
+  Sign in to Docker once, it is free and no sandbox starts without it: "sudo -iu hermes sbx login" on the machine, or a
+  Docker ID and access token in the module Docker Sandboxes. Until then the run stops with that message; run it again
+  afterwards.
+
+  Sign in to the models yourself, Proxer does not know these logins. Hermes: "hermes model" on the machine; the
+  login counts for all projects, provider and model for them stand here. Claude Code, once for all projects:
+  "sudo -iu hermes sbx exec -it PROJECT claude", then "/login"; the login stays outside the sandboxes. Codex, in each
+  project: "sudo -iu hermes sbx exec -it PROJECT codex login --device-auth"; this login is stored inside that sandbox.
+
+  A project you take off the list loses nothing: its sandbox is stopped, and sandbox, folder and Hermes agent stay. To
+  delete sandbox and agent run "sudo proxer-ai-projects delete PROJECT" on the machine; the folder always stays.
+  "sudo proxer-ai-projects list" shows all.
+
+  CPU and memory of a sandbox are fixed when it is made. If you change them here, the run says how to make it anew.
+
+  The agent "default" of Hermes, and agents you add in its web app, work on this machine itself and reach all project
+  folders. Use the agents of the projects for work.
+
+  Automatic updates of Ubuntu do not restart Hermes and the sandboxes; they use updated libraries after the next reboot.
+category: AI
+icon: layers
+homepage: https://docs.docker.com/ai/sandboxes/
+version: 1.0.0
+min_proxer: 0.13.0
+os: [ubuntu]
+requires: [docker-sandboxes, hermes-agent]
+order: 45
+inputs:
+  projects: {type: text, default: "", label: Projects, placeholder: "webshop 4 8",
+             help: "One per line: name, then CPUs and GB of memory if they differ from below. Lowercase letters, digits and dashes",
+             pattern: "(?!(default|hermes|test|tmp|root|sudo)(\\s|$))[a-z][a-z0-9-]{1,30}(\\s+[1-9][0-9]?(\\s+[1-9][0-9]{0,2})?)?\\s*"}
+  cpus: {type: int, default: 2, min: 1, max: 64, label: CPUs per project}
+  memory_gb: {type: int, default: 4, min: 1, max: 512, label: Memory per project (GB)}
+  provider: {type: string, default: "", label: Model provider of the Hermes agents, placeholder: openai-codex,
+             help: "As in hermes model. Empty = set it yourself for each agent", pattern: "[A-Za-z0-9._:-]*"}
+  model: {type: string, default: "", label: Model of the Hermes agents, help: "Empty = set it yourself for each agent",
+          pattern: "[A-Za-z0-9._:/@-]*"}
+steps:
+  - name: Docker Sandboxes and Hermes Agent are here
+    command:
+      cmd: |
+        echo "Add the modules Docker Sandboxes and Hermes Agent to this machine, and leave the sandbox user of Docker Sandboxes empty (or hermes)" >&2
+        exit 1
+      unless: >-
+        test -x /usr/local/bin/hermes && grep -qx User=hermes /etc/systemd/system/proxer-sbx.service
+  - name: Every project is on the list once
+    when: (inputs.projects | lines | map('words') | map('first') | list | length) != (inputs.projects | lines | map('words') | map('first') | unique | list | length)
+    command: {cmd: "echo 'A project is on the list twice' >&2; exit 1", unless: "false"}
+  - name: Prerequisites
+    package: {name: [openssh-client, python3, python3-yaml]}
+  - name: Folder for the update rules
+    directory: {path: /etc/needrestart/conf.d}
+  - name: Automatic updates do not restart the services
+    # needrestart, after an update of a library: a restarted daemon stops every sandbox and whatever works in it
+    file:
+      dest: /etc/needrestart/conf.d/50-proxer-ai-projects.conf
+      content: |
+        # Managed by Proxer (module ai-projects)
+        $nrconf{override_rc}{qr(^proxer-sbx)} = 0;
+        $nrconf{override_rc}{qr(^proxer-ai-projects)} = 0;
+        $nrconf{override_rc}{qr(^hermes-gateway)} = 0;
+  - name: Projects script
+    file: {src: proxer-ai-projects, dest: /usr/local/sbin/proxer-ai-projects, mode: "0755"}
+  - name: List of projects
+    file:
+      dest: /etc/proxer-ai-projects.json
+      content: |
+        {"provider": {{ inputs.provider | to_json }}, "model": {{ inputs.model | to_json }}, "projects": [
+        {%- for p in inputs.projects | lines | map('words') %}
+          {"name": {{ p[0] | to_json }}, "cpus": {{ (p[1] if p | length > 1 else inputs.cpus) | int }}, "memory_gb": {{ (p[2] if p | length > 2 else inputs.memory_gb) | int }}}{{ '' if loop.last else ',' }}
+        {%- endfor %}
+        ]}
+  - name: Folder of the projects
+    directory: {path: /home/hermes/projects, owner: hermes, group: hermes, mode: "0750"}
+  - name: Folder of each project
+    loop: "{{ inputs.projects | lines | map('words') | map('first') | list }}"
+    directory: {path: "/home/hermes/projects/{{ item }}", owner: hermes, group: hermes, mode: "0755"}
+  - name: Service that starts the sandboxes
+    file:
+      dest: /etc/systemd/system/proxer-ai-projects.service
+      content: |
+        # Managed by Proxer (module ai-projects)
+        [Unit]
+        Description=Sandboxes of the AI projects
+        # A restart of the daemon stops all sandboxes: this starts them again
+        Requires=proxer-sbx.service
+        PartOf=proxer-sbx.service
+        After=proxer-sbx.service network-online.target
+        Before=hermes-gateway.service
+        [Service]
+        Type=oneshot
+        RemainAfterExit=yes
+        User=hermes
+        ExecStart=/usr/local/sbin/proxer-ai-projects start
+        TimeoutStartSec=900
+        Restart=on-failure
+        RestartSec=60
+        [Install]
+        WantedBy=multi-user.target proxer-sbx.service
+    notify: reload
+  - name: Signed in to Docker
+    command: {cmd: proxer-ai-projects set login, unless: proxer-ai-projects check login}
+  - name: SSH access of the sandboxes
+    command: {cmd: proxer-ai-projects set ssh, unless: proxer-ai-projects check ssh}
+  - name: No access to the home network
+    # Before the first sandbox
+    command: {cmd: proxer-ai-projects set network, unless: proxer-ai-projects check network}
+  - name: Sandboxes
+    command: {cmd: proxer-ai-projects set sandbox, unless: proxer-ai-projects check sandbox}
+  - name: Sandboxes started at boot
+    service: {name: proxer-ai-projects, state: started, enabled: true, daemon_reload: true}
+  - name: Sandboxes running
+    command: {cmd: proxer-ai-projects set running, unless: proxer-ai-projects check running}
+  - name: Codex in the sandboxes
+    command: {cmd: proxer-ai-projects set codex, unless: proxer-ai-projects check codex}
+  - name: Hermes agents
+    command: {cmd: proxer-ai-projects set agent, unless: proxer-ai-projects check agent}
+  - name: Projects off the list stopped (sandbox, folder and agent stay)
+    command: {cmd: proxer-ai-projects set others, unless: proxer-ai-projects check others}
+  - name: CPUs and memory as in the list
+    command: {cmd: proxer-ai-projects set size, unless: proxer-ai-projects check size}
+handlers:
+  reload:
+    command: {cmd: systemctl daemon-reload}
+checks:
+  - {name: Sandboxes run, command: proxer-ai-projects check running, timeout: 30, wait: 120, isolated: false}
+remove:
+  - name: Sandboxes no longer started at boot (sandboxes, folders and Hermes agents stay)
+    command:
+      cmd: systemctl disable --now proxer-ai-projects.service
+      onlyif: test -f /etc/systemd/system/proxer-ai-projects.service
+  - name: Service, list and update rules
+    loop: [/etc/systemd/system/proxer-ai-projects.service, /etc/proxer-ai-projects.json,
+           /etc/needrestart/conf.d/50-proxer-ai-projects.conf, /usr/local/sbin/proxer-ai-projects]
+    file: {dest: "{{ item }}", state: absent}
+    notify: reload
