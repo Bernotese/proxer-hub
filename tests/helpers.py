@@ -1,9 +1,14 @@
-"""Loads the hub's modules and sets with Proxer's own loader."""
+"""What the tests share: the hub's modules and sets, loaded with Proxer's own loader, a rendered step or
+template of a module, and a scripted guest."""
+import base64
+import re
 from functools import cache
 from pathlib import Path
 
 import yaml
-from proxer.engine.modules import Module, ModuleMap, load_module
+from proxer.engine.modules import Module, ModuleMap, build_step, load_module, make_env, resolve_inputs, vm_context
+from proxer.engine.ssh import Result
+from proxer.models import VM
 
 ROOT = Path(__file__).resolve().parent.parent
 
@@ -20,3 +25,45 @@ def hub_modules() -> dict[str, Module]:
 
 def hub_set(set_id: str) -> dict:
     return yaml.safe_load((ROOT / "sets" / f"{set_id}.yaml").read_text())
+
+
+FACTS = {"os_id": "debian", "os_version": "13", "codename": "trixie", "arch": "amd64", "hostname": "web01",
+         "cpus": 2, "memory_mb": 2048, "interfaces": []}
+
+
+def ctx(mid, given=None, vm=None, secrets=None):
+    mod = hub_modules()[mid]
+    return mod, {"inputs": resolve_inputs(mod, given or {}, secrets or {}),
+                 "vm": vm_context(vm or VM(name="web01"), "10.0.0.5", {}, [mid]), "facts": FACTS,
+                 "registered": {}, "item": None}
+
+
+def render(mid, tpl, given=None, **kw):
+    mod, c = ctx(mid, given, **kw)
+    return make_env(Path(mod.path)).get_template(tpl).render(**c)
+
+
+def step(mid, name, given=None, **kw):
+    mod, c = ctx(mid, given, **kw)
+    raw = next(s for s in mod.steps if s.get("name") == name)
+    return build_step(raw, make_env(Path(mod.path)), c, Path(mod.path))
+
+
+class Guest:
+    """Answers the facts script; everything else succeeds with no output. Keeps what was written."""
+    host = "web01"
+
+    def __init__(self):
+        self.scripts: list[str] = []
+
+    def run(self, script, timeout=900):
+        self.scripts.append(script)
+        if "/etc/os-release" in script:
+            return Result(0, "debian\n13\ntrixie\namd64\nweb01\n2\n2048\n[]\n", "")
+        if "id -nG" in script:
+            return Result(0, "proxer sudo\n/bin/bash\n", "")
+        return Result(0, "", "")
+
+    def files(self) -> str:
+        blobs = re.findall(r"printf '%s' '?([A-Za-z0-9+/=]{20,})'? \| base64 -d", "\n".join(self.scripts))
+        return "\n".join(base64.b64decode(b).decode() for b in blobs)

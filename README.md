@@ -26,7 +26,8 @@ app-sets/<id>/set.yaml       an app set (format: Proxer's docs/app-sets.md)
 app-sets/<id>/compose.yaml   the containers of the app
 app-sets/<id>/README.md      what it brings and what it asks
 tests/                       tests of the modules
-tools/hub.py                 validates the hub and builds what Proxer downloads
+tools/hub.py                 starts a new module, validates the hub and builds what Proxer downloads
+AGENTS.md                    the working order for AI agents (and people) who contribute
 tools/website.py, web/       the website: page generator, templates, styles
 ```
 
@@ -68,15 +69,19 @@ to use something newer (a step type, a filter, a context value).
 
 ## Contributing a module
 
-1. Fork, then create `modules/<id>/module.yaml`. The format, the step types and the rules are in
-   [docs/modules.md](https://github.com/Bernotese/proxer/blob/main/docs/modules.md). The easiest
-   way to write one is Proxer's module editor: build and try it in your own workspace, then copy
-   the folder `modules/<id>/` from there.
-2. Set `version: 1.0.0`, `min_proxer` (the Proxer version you tested with), a `description`, a
-   `category` and a `label` for every input.
-3. Write the README: `python tools/hub.py readme <id>` generates one from `module.yaml`; add what
-   a person should know before using the module.
+1. Fork, then `python tools/hub.py new <id>` (with `--name`, `--category` and `--description`): it writes
+   `modules/<id>/module.yaml`, the README and `tests/test_<id>.py`, a small module that validates and whose test
+   passes, to start from. The format, the step types and the rules are in
+   [docs/modules.md](https://github.com/Bernotese/proxer/blob/main/docs/modules.md). You can also build and try a
+   module in Proxer's module editor first, in your own workspace, and copy the folder `modules/<id>/` from there.
+2. Replace the example with your module and every `TODO` with your text. Keep `version: 1.0.0`; `min_proxer` is the
+   Proxer version you tested with, and every input has a `label`.
+3. `python tools/hub.py readme <id>` writes the README from `module.yaml`. What a person should know before using the
+   module belongs in its `notes`.
 4. Check it locally (below), then open a pull request.
+
+[AGENTS.md](AGENTS.md) has all of this step by step, with the tests a module should bring and how to try it on a real
+machine. It is written for AI agents and reads just as well for people.
 
 What a module must do:
 
@@ -103,7 +108,8 @@ with the address of its web interface.
 
 ## Contributing an app set
 
-1. Create `app-sets/<id>/` with `set.yaml` and `compose.yaml`. The format is in
+1. Create `app-sets/<id>/` with `set.yaml` and `compose.yaml` (`python tools/hub.py new <id> --app-set --category
+   <Category>` writes a small one to start from). The format is in
    [docs/app-sets.md](https://github.com/Bernotese/proxer/blob/main/docs/app-sets.md); the sets that are here are
    good examples. Try it in your own workspace first, under
    `sets/<id>/<version>/`.
