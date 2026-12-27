@@ -1,0 +1,21 @@
+{
+  "archive": "modules/adguard-home/adguard-home-1.0.0.tar.gz",
+  "category": "Network",
+  "conflicts": [
+    "dns-forwarder"
+  ],
+  "description": "DNS server for your network that blocks ads and trackers, with a web page and your own DNS names.",
+  "homepage": "https://github.com/AdguardTeam/AdGuardHome",
+  "icon": "shield",
+  "min_proxer": "0.13.0",
+  "name": "AdGuard Home",
+  "os": [
+    "ubuntu",
+    "debian"
+  ],
+  "requires": [],
+  "sha256": "0448b2b118ebbfef0c9265062c589a44d897802eb37ab6a6fd168f4914615a57",
+  "size": 9864,
+  "tree": "5e277e0c2c09bcff7d68008ef0e8bc92049e3edd8fb58a2a9c77cb383d33eb02",
+  "version": "1.0.0"
+}
