@@ -1,4 +1,4 @@
-"""The modules gitlab-ce and gitlab-runner, and the set that puts them on one machine."""
+"""The modules gitlab-ce and gitlab-runner, and the app set that puts them on one machine."""
 import json
 import re
 import shutil
@@ -10,19 +10,72 @@ from threading import Thread
 from urllib.parse import parse_qs
 
 import pytest
-from proxer.engine.modules import make_env, order_modules, render_value, vm_context
+from proxer.engine.modules import make_env, order_modules, render_checks, render_value, vm_context
 from proxer.models import VM
 from test_ai_agents import bash, runs
 
-from helpers import ROOT, hub_modules, hub_set
+from helpers import ROOT, hub_app, hub_modules
 from test_base_modules import ctx, render, step
 
 PIN = ROOT / "modules/gitlab-ce/files/proxer-gitlab-pin"
 
-def test_the_set_puts_gitlab_before_the_runner():
-    mods, ids = hub_modules(), hub_set("gitlab")["modules"]
-    assert all(not mods[m].errors for m in ids)
-    assert order_modules(ids[::-1], mods) == (["docker", "gitlab-ce", "gitlab-runner"], [])
+
+# --- the app set ------------------------------------------------------------------------------------
+PROXY = {"name": "git.example.com", "proxy": "npm"}
+
+
+def test_the_app_puts_gitlab_before_the_runner():
+    found, errors = hub_app("gitlab")
+    assert errors == [] and [p.module.id for p in found.shared] == ["docker"]
+    keys = [m.key for m in found.modules]
+    assert keys == ["gitlab-ce", "gitlab-runner"]  # their own ids, no copies: neither can be there twice
+    assert order_modules([*keys[::-1], "docker"], hub_modules()) == (["docker", "gitlab-ce", "gitlab-runner"], [])
+    assert all(hub_modules()[k].remove for k in keys)
+
+
+@pytest.mark.parametrize("address, url", [
+    (None, ""), ({"name": "git.example.com"}, "http://git.example.com"), (PROXY, "http://git.example.com"),
+    ({**PROXY, "certificate": "certs/wildcard"}, "https://git.example.com"),
+])
+def test_gitlab_listens_where_the_app_says(address, url):
+    """Port 80 of the machine is what the set publishes: to it the proxy sends, there GitLab listens and is asked."""
+    found, errors = hub_app("gitlab", address=address)
+    inputs = found.on("web01")[0].inputs
+    assert errors == [] and inputs["external_url"] == url
+    rb = render("gitlab-ce", "proxer.rb.j2", inputs)
+    assert f"external_url '{url or 'http://10.0.0.5'}'" in rb
+    assert ("['listen_port'] = 80\n" in rb and "['listen_https'] = false" in rb) == url.startswith("https://")
+    assert step("gitlab-ce", "Address for programs on this machine", inputs).p("content") in (
+        "http://10.0.0.5", "http://10.0.0.5:80")
+    check = render_checks(hub_modules()["gitlab-ce"], inputs, ctx("gitlab-ce", inputs)[1]["vm"], {})[0][0]
+    assert check["target"] == (
+        "http://127.0.0.1:80/users/sign_in" if url.startswith("https://") else f"{url or 'http://10.0.0.5'}/users/sign_in")
+
+
+def test_the_answers_reach_the_modules():
+    found, errors = hub_app("gitlab", root_email="jane@example.org", sign_up=True, trusted_proxies=["10.0.0.2"],
+                            ci_jobs=4, ci_privileged=True, ssh_host="ssh.example.org")
+    gitlab, runner = (m.inputs for m in found.modules)
+    assert errors == [] and gitlab["sign_up"] is True and gitlab["trusted_proxies"] == ["10.0.0.2"]
+    assert gitlab["root_email"] == "jane@example.org" and gitlab["ssh_host"] == "ssh.example.org"
+    assert runner == {"concurrent": 4, "privileged": True}
+    assert hub_app("gitlab", root_email="jane")[1] and hub_app("gitlab", trusted_proxies=["proxy.lab"])[1]
+
+
+def test_the_generated_password_is_one_gitlab_accepts():
+    ref = hub_app("gitlab")[0].modules[0].inputs["root_password"]
+    assert ref == "${secret:inputs/_app.gitlab/root_password|generate,length=32,charset=hex}"
+    letters = set("0123456789abcdef")
+    assert not any(set(w) <= letters for w in ("gitlab", "devops", "root", "administrator", "admin", "example"))
+
+
+# A proxy does not forward SSH, so the name of the address is of no use there
+@pytest.mark.parametrize("given, host", [({}, None), ({"ssh_host": "machine"}, "10.0.0.5"),
+                                         ({"ssh_host": "ssh.lab"}, "ssh.lab")])
+def test_host_for_git_over_ssh(given, host):
+    rb = render("gitlab-ce", "proxer.rb.j2", {"external_url": "https://git.example.com", **given})
+    assert (f"gitlab_rails['gitlab_ssh_host'] = '{host}'\n" in rb) if host else "gitlab_ssh_host" not in rb
+    assert hub_app("gitlab", address=PROXY)[0].modules[0].inputs["ssh_host"] == "machine"
 
 
 # --- gitlab-ce --------------------------------------------------------------------------------------

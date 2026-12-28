@@ -3,7 +3,7 @@ name: AI projects
 description: A list of projects, each with a sandbox of its own that keeps running, Claude Code and Codex in it, and a Hermes agent tied to it.
 notes: |
   Makes an AI host out of the modules Docker Sandboxes and Hermes Agent; both must be on the machine. All three come
-  together as the module set "AI host". Everything runs as the user hermes, who has no sudo.
+  together as the app "AI host". Everything runs as the user hermes, who has no sudo.
 
   Every project gets a folder in /home/hermes/projects, a sandbox (a small virtual machine) with that folder, and a
   Hermes agent whose commands and files are in that sandbox. Projects cannot see each other, this machine or your home
@@ -11,7 +11,7 @@ notes: |
 
   Memory: a sandbox only takes what it uses, up to its limit. Plan 4 GB for the machine itself and the sum of all limits
   on top, and 20 GB of disk per project. The machine needs the CPU type "host"; the image "Ubuntu 24.04 for AI hosts"
-  of the set brings it.
+  of the hub brings it.
 
   Sign in to Docker once, it is free and no sandbox starts without it: "sudo -iu hermes sbx login" on the machine, or a
   Docker ID and access token in the module Docker Sandboxes. Until then the run stops with that message; run it again
@@ -55,8 +55,8 @@ notes: |
 category: AI
 icon: layers
 homepage: https://docs.docker.com/ai/sandboxes/
-version: 1.1.0
-min_proxer: 0.13.0
+version: 1.1.1
+min_proxer: 0.16.0
 os: [ubuntu]
 requires: [docker-sandboxes, hermes-agent]
 order: 45

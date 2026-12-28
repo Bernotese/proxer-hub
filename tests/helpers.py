@@ -6,9 +6,19 @@ from functools import cache
 from pathlib import Path
 
 import yaml
-from proxer.engine.modules import Module, ModuleMap, build_step, load_module, make_env, resolve_inputs, vm_context
+from proxer.engine.appsets import AppSet, Derived, check_answers, derive
+from proxer.engine.modules import (
+    Module,
+    ModuleMap,
+    build_step,
+    check_inputs,
+    load_module,
+    make_env,
+    resolve_inputs,
+    vm_context,
+)
 from proxer.engine.ssh import Result
-from proxer.models import VM
+from proxer.models import VM, App
 
 ROOT = Path(__file__).resolve().parent.parent
 
@@ -25,6 +35,31 @@ def hub_modules() -> dict[str, Module]:
 
 def hub_set(set_id: str) -> dict:
     return yaml.safe_load((ROOT / "sets" / f"{set_id}.yaml").read_text())
+
+
+def hub_app(set_id: str, stored: tuple[str, ...] = (), address: dict | None = None,
+            **values) -> tuple[Derived, list[str]]:
+    """What an app of an app set comes down to, and what is wrong with its answers and with the inputs its modules get.
+    ``stored``: the questions of type secret that have a value. Its machine has the address 10.0.0.5."""
+    folder, mods = ROOT / "app-sets" / set_id, hub_modules()
+    spec = AppSet(**yaml.safe_load((folder / "set.yaml").read_text()))
+    app = App(id=set_id, set=set_id, version=spec.version, machine="web01", values=values, address=address or {})
+    found = derive(spec, folder, app, set(stored), Site())
+    errors = check_answers(spec, app, set(stored))
+    for m in [p.module for p in found.shared] + found.modules:
+        mod = mods[m.key]
+        errors += mod.errors + check_inputs(mod, m.inputs) + [k for k in m.inputs if k not in mod.inputs]
+    return found, errors
+
+
+class Site:
+    """The workspace around an app of a test."""
+
+    def address_of(self, machine):
+        return "10.0.0.5"
+
+    def nas_address(self, connection):
+        return "10.0.0.9"
 
 
 FACTS = {"os_id": "debian", "os_version": "13", "codename": "trixie", "arch": "amd64", "hostname": "web01",

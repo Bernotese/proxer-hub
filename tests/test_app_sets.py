@@ -14,6 +14,7 @@ sys.path.insert(0, str(ROOT / "tools"))
 import hub  # noqa: E402
 
 SETS = [d.name for d in hub.app_set_dirs()]
+WITH_COMPOSE = [d.name for d in hub.app_set_dirs() if (d / "compose.yaml").is_file()]
 
 
 def compose_of(sid: str, tmp_path: Path, use: str | None = None, **changes) -> dict:
@@ -31,7 +32,7 @@ def test_readme_is_up_to_date(sid):
     assert (folder / "README.md").read_text() == hub.app_set_readme(folder), f"python tools/hub.py readme {sid}"
 
 
-@pytest.mark.parametrize("sid", SETS)
+@pytest.mark.parametrize("sid", WITH_COMPOSE)
 def test_containers_name_what_they_use(sid, tmp_path):
     """Every volume is declared, every ${NAME} is in .env, no container has more rights than usual."""
     found = hub.load_app_set(ROOT / "app-sets" / sid, tmp_path)

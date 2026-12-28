@@ -31,7 +31,8 @@ Backup: a backup of the whole machine has everything. With GitLab's own "gitlab-
 passwords, tokens and CI variables in the database are lost.
 
 Removing the module takes GitLab off the machine and keeps all data in /var/opt/gitlab and /etc/gitlab; adding it again
-brings everything back. For a runner on the same machine add the modules docker and gitlab-runner, or use the module set GitLab.
+brings everything back. For a runner on the same machine add the modules docker and gitlab-runner, or install the app GitLab, which
+brings all three.
 
 - **Category:** Development
 - **Runs on:** ubuntu, debian
@@ -51,6 +52,7 @@ brings everything back. For a runner on the same machine add the modules docker 
 | Mail address of root | `root_email` | string |  | For the first run only |
 | Visitors may create an account | `sign_up` | bool | `false` |  |
 | SSH port in the addresses of repositories | `ssh_port` | int | `0` | 0 = the SSH port of the machine; change it when a router forwards another one |
+| Host in the SSH addresses of repositories | `ssh_host` | string |  | Empty = the name in the address. machine = this machine's IP address, for a reverse proxy that does not forward SSH |
 | Address of the container registry | `registry_url` | string |  | Empty = off. Docker only accepts https:// without further settings |
 | Port of the registry behind the reverse proxy | `registry_port` | int | `5050` |  |
 | Use of memory | `memory` | choice: auto, small, full | `"auto"` | small = GitLab's settings for small machines, auto = small below 12 GB |

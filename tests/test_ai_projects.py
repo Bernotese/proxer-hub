@@ -10,9 +10,9 @@ from types import SimpleNamespace
 
 import pytest
 import yaml
-from proxer.engine.modules import build_step, check_inputs, make_env
+from proxer.engine.modules import build_step, check_inputs, make_env, order_modules
 
-from helpers import ROOT, hub_modules, hub_set
+from helpers import ROOT, hub_app, hub_modules
 from test_base_modules import ctx, step
 
 SCRIPT = ROOT / "modules/ai-projects/files/proxer-ai-projects"
@@ -551,8 +551,46 @@ def test_docker_sandboxes_runs_as_the_user_of_hermes(machine, given, user):
     assert f"User={user}\n" in unit
 
 
-def test_the_set_brings_a_machine_that_can_run_vms():
-    s = hub_set("ai-host")
-    image = yaml.safe_load((ROOT / "images" / f"{s['images'][0]}.yaml").read_text())
-    assert image["cpu"] == "host" and image["vm_defaults"]["modules"] == s["modules"]
+# --- the app set and its image ----------------------------------------------------------------------
+DOCKER = {"stored": ("docker_token",), "docker_id": "janedoe"}
+
+
+def test_the_app_is_all_three_modules():
+    found, errors = hub_app("ai-host", **DOCKER)
+    keys = [m.key for m in found.modules]
+    assert errors == [] and keys == ["docker-sandboxes", "hermes-agent", "ai-projects"] and not found.shared
+    assert order_modules(keys[::-1], hub_modules())[1] == []
+    assert all(hub_modules()[k].remove for k in keys)
+    boxes, hermes, projects = (m.inputs for m in found.modules)
+    assert boxes["docker_id"] == "janedoe" and boxes["docker_token"] == "${secret:inputs/_app.ai-host/docker_token}"
+    assert hermes["webapp"] == "network" and hermes["port"] == 9120 and hermes["public_url"] == ""
+    assert hermes["webapp_password"].startswith("${secret:inputs/_app.ai-host/webapp_password|generate,")
+    assert projects["claude_token"] == projects["claude_api_key"] == projects["openai_api_key"] == ""
+
+
+def test_the_app_with_answers_and_an_address():
+    found, errors = hub_app(
+        "ai-host", ("docker_token", "claude_token"),
+        {"name": "ai.example.com", "proxy": "npm", "certificate": "certs/wildcard"}, docker_id="janedoe",
+        projects="webshop 4 8\nblog", port=9200, trusted_proxies=["10.0.0.2"], provider="anthropic")
+    boxes, hermes, projects = (m.inputs for m in found.modules)
+    assert errors == [] and hermes["public_url"] == "https://ai.example.com"
+    assert hermes["port"] == 9200 and hermes["trusted_proxies"] == ["10.0.0.2"]
+    assert projects["projects"] == "webshop 4 8\nblog" and projects["provider"] == "anthropic"
+    assert projects["claude_token"] == "${secret:inputs/_app.ai-host/claude_token}" and projects["openai_api_key"] == ""
+
+
+def test_the_app_wants_a_docker_account_and_good_answers():
+    errors = "\n".join(hub_app("ai-host")[1])
+    assert "Docker ID is required" in errors and "Docker access token is required" in errors
+    assert hub_app("ai-host", **DOCKER, projects="Web Shop")[1]
+    assert hub_app("ai-host", **DOCKER, claude_token="sk-ant-api03-abcdefgh")[1]  # a key is no token
+
+
+def test_the_image_for_the_app():
+    """CPU type host and enough of everything, but no modules: with them in the machine's list the app is refused."""
+    image = yaml.safe_load((ROOT / "images/ubuntu-24.04-ai-host.yaml").read_text())
+    machine = yaml.safe_load((ROOT / "app-sets/ai-host/set.yaml").read_text())["machine"]
+    assert image["cpu"] == "host" and image["vm_defaults"] == {
+        "cores": machine["cores"], "memory_mb": machine["memory_mb"], "disk_gb": machine["root_gb"]}
     assert image["url"] == yaml.safe_load((ROOT / "images/ubuntu-24.04.yaml").read_text())["url"]

@@ -27,8 +27,8 @@ notes: |
 category: Development
 icon: activity
 homepage: https://docs.gitlab.com/runner/
-version: 1.0.0
-min_proxer: 0.13.0
+version: 1.0.1
+min_proxer: 0.16.0
 order: 60
 inputs:
   url: {type: string, default: "", label: Address of GitLab, placeholder: "https://gitlab.example.com",
