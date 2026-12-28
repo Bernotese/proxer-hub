@@ -1,0 +1,164 @@
+id: alloy
+name: Alloy
+description: Grafana Alloy sends the metrics and logs of a machine to Prometheus and Loki.
+notes: |
+  Installs Grafana Alloy from apt.grafana.com and writes /etc/alloy/config.alloy. Put it on every
+  machine you want to watch. It sends
+
+  - metrics of the machine (CPU, memory, disks, network) to Prometheus, the same ones as the Node
+  exporter module, so a machine needs only one of the two;
+
+  - the journal of the machine, every service and the kernel, to Loki; on request also log files and
+  the output of Docker containers.
+
+  On the machine that has the modules Prometheus and Loki too, there is nothing to fill in: Alloy uses
+  127.0.0.1:9090 and 127.0.0.1:3100. Fill in the URLs there only when these listen on another port or
+  address, or when Prometheus has an "External URL" with a path. On every other machine give the URLs
+  of the server, e.g. http://monitor.lab:9090 and http://monitor.lab:3100. A URL that is left empty
+  switches that half off; with both empty the module stops with a message.
+
+  Prometheus takes metrics only when its module takes them from other machines (its input "Take
+  metrics from other machines"). That is so by itself when Alloy is on the server as well.
+
+  Everything carries the label `instance` with the name of the machine in Proxer. Metrics have
+  `job="node"`; logs have `unit` and `level` (journal), `container` (Docker) or `filename` (files), and
+  `service_name` with whichever of them it is. Unit names with a number that is new every time, such
+  as session-12.scope, are shortened, so Loki does not get a new log stream for each.
+
+  The new configuration is checked with `alloy validate` before it is used. Alloy restarts when it
+  changes, and goes on where it stopped: at the first start it reads the last 24 hours of the journal.
+  While Prometheus or Loki cannot be reached it keeps trying and catches up later (metrics of about
+  the last two hours).
+
+  Alloy runs as the user alloy, which may read the journal and the files of the group adm (most of
+  /var/log). For other log files give that user the right to read them; the check "Log files" says
+  which ones it cannot read. "Logs of Docker containers" puts the user into the group docker. That
+  group can start any container and so do everything root can: whoever takes over Alloy then has the
+  machine. That is why it is off by default.
+
+  Alloy opens no port to the network. Its own web page, which shows what it does, is on 127.0.0.1:12345.
+
+  Removing the module takes Alloy off the machine. What it has sent stays in Prometheus and Loki,
+  and its own notes on how far it has read stay in /var/lib/alloy. The repository apt.grafana.com stays,
+  Grafana and Loki use it too.
+category: Monitoring
+icon: activity
+homepage: https://grafana.com/docs/alloy/latest/
+version: 1.0.0
+min_proxer: 0.13.0
+inputs:
+  prometheus_url: {type: string, default: "", label: Prometheus URL, placeholder: "http://monitor.lab:9090",
+                   help: "Empty = Prometheus on this machine; without one, no metrics are sent",
+                   pattern: "(https?://[A-Za-z0-9._~:/-]+)?"}
+  loki_url: {type: string, default: "", label: Loki URL, placeholder: "http://monitor.lab:3100",
+             help: "Empty = Loki on this machine; without one, no logs are sent",
+             pattern: "(https?://[A-Za-z0-9._~:/-]+)?"}
+  scrape_interval: {type: string, default: 30s, label: Measure every, pattern: "[1-9][0-9]*(s|m)"}
+  log_files: {type: list, default: [], label: Further log files, help: "Paths, * is allowed, e.g. /var/log/nginx/*.log",
+              pattern: "/[A-Za-z0-9_.@/*-]+"}
+  docker_logs: {type: bool, default: false, label: Logs of Docker containers,
+                help: "Gives Alloy access to Docker, which is as good as root on this machine"}
+  port: {type: int, default: 12345, min: 1024, max: 65535, label: Port of Alloy's own page, help: "On 127.0.0.1 only"}
+  extra_config: {type: text, default: "", label: Extra configuration,
+                 help: "Alloy components, added as they are; send to prometheus.remote_write.proxer.receiver or loki.write.proxer.receiver"}
+steps:
+  - name: Somewhere to send to
+    when: not (inputs.prometheus_url or inputs.loki_url or 'prometheus' in vm.machine_modules or 'loki' in vm.machine_modules)
+    command:
+      cmd: |
+        echo "Alloy does not know where to send: fill in Prometheus URL or Loki URL, or put the modules prometheus and loki on this machine" >&2
+        exit 1
+  - name: Prerequisites
+    package: {name: [ca-certificates, curl]}
+  - name: Grafana repository
+    apt_repo:
+      name: grafana
+      key_url: https://apt.grafana.com/gpg.key
+      uri: https://apt.grafana.com
+      suites: stable
+      components: [main]
+  - name: Alloy
+    package: {name: alloy}
+  - name: Access to Docker
+    when: inputs.docker_logs
+    command:
+      cmd: |
+        if ! getent group docker >/dev/null; then
+          echo "there is no Docker on this machine: add the module docker or switch off Logs of Docker containers" >&2
+          exit 1
+        fi
+        usermod -aG docker alloy
+      unless: id -nG alloy | grep -qw docker
+    notify: restart
+  - name: No access to Docker
+    when: not inputs.docker_logs
+    command:
+      cmd: gpasswd -d alloy docker
+      onlyif: id -nG alloy 2>/dev/null | grep -qw docker
+    notify: restart
+  - name: Start options
+    file:
+      dest: /etc/default/alloy
+      content: |
+        # Managed by Proxer (module alloy)
+        CONFIG_FILE="/etc/alloy/config.alloy"
+        CUSTOM_ARGS="--server.http.listen-addr=127.0.0.1:{{ inputs.port }} --disable-reporting"
+        RESTART_ON_UPGRADE=true
+    notify: restart
+  - name: New configuration
+    template: {src: config.alloy.j2, dest: /etc/alloy/config.alloy.proxer, owner: root, group: alloy, mode: "0640"}
+  - name: Configuration checked and in place
+    command:
+      cmd: |
+        new=/etc/alloy/config.alloy.proxer
+        if ! out=$(alloy validate "$new" 2>&1); then
+          echo "Alloy rejected the new configuration, the old one stays: $(printf '%s\n' "$out" | head -n 20)" >&2
+          exit 1
+        fi
+        install -m 0640 -o root -g alloy "$new" /etc/alloy/config.alloy
+      unless: cmp -s /etc/alloy/config.alloy.proxer /etc/alloy/config.alloy
+    notify: restart
+  - name: Alloy running
+    service: {name: alloy, state: started, enabled: true}
+handlers:
+  restart:
+    service: {name: alloy, state: restarted}
+checks:
+  - name: Alloy is running
+    http: "http://127.0.0.1:{{ inputs.port }}/-/ready"
+    expect: 200
+    wait: 120
+  - name: Metrics arrive in Prometheus
+    when: inputs.prometheus_url or 'prometheus' in vm.machine_modules
+    http: "{{ (inputs.prometheus_url or 'http://127.0.0.1:9090').rstrip('/') }}/api/v1/query?query={{ ('count(node_time_seconds{instance=\"' ~ vm.name ~ '\"})') | urlencode }}"
+    expect: 200
+    contains: '"value":'
+    isolated: false
+    wait: 180
+  - name: Loki can be reached
+    when: inputs.loki_url or 'loki' in vm.machine_modules
+    http: "{{ (inputs.loki_url or 'http://127.0.0.1:3100').rstrip('/') }}/ready"
+    expect: 200
+    isolated: false
+    wait: 120
+  - name: Log files
+    when: inputs.log_files | length > 0
+    command: |
+      for f in {{ inputs.log_files | join(' ') }}; do
+        [ -e "$f" ] || continue
+        setpriv --reuid alloy --regid alloy --init-groups test -r "$f" || { echo "the user alloy may not read $f"; exit 1; }
+      done
+remove:
+  - name: Alloy stopped
+    command:
+      cmd: systemctl disable --now alloy
+      onlyif: systemctl is-active --quiet alloy || systemctl is-enabled --quiet alloy
+  - name: No access to Docker
+    command:
+      cmd: gpasswd -d alloy docker
+      onlyif: id -nG alloy 2>/dev/null | grep -qw docker
+  - name: Alloy
+    package: {name: alloy, state: absent}
+  - name: Configuration
+    loop: [/etc/alloy/config.alloy, /etc/alloy/config.alloy.proxer, /etc/default/alloy]
+    file: {dest: "{{ item }}", state: absent}

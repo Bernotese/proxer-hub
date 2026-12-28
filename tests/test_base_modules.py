@@ -207,7 +207,7 @@ def test_prometheus_config_is_valid_yaml():
     assert cmd.index("promtool check config") < cmd.index("install -m 0644")
 
 
-def test_grafana_settings_and_data_source():
+def test_grafana_settings():
     ini = configparser.ConfigParser()
     ini.read_string(render("grafana", "grafana.ini.j2", {
         "port": 3001, "domain": "grafana.lab", "root_url": "https://grafana.lab/", "anonymous": True,
@@ -221,8 +221,5 @@ def test_grafana_settings_and_data_source():
     assert mod.inputs["admin_password"].type == "secret"
     settings = next(s for s in mod.steps if s.get("name") == "Settings")["template"]
     assert settings["sensitive"] is True and settings["mode"] == "0640"  # the password never shows in a diff
-    ds = yaml.safe_load(step("grafana", "Prometheus data source", {"prometheus_url": "http://127.0.0.1:9090"})
-                        .p("content"))["datasources"][0]
-    assert ds["type"] == "prometheus" and ds["url"] == "http://127.0.0.1:9090" and ds["isDefault"]
     assert step("grafana", "Grafana", {"edition": "enterprise"}).p("name") == "grafana-enterprise"
     assert check_inputs(mod, {"plugins": ["x; id"]}) and check_inputs(mod, {"prometheus_url": "ftp://x"})

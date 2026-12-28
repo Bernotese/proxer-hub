@@ -1,0 +1,362 @@
+{
+ "uid": "proxer-logs",
+ "title": "Logs",
+ "description": "The logs of the machines, by machine, service and level, with a search.",
+ "tags": [
+  "proxer"
+ ],
+ "schemaVersion": 39,
+ "version": 1,
+ "editable": false,
+ "graphTooltip": 1,
+ "refresh": "1m",
+ "time": {
+  "from": "now-1h",
+  "to": "now"
+ },
+ "timezone": "browser",
+ "templating": {
+  "list": [
+   {
+    "name": "loki",
+    "label": "Loki",
+    "type": "datasource",
+    "query": "loki",
+    "current": {},
+    "hide": 0,
+    "refresh": 1,
+    "regex": "",
+    "options": []
+   },
+   {
+    "name": "machine",
+    "label": "Machine",
+    "type": "query",
+    "datasource": {
+     "type": "loki",
+     "uid": "${loki}"
+    },
+    "query": {
+     "label": "instance",
+     "refId": "machine",
+     "stream": "",
+     "type": 1
+    },
+    "refresh": 2,
+    "sort": 5,
+    "multi": true,
+    "includeAll": true,
+    "allValue": ".+",
+    "current": {
+     "selected": true,
+     "text": [
+      "All"
+     ],
+     "value": [
+      "$__all"
+     ]
+    },
+    "hide": 0,
+    "regex": "",
+    "options": []
+   },
+   {
+    "name": "service",
+    "label": "Unit, container or file",
+    "type": "query",
+    "datasource": {
+     "type": "loki",
+     "uid": "${loki}"
+    },
+    "query": {
+     "label": "service_name",
+     "refId": "service",
+     "stream": "{instance=~\"$machine\"}",
+     "type": 1
+    },
+    "refresh": 2,
+    "sort": 5,
+    "multi": true,
+    "includeAll": true,
+    "allValue": ".*",
+    "current": {
+     "selected": true,
+     "text": [
+      "All"
+     ],
+     "value": [
+      "$__all"
+     ]
+    },
+    "hide": 0,
+    "regex": "",
+    "options": []
+   },
+   {
+    "name": "level",
+    "label": "Level",
+    "type": "query",
+    "datasource": {
+     "type": "loki",
+     "uid": "${loki}"
+    },
+    "query": {
+     "label": "level",
+     "refId": "level",
+     "stream": "{instance=~\"$machine\"}",
+     "type": 1
+    },
+    "refresh": 2,
+    "sort": 5,
+    "multi": true,
+    "includeAll": true,
+    "allValue": ".*",
+    "current": {
+     "selected": true,
+     "text": [
+      "All"
+     ],
+     "value": [
+      "$__all"
+     ]
+    },
+    "hide": 0,
+    "regex": "",
+    "options": []
+   },
+   {
+    "name": "search",
+    "label": "Search",
+    "type": "textbox",
+    "query": "",
+    "current": {
+     "text": "",
+     "value": ""
+    },
+    "hide": 0,
+    "options": []
+   }
+  ]
+ },
+ "links": [
+  {
+   "type": "link",
+   "title": "Machines",
+   "icon": "dashboard",
+   "url": "/d/proxer-machines",
+   "includeVars": false,
+   "keepTime": true
+  }
+ ],
+ "annotations": {
+  "list": []
+ },
+ "panels": [
+  {
+   "type": "timeseries",
+   "title": "Lines over time",
+   "description": "By level. Logs without a level, such as files and containers, count as \"none\".",
+   "gridPos": {
+    "x": 0,
+    "y": 0,
+    "w": 24,
+    "h": 7
+   },
+   "datasource": {
+    "type": "loki",
+    "uid": "${loki}"
+   },
+   "fieldConfig": {
+    "defaults": {
+     "unit": "short",
+     "decimals": 0,
+     "min": 0,
+     "color": {
+      "mode": "palette-classic"
+     },
+     "custom": {
+      "drawStyle": "bars",
+      "fillOpacity": 80,
+      "lineWidth": 0,
+      "stacking": {
+       "mode": "normal",
+       "group": "A"
+      }
+     }
+    },
+    "overrides": [
+     {
+      "matcher": {
+       "id": "byRegexp",
+       "options": "emerg|alert|crit"
+      },
+      "properties": [
+       {
+        "id": "color",
+        "value": {
+         "mode": "fixed",
+         "fixedColor": "dark-red"
+        }
+       }
+      ]
+     },
+     {
+      "matcher": {
+       "id": "byRegexp",
+       "options": "error"
+      },
+      "properties": [
+       {
+        "id": "color",
+        "value": {
+         "mode": "fixed",
+         "fixedColor": "red"
+        }
+       }
+      ]
+     },
+     {
+      "matcher": {
+       "id": "byRegexp",
+       "options": "warning"
+      },
+      "properties": [
+       {
+        "id": "color",
+        "value": {
+         "mode": "fixed",
+         "fixedColor": "orange"
+        }
+       }
+      ]
+     },
+     {
+      "matcher": {
+       "id": "byRegexp",
+       "options": "notice"
+      },
+      "properties": [
+       {
+        "id": "color",
+        "value": {
+         "mode": "fixed",
+         "fixedColor": "blue"
+        }
+       }
+      ]
+     },
+     {
+      "matcher": {
+       "id": "byRegexp",
+       "options": "info"
+      },
+      "properties": [
+       {
+        "id": "color",
+        "value": {
+         "mode": "fixed",
+         "fixedColor": "light-blue"
+        }
+       }
+      ]
+     },
+     {
+      "matcher": {
+       "id": "byRegexp",
+       "options": "debug"
+      },
+      "properties": [
+       {
+        "id": "color",
+        "value": {
+         "mode": "fixed",
+         "fixedColor": "#8e8e8e"
+        }
+       }
+      ]
+     },
+     {
+      "matcher": {
+       "id": "byRegexp",
+       "options": "none"
+      },
+      "properties": [
+       {
+        "id": "color",
+        "value": {
+         "mode": "fixed",
+         "fixedColor": "#b7b7b7"
+        }
+       }
+      ]
+     }
+    ]
+   },
+   "options": {
+    "legend": {
+     "displayMode": "list",
+     "placement": "bottom",
+     "showLegend": true
+    },
+    "tooltip": {
+     "mode": "multi",
+     "sort": "desc"
+    }
+   },
+   "targets": [
+    {
+     "refId": "A",
+     "datasource": {
+      "type": "loki",
+      "uid": "${loki}"
+     },
+     "queryType": "range",
+     "expr": "sum by (level) (count_over_time({instance=~\"$machine\", service_name=~\"$service\", level=~\"$level\"} |~ `(?i)${search:regex}` | label_format level=`{{if .level}}{{.level}}{{else}}none{{end}}` [$__auto]))",
+     "legendFormat": "{{level}}"
+    }
+   ],
+   "id": 1
+  },
+  {
+   "type": "logs",
+   "title": "Logs",
+   "gridPos": {
+    "x": 0,
+    "y": 7,
+    "w": 24,
+    "h": 20
+   },
+   "datasource": {
+    "type": "loki",
+    "uid": "${loki}"
+   },
+   "fieldConfig": {
+    "defaults": {},
+    "overrides": []
+   },
+   "options": {
+    "showTime": true,
+    "wrapLogMessage": true,
+    "enableLogDetails": true,
+    "sortOrder": "Descending",
+    "dedupStrategy": "none",
+    "prettifyLogMessage": false,
+    "showLabels": false,
+    "showCommonLabels": false
+   },
+   "targets": [
+    {
+     "refId": "A",
+     "datasource": {
+      "type": "loki",
+      "uid": "${loki}"
+     },
+     "queryType": "range",
+     "expr": "{instance=~\"$machine\", service_name=~\"$service\", level=~\"$level\"} |~ `(?i)${search:regex}`",
+     "maxLines": 1000
+    }
+   ],
+   "id": 2
+  }
+ ]
+}
