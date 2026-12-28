@@ -15,6 +15,9 @@ Use either this module or the Firewall (ufw) module for the router's own ports, 
 Proxer configures the LAN machines through the router: list Proxer's address (e.g.
 192.168.1.20/32) under "Allowed from the WAN", or it cannot reach them any more.
 
+Removing the module takes its rules and their service away: the machine then forwards everything again, and its own
+ports are open to both sides. nftables stays installed.
+
 - **Category:** Network
 - **Runs on:** ubuntu, debian
 - **Needs:** [router](../router)
@@ -41,3 +44,10 @@ Proxer configures the LAN machines through the router: list Proxer's address (e.
 Proxer checks this on the machine after every run and then every few minutes:
 
 - Rules loaded
+
+## Removal
+
+What a run does to take it off a machine:
+
+1. Firewall rules unloaded
+2. Rules and their service

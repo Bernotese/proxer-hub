@@ -30,6 +30,9 @@ container, and with the router firewall on, list Proxer's address under "Allowed
 Interfaces: "0" and "1" are card numbers of the machine (matched by MAC address on the guest),
 or give interface names such as ens18.
 
+Removing the module takes the rules, their service and the ufw rule away. Forwarding is switched off at once, or with
+the next restart when Docker, virtual machines or a VPN on the machine use it too. nftables stays installed.
+
 - **Category:** Network
 - **Runs on:** ubuntu, debian
 
@@ -58,3 +61,13 @@ or give interface names such as ens18.
 Proxer checks this on the machine after every run and then every few minutes:
 
 - Routing and NAT
+
+## Removal
+
+What a run does to take it off a machine:
+
+1. NAT rules unloaded
+2. Rules and their service
+3. Forwarding not at boot any more
+4. Forwarding off (unless bridges or tunnels of other software use it)
+5. ufw rule for the LAN

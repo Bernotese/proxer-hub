@@ -14,9 +14,12 @@ notes: |
 
   Proxer configures the LAN machines through the router: list Proxer's address (e.g.
   192.168.1.20/32) under "Allowed from the WAN", or it cannot reach them any more.
+
+  Removing the module takes its rules and their service away: the machine then forwards everything again, and its own
+  ports are open to both sides. nftables stays installed.
 category: Network
 icon: shield
-version: 1.1.0
+version: 1.2.0
 min_proxer: 0.13.0
 order: 22
 requires: [router]
@@ -68,3 +71,12 @@ handlers:
     command: {cmd: nft -c -f /etc/proxer/router-firewall.nft && systemctl daemon-reload && systemctl reload-or-restart proxer-router-firewall}
 checks:
   - {name: Rules loaded, command: nft list table inet proxer_router_fw >/dev/null}
+remove:
+  - name: Firewall rules unloaded
+    command:
+      cmd: systemctl disable --now proxer-router-firewall
+      onlyif: systemctl is-active --quiet proxer-router-firewall || systemctl is-enabled --quiet proxer-router-firewall
+  - name: Rules and their service
+    loop: [/etc/systemd/system/proxer-router-firewall.service, /etc/proxer/router-firewall.nft]
+    file: {dest: "{{ item }}", state: absent}
+    notify: units

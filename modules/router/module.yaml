@@ -29,9 +29,12 @@ notes: |
   container, and with the router firewall on, list Proxer's address under "Allowed from the WAN".
   Interfaces: "0" and "1" are card numbers of the machine (matched by MAC address on the guest),
   or give interface names such as ens18.
+
+  Removing the module takes the rules, their service and the ufw rule away. Forwarding is switched off at once, or with
+  the next restart when Docker, virtual machines or a VPN on the machine use it too. nftables stays installed.
 category: Network
 icon: network
-version: 1.1.0
+version: 1.2.0
 min_proxer: 0.13.0
 order: 20
 inputs:
@@ -105,3 +108,26 @@ checks:
     command: >-
       [ "$(sysctl -n net.ipv4.ip_forward)" = 1 ] || { echo "IPv4 forwarding is off"; exit 1; };
       nft list table inet proxer_router >/dev/null
+remove:
+  - name: NAT rules unloaded
+    command:
+      cmd: systemctl disable --now proxer-router
+      onlyif: systemctl is-active --quiet proxer-router || systemctl is-enabled --quiet proxer-router
+  - name: Rules and their service
+    loop: [/etc/systemd/system/proxer-router.service, /etc/proxer/router.nft]
+    file: {dest: "{{ item }}", state: absent}
+    notify: units
+  - name: Forwarding not at boot any more
+    file: {dest: /etc/sysctl.d/90-proxer-router.conf, state: absent}
+  - name: Forwarding off (unless bridges or tunnels of other software use it)
+    command:
+      cmd: sysctl -q -w net.ipv4.ip_forward=0
+      onlyif: >-
+        [ "$(sysctl -n net.ipv4.ip_forward)" = 1 ]
+        && ! grep -rqsE '^[[:space:]]*net[./]ipv4[./]ip_forward[[:space:]]*=[[:space:]]*1' /etc/sysctl.conf /etc/sysctl.d
+        && ! ls -d /sys/class/net/*/bridge /sys/class/net/*/tun_flags >/dev/null 2>&1
+        && ! ip link show type wireguard 2>/dev/null | grep -q .
+  - name: ufw rule for the LAN
+    command:
+      cmd: ufw route delete allow in on {{ nic(inputs.lan) | quote }} out on {{ nic(inputs.wan) | quote }}
+      onlyif: command -v ufw >/dev/null 2>&1 && ufw show added | grep -qxF {{ ('ufw route allow in on ' ~ nic(inputs.lan) ~ ' out on ' ~ nic(inputs.wan)) | quote }}

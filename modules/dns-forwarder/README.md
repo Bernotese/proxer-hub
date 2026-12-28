@@ -15,6 +15,10 @@ The configuration is /etc/dnsmasq.d/proxer-dns.conf. dnsmasq listens on that int
 does not clash with systemd-resolved on 127.0.0.53. With the firewall module (ufw) on the machine,
 DNS is allowed on the interface.
 
+Removing the module takes its configuration away. dnsmasq goes on when the DHCP server module or a configuration of
+your own uses it, else it is switched off; the package stays. The DHCP server goes on telling machines to ask this one
+for names until it is set up again (run the modules of the machine; an app does it by itself).
+
 - **Category:** Network
 - **Runs on:** ubuntu, debian
 - **Ports:** 53/udp (DNS), 53/tcp (DNS)
@@ -43,3 +47,11 @@ DNS is allowed on the interface.
 Proxer checks this on the machine after every run and then every few minutes:
 
 - DNS answers
+
+## Removal
+
+What a run does to take it off a machine:
+
+1. DNS configuration
+2. dnsmasq off (unless something else has configured it)
+3. ufw rule for DNS

@@ -14,9 +14,13 @@ notes: |
   The configuration is /etc/dnsmasq.d/proxer-dns.conf. dnsmasq listens on that interface only, so it
   does not clash with systemd-resolved on 127.0.0.53. With the firewall module (ufw) on the machine,
   DNS is allowed on the interface.
+
+  Removing the module takes its configuration away. dnsmasq goes on when the DHCP server module or a configuration of
+  your own uses it, else it is switched off; the package stays. The DHCP server goes on telling machines to ask this one
+  for names until it is set up again (run the modules of the machine; an app does it by itself).
 category: Network
 icon: globe
-version: 1.1.0
+version: 1.2.0
 min_proxer: 0.13.0
 order: 23
 ports:
@@ -66,6 +70,14 @@ handlers:
       cmd: |
         dnsmasq --test --conf-file=/etc/dnsmasq.conf --conf-dir=/etc/dnsmasq.d,.dpkg-dist,.dpkg-old,.dpkg-new
         systemctl restart dnsmasq
+  dnsmasq-rest:  # after a removal: only when somebody else still uses it
+    command:
+      cmd: |
+        if systemctl is-active --quiet dnsmasq; then
+          dnsmasq --test --conf-file=/etc/dnsmasq.conf --conf-dir=/etc/dnsmasq.d,.dpkg-dist,.dpkg-old,.dpkg-new
+          systemctl reset-failed dnsmasq  # several restarts within seconds are fine here
+          systemctl restart dnsmasq
+        fi
 checks:
   # A DNS question for "localhost" over UDP, on the address the network uses; any reply to it counts
   - name: DNS answers
@@ -73,3 +85,18 @@ checks:
       exec 3<>/dev/udp/{{ nic_address(inputs.interface) | ip_address }}/53 &&
       printf '\x12\x34\x01\x00\x00\x01\x00\x00\x00\x00\x00\x00\x09localhost\x00\x00\x01\x00\x01' >&3 &&
       [ "$(head -c 2 <&3 | od -An -tx1 | tr -d ' ')" = 1234 ]
+remove:
+  - name: DNS configuration
+    file: {dest: /etc/dnsmasq.d/proxer-dns.conf, state: absent}
+    notify: dnsmasq-rest
+  - name: dnsmasq off (unless something else has configured it)
+    # without any configuration it would answer on every interface
+    command:
+      cmd: systemctl disable --now dnsmasq
+      onlyif: >-
+        ! find /etc/dnsmasq.d -type f ! -name README ! -name '*.dpkg-*' | grep -q .
+        && { systemctl is-active --quiet dnsmasq || systemctl is-enabled --quiet dnsmasq; }
+  - name: ufw rule for DNS
+    command:
+      cmd: ufw delete allow in on {{ nic(inputs.interface) | quote }} to any port 53
+      onlyif: command -v ufw >/dev/null 2>&1 && ufw show added | grep -qxF {{ ('ufw allow in on ' ~ nic(inputs.interface) ~ ' to any port 53') | quote }}

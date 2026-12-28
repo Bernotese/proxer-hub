@@ -10,9 +10,11 @@ notes: |
   The Router firewall module lets forwarded ports through by itself. With the Firewall (ufw) module
   on the router, this module adds the `ufw route allow` rule each forward needs. Forwards taken out
   of the list stop working at once; their ufw route rule stays until you delete it on the machine.
+
+  Removing the module takes its rules, their service and the ufw route rules of the forwards in the list away.
 category: Network
 icon: network
-version: 1.1.0
+version: 1.2.0
 min_proxer: 0.13.0
 order: 23
 requires: [router]
@@ -74,3 +76,25 @@ handlers:
     command: {cmd: nft -c -f /etc/proxer/port-forward.nft && systemctl daemon-reload && systemctl reload-or-restart proxer-port-forward}
 checks:
   - {name: Rules loaded, command: nft list table inet proxer_portfwd >/dev/null}
+remove:
+  - name: Port forwards unloaded
+    command:
+      cmd: systemctl disable --now proxer-port-forward
+      onlyif: systemctl is-active --quiet proxer-port-forward || systemctl is-enabled --quiet proxer-port-forward
+  - name: Rules and their service
+    loop: [/etc/systemd/system/proxer-port-forward.service, /etc/proxer/port-forward.nft]
+    file: {dest: "{{ item }}", state: absent}
+    notify: units
+  - name: ufw rules of the port forwards
+    loop: "{{ inputs.forwards }}"
+    command:
+      cmd: >-
+        ufw route delete allow in on {{ nic(inputs.wan) | quote }} out on {{ nic(inputs.lan) | quote }}
+        to {{ item.split('=')[1].split(':')[0] | quote }}
+        port {{ (item.split('=')[1].split(':') + [item.split('=')[0].split('/')[0]])[1] | quote }}
+        proto {{ (item.split('=')[0].split('/') + ['tcp'])[1] | quote }}
+      onlyif: >-
+        command -v ufw >/dev/null 2>&1 && ufw show added | grep -qxF {{ ('ufw route allow in on ' ~ nic(inputs.wan)
+        ~ ' out on ' ~ nic(inputs.lan) ~ ' to ' ~ item.split('=')[1].split(':')[0]
+        ~ ' port ' ~ (item.split('=')[1].split(':') + [item.split('=')[0].split('/')[0]])[1]
+        ~ ' proto ' ~ (item.split('=')[0].split('/') + ['tcp'])[1]) | quote }}
