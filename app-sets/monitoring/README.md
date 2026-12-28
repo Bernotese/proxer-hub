@@ -20,7 +20,8 @@ time to keep them need more.
 Removing the app takes all four programs off the machine. Metrics, logs, users and dashboards stay in /var/lib/prometheus,
 /var/lib/loki and /var/lib/grafana. An app with the same id brings everything back.
 
-A machine that has one of the modules prometheus, loki, grafana and alloy in its own module list cannot get this app.
+If the machine has one of the modules prometheus, loki, grafana and alloy in its own module list, Proxer 0.25.0 and newer
+can make it part of the app. Older versions cannot set up the app there.
 
 - **Category:** Monitoring
 - **Modules:** [prometheus](../../modules/prometheus), [loki](../../modules/loki), [grafana](../../modules/grafana), [alloy](../../modules/alloy)

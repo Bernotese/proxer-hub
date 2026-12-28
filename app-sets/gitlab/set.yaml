@@ -1,6 +1,6 @@
 id: gitlab
 name: GitLab
-version: 1.0.0
+version: 1.0.1
 min_proxer: 0.16.0
 description: Git, issues, merge requests and CI/CD on a machine of its own, with a runner that registers itself.
 category: Development
@@ -31,8 +31,9 @@ notes: |
   Removing the app takes GitLab and the runner off the machine. Repositories, database and settings stay in
   /var/opt/gitlab and /etc/gitlab, Docker stays as well. An app with the same id brings everything back.
 
-  If the modules gitlab-ce and gitlab-runner are in your workspace already, update them on the Hub view first. A machine
-  that has them in its own module list cannot get this app.
+  If the modules gitlab-ce and gitlab-runner are in your workspace already, update them on the Hub view first. If
+  the machine has them in its own module list, Proxer 0.25.0 and newer can make them part of the app. Older versions
+  cannot set up the app there.
 machine: {cores: 4, memory_mb: 8192, root_gb: 40}
 ask:
   root_email: {type: string, default: "", label: Mail address of root, placeholder: admin@example.org,

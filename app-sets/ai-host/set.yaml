@@ -1,6 +1,6 @@
 id: ai-host
 name: AI host
-version: 1.0.0
+version: 1.0.1
 min_proxer: 0.16.0
 description: One machine for AI coding projects - each with its own sandbox (Claude Code and Codex in it) and its own Hermes agent, all in one web app.
 category: AI
@@ -42,7 +42,8 @@ notes: |
   chats, settings and the Docker sign-in stay in /home/hermes. The model keys entered here are taken away.
 
   If the modules docker-sandboxes, hermes-agent and ai-projects are in your workspace already, update them on the Hub view
-  first. A machine that has them in its own module list cannot get this app.
+  first. If the machine has them in its own module list, Proxer 0.25.0 and newer can make them part of the app. Older
+  versions cannot set up the app there.
 machine: {cores: 8, memory_mb: 16384, root_gb: 100}
 ask:
   docker_id: {type: string, required: true, label: Docker ID, pattern: "[a-zA-Z0-9]+"}

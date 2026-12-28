@@ -37,7 +37,8 @@ Removing the app stops sandboxes and agents and takes the programs' services off
 chats, settings and the Docker sign-in stay in /home/hermes. The model keys entered here are taken away.
 
 If the modules docker-sandboxes, hermes-agent and ai-projects are in your workspace already, update them on the Hub view
-first. A machine that has them in its own module list cannot get this app.
+first. If the machine has them in its own module list, Proxer 0.25.0 and newer can make them part of the app. Older
+versions cannot set up the app there.
 
 - **Category:** AI
 - **Modules:** [docker-sandboxes](../../modules/docker-sandboxes), [hermes-agent](../../modules/hermes-agent), [ai-projects](../../modules/ai-projects)
