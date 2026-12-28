@@ -1,5 +1,6 @@
 """The app sets: what every choice gives, what the hub refuses, and what the index says about them."""
 import json
+import re
 import shutil
 import sys
 from pathlib import Path
@@ -38,7 +39,7 @@ def test_containers_name_what_they_use(sid, tmp_path):
     for use in hub.database_choices(found.spec):
         c = compose_of(sid, tmp_path, use)
         named = {str(v).split(":")[0] for s in c["services"].values() for v in s.get("volumes", [])}
-        assert {v for v in named if v[0] not in "./"} == set(c["volumes"])
+        assert {v for v in named if v[0] not in "./"} == set(c.get("volumes") or {})
         env = {line.split("=")[0] for line in c["env"].splitlines()}
         used = {str(v)[2:-1] for s in c["services"].values() for v in s.get("environment", {}).values()
                 if str(v).startswith("${")}
@@ -65,6 +66,30 @@ def test_immich_without_machine_learning(tmp_path):
     full, small = compose_of("immich", tmp_path), compose_of("immich", tmp_path, machine_learning=False)
     assert set(full["services"]) - set(small["services"]) == {"immich-machine-learning"}
     assert small["services"]["server"]["environment"]["IMMICH_CONFIG_MACHINE_LEARNING_ENABLED"] == "false"
+
+
+def test_nginx_proxy_manager_has_no_open_setup(tmp_path):
+    """The first administrator comes from Proxer, with a generated password that is in no file but .env."""
+    c = compose_of("nginx-proxy-manager", tmp_path)
+    npm = c["services"]["npm"]
+    env = npm["environment"]
+    assert env["INITIAL_ADMIN_EMAIL"] and env["INITIAL_ADMIN_PASSWORD"] == "${ADMIN_PASSWORD}"
+    assert "ADMIN_PASSWORD=${secret:" in c["env"]
+    assert npm["ports"] == ["80:80", "443:443", "81:81"]
+    # both stay in the folder of the app when it is removed
+    assert npm["volumes"] == ["./data:/data", "./letsencrypt:/etc/letsencrypt"]
+
+
+def test_nginx_proxy_manager_ports(tmp_path):
+    c = compose_of("nginx-proxy-manager", tmp_path, http_port=8080, https_port=8443, admin_port=8081,
+                   stream_ports=["25565", "51820/udp", "5000-5010/tcp"])
+    assert c["services"]["npm"]["ports"] == ["8080:80", "8443:443", "8081:81", "25565:25565", "51820:51820/udp",
+                                             "5000-5010:5000-5010/tcp"]
+    question = hub.load_app_set(ROOT / "app-sets/nginx-proxy-manager", tmp_path).spec.ask["stream_ports"]
+    good = ("1", "25565", "51820/udp", "5000-5010/tcp", "65535", "60000-65535/udp")
+    bad = ("127.0.0.1:22", "80:81", "53/sctp", '1"', "0", "65536", "99999/udp", "65536-65537", "5000-65536/tcp")
+    assert all(re.fullmatch(question.pattern, p) for p in good)
+    assert not any(re.fullmatch(question.pattern, p) for p in bad)
 
 
 # --- the tools ---------------------------------------------------------------------------------------
