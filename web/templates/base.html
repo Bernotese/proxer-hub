@@ -43,6 +43,7 @@
       {% endfor %}
     </nav>
     <div class="side-foot">
+      <a class="nav-link" href="{{ docs }}">{{ ui.icon('file') }}<span>Documentation</span></a>
       <a class="nav-link" href="{{ repo }}">{{ ui.icon('code') }}<span>GitHub</span></a>
       <a class="nav-link" href="{{ proxer }}">{{ ui.icon('download') }}<span>Get Proxer</span></a>
       <div class="side-line">{{ theme_switch() }}</div>
@@ -55,7 +56,8 @@
     <footer class="foot">
       Everything here is open source under the Apache License 2.0.
       <a href="{{ repo }}#contributing-a-module">Contribute a module</a> or
-      <a href="{{ proxer }}">get Proxer</a>.
+      <a href="{{ proxer }}">get Proxer</a>. How to use the hub is in the
+      <a href="{{ docs }}software/hub/">documentation</a>.
       Product names and logos belong to their owners, who do not endorse this site.
       <a href="{{ root }}logos/">About the logos</a>
     </footer>
