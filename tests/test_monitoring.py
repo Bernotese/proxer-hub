@@ -172,6 +172,12 @@ def test_alloy_sends_only_what_has_a_target():
     assert "127.0.0.1" not in config(URLS, on=SET)
 
 
+@pytest.mark.parametrize("interval, timeout", [("30s", "10s"), ("5s", "5s"), ("1m", "10s")])
+def test_the_timeout_fits_into_the_interval(interval, timeout):
+    text = config({**URLS, "scrape_interval": interval})
+    assert f'scrape_interval = "{interval}"\n  scrape_timeout  = "{timeout}"' in text
+
+
 def test_alloy_needs_somewhere_to_send_to():
     assert "Somewhere to send to" in wanted("alloy")
     assert "Somewhere to send to" not in wanted("alloy", {"loki_url": "http://m.lab"})
@@ -223,6 +229,8 @@ def test_checks_ask_where_the_data_goes():
                                                               "node_time_seconds%7Binstance%3D%22web01%22%7D%29")
     assert there["Metrics arrive in Prometheus"]["target"].startswith("http://monitor.lab:9090/api/v1/query?")
     assert there["Loki can be reached"]["target"] == "http://monitor.lab:3100/ready" and "Log files" in there
+    # without Loki no file is read, so nobody has to be able to read it
+    assert "Log files" not in asked({"prometheus_url": "http://m.lab", "log_files": ["/var/log/a.log"]}, ["alloy"])
     assert list(asked({"loki_url": "http://m.lab"}, ["alloy"])) == ["Alloy is running", "Loki can be reached"]
 
 
@@ -282,6 +290,17 @@ def test_a_url_that_is_filled_in_always_counts(sources):
     url = "http://monitor.lab:9090"
     assert sources(url, "none", [("Prometheus", 1, 0)])[1] == [("Prometheus", url, True)]
     assert sources("none", "http://monitor.lab:3100")[1] == [("Loki", "http://monitor.lab:3100", True)]
+
+
+def test_sources_of_other_provisioning_files_stay(sources):
+    """Two defaults in provisioning files keep Grafana from starting."""
+    other = sources.file.with_name("mine.yaml")
+    other.write_text("datasources:\n  - name: 'Loki'\n    isDefault: false\n"
+                     "  # - name: Prometheus\n  #   isDefault: true\n")
+    assert sources("auto", "auto")[1] == [(*PROM, True)]
+    other.write_text("datasources:\n  - {name: InfluxDB, isDefault: true}\n")
+    assert sources("auto", "auto", [("InfluxDB", 1, 1)])[1] == [(*PROM, False), (*LOKI, False)]
+    assert sources("none", "http://m.lab")[1] == [("Loki", "http://m.lab", False)]
 
 
 def test_which_sources_grafana_asks_for():

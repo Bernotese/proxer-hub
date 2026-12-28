@@ -2,6 +2,7 @@
 {%- set machine = vm.name | to_json %}
 {%- set prometheus = (inputs.prometheus_url or ('http://127.0.0.1:9090' if 'prometheus' in vm.machine_modules else '')).rstrip('/') %}
 {%- set loki = (inputs.loki_url or ('http://127.0.0.1:3100' if 'loki' in vm.machine_modules else '')).rstrip('/') %}
+{%- set seconds = inputs.scrape_interval[:-1] | int * (60 if inputs.scrape_interval[-1] == 'm' else 1) %}
 logging {
   level = "warn"
 }
@@ -31,7 +32,7 @@ discovery.relabel "proxer" {
 prometheus.scrape "proxer" {
   targets         = discovery.relabel.proxer.output
   scrape_interval = {{ inputs.scrape_interval | to_json }}
-  scrape_timeout  = "10s"
+  scrape_timeout  = "{{ [seconds, 10] | min }}s"
   forward_to      = [prometheus.remote_write.proxer.receiver]
 }
 

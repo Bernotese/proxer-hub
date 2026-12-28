@@ -93,9 +93,9 @@ steps:
   - name: No access to Docker
     when: not inputs.docker_logs
     command:
-      cmd: gpasswd -d alloy docker
+      # a running program keeps its groups, so restart it at once
+      cmd: gpasswd -d alloy docker && systemctl try-restart alloy
       onlyif: id -nG alloy 2>/dev/null | grep -qw docker
-    notify: restart
   - name: Start options
     file:
       dest: /etc/default/alloy
@@ -142,11 +142,13 @@ checks:
     isolated: false
     wait: 120
   - name: Log files
-    when: inputs.log_files | length > 0
+    when: inputs.log_files | length > 0 and (inputs.loki_url or 'loki' in vm.machine_modules)
     command: |
-      for f in {{ inputs.log_files | join(' ') }}; do
-        [ -e "$f" ] || continue
-        setpriv --reuid alloy --regid alloy --init-groups test -r "$f" || { echo "the user alloy may not read $f"; exit 1; }
+      for pattern in {% for path in inputs.log_files %}{{ path | quote }} {% endfor %}; do
+        for f in $pattern; do
+          [ -e "$f" ] || continue
+          setpriv --reuid alloy --regid alloy --init-groups test -r "$f" || { echo "the user alloy may not read $f"; exit 1; }
+        done
       done
 remove:
   - name: Alloy stopped

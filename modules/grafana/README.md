@@ -13,9 +13,11 @@ does not change an existing admin's password (do that in Grafana, or with
 Data sources: when the modules Prometheus and Loki are on the same machine, Grafana gets them as the
 data sources Prometheus and Loki by itself (127.0.0.1:9090 and 127.0.0.1:3100). Fill in the URLs
 when they are on another machine, or listen on another port or address. Prometheus becomes the
-default. What you made in Grafana by hand is left alone: when there is a data source of the same
-name already, or another default, the ones found by themselves step back. A URL you fill in counts
-in any case and replaces a data source of that name.
+default. What you made by hand, in Grafana or in a provisioning file of your own, is left alone: when
+there is a data source of the same name already, or another default, the ones found by themselves
+step back. A URL you fill in counts
+in any case and replaces a data source of that name. Everybody who can open Grafana can then read
+these metrics and logs, with "Read access without login" that is everybody in the network.
 
 "Dashboards for machines and logs" adds the folder Proxer with the dashboards Machines (CPU, memory,
 disks, network; needs metrics from the modules Alloy or Node exporter) and Logs (needs Loki and

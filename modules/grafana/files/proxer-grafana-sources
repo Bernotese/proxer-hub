@@ -4,11 +4,13 @@
 
 PROMETHEUS and LOKI are a URL, `auto` (the service on this machine) or `none`. `write` writes the provisioning file,
 `check` only says with its exit code whether that file is as `write` would make it.
-A data source somebody made in Grafana is never touched by `auto`: with the same name it wins, and another default stays
-the default. Grafana marks its provisioned data sources as read-only, that is how they are told apart.
+A data source of somebody else, made in Grafana or in another provisioning file, is never touched by `auto`: with the
+same name it wins, and another default stays the default. Two defaults in provisioning files would keep Grafana from
+starting. In the database, provisioned data sources are read-only, that is how those made in Grafana are told apart.
 """
 import json
 import os
+import re
 import shutil
 import sqlite3
 import sys
@@ -32,13 +34,30 @@ def by_hand():
         db.close()
 
 
+def from_files():
+    """[(name, is default)] of the data sources in the other provisioning files; read as text, PyYAML may be missing."""
+    found = []
+    folder = os.path.dirname(FILE)
+    for entry in sorted(os.listdir(folder)):
+        if entry == os.path.basename(FILE) or not entry.endswith((".yaml", ".yml")):
+            continue
+        with open(os.path.join(folder, entry), errors="replace") as f:
+            text = "\n".join(line for line in f.read().splitlines() if not line.lstrip().startswith("#"))
+        names = re.findall(r"""\bname["']?:\s*["']?([^"'#,}\n]+)""", text)
+        found += [(name.strip(), False) for name in names]
+        if re.search(r"""\bisDefault["']?:\s*["']?true""", text, re.I):
+            found.append(("", True))
+    return found
+
+
 def wanted(given):
-    own = by_hand() if "auto" in given.values() else []
+    others = by_hand() + from_files()
     sources = []
     for name, url in given.items():
-        if url == "none" or (url == "auto" and name in [n for n, _ in own]):
+        if url == "none" or (url == "auto" and name in [n for n, _ in others]):
             continue
-        default = not sources and (url != "auto" or not any(d for _, d in own))
+        filled_in = name == "Prometheus" and url != "auto"
+        default = not sources and (filled_in or not any(d for _, d in others))
         sources.append({"name": name, "type": name.lower(), "access": "proxy",
                         "url": LOCAL[name] if url == "auto" else url, "isDefault": default, "editable": False})
     if not sources:
