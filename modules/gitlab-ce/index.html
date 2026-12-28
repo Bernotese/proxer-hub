@@ -49,7 +49,7 @@
 <div class="head">
   <span class="tile c-amber"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m8 7-5 5 5 5"/><path d="m16 7 5 5-5 5"/></svg></span>
   <div>
-    <div class="title-row"><h1>GitLab CE</h1><span>1.0.0</span><span><a href="../?group=Development">Development</a></span></div>
+    <div class="title-row"><h1>GitLab CE</h1><span>1.1.0</span><span><a href="../?group=Development">Development</a></span></div>
     <p>GitLab Community Edition from GitLab&#39;s own repository - git, issues, merge requests, CI/CD and an optional container registry.</p>
   </div>
 </div>
@@ -63,7 +63,7 @@
 <p>The settings are in /etc/gitlab/proxer.rb, which the last line of /etc/gitlab/gitlab.rb loads. What you write into gitlab.rb above that line stays; the module only wins where both set the same. On a machine that already has a GitLab, enter its address here. git over SSH uses the machine&#39;s own SSH server, as the user git: if the module ssh limits who may log in, add git there.</p>
 <p>Updates come through the Updates page like all packages and take GitLab offline for some minutes. GitLab must not skip certain versions (19.2, 19.5, 19.8, 19.11, ...) and has to finish its background migrations in between. The module tells apt which versions are next, so after a long break it takes several updates, one after the other. When GitLab stays on an old version, look at Admin, Monitoring, Background migrations. Every update dumps the database first, to /var/opt/gitlab/backups.</p>
 <p>Backup: a backup of the whole machine has everything. With GitLab&#39;s own &#34;gitlab-backup create&#34; also save /etc/gitlab/gitlab-secrets.json and /etc/gitlab/gitlab.rb: they are not in it, and without the secrets file the passwords, tokens and CI variables in the database are lost.</p>
-<p>Removing the module takes GitLab off the machine and keeps all data in /var/opt/gitlab and /etc/gitlab; adding it again brings everything back. For a runner on the same machine add the modules docker and gitlab-runner, or use the module set GitLab.</p></div></div>
+<p>Removing the module takes GitLab off the machine and keeps all data in /var/opt/gitlab and /etc/gitlab; adding it again brings everything back. For a runner on the same machine add the modules docker and gitlab-runner, or install the app GitLab, which brings all three.</p></div></div>
     </section>
     <section>
       <h2>Settings</h2>
@@ -95,6 +95,9 @@
         <div class="input">
           <div class="line"><h3>SSH port in the addresses of repositories</h3><code>ssh_port</code><span>int</span></div>
 <p>0 = the SSH port of the machine; change it when a router forwards another one</p><p>Default: <code>0</code></p>        </div>
+        <div class="input">
+          <div class="line"><h3>Host in the SSH addresses of repositories</h3><code>ssh_host</code><span>string</span></div>
+<p>Empty = the name in the address. machine = this machine&#39;s IP address, for a reverse proxy that does not forward SSH</p>        </div>
         <div class="input">
           <div class="line"><h3>Address of the container registry</h3><code>registry_url</code><span>string</span></div>
 <p>Empty = off. Docker only accepts https:// without further settings</p>        </div>
@@ -319,10 +322,10 @@ file:
     <div class="cmd"><code>proxer hub install gitlab-ce</code><button class="btn" type="button" data-copy="proxer hub install gitlab-ce">Copy</button></div>
     <p>Or in Proxer under Modules, Hub.</p>
     <dl class="facts">
-<dt>Part of the set</dt><dd><a href="../../sets/#gitlab">GitLab</a></dd><dt>Ports</dt><dd><div>80/tcp Web and git over HTTP</div><div>443/tcp HTTPS with an own certificate</div><div>5050/tcp Container registry, when switched on</div></dd>      <dt>Runs on</dt><dd>Ubuntu, Debian</dd>
+<dt>Used by the app set</dt><dd><a href="../../app-sets/gitlab/">GitLab</a></dd><dt>Ports</dt><dd><div>80/tcp Web and git over HTTP</div><div>443/tcp HTTPS with an own certificate</div><div>5050/tcp Container registry, when switched on</div></dd>      <dt>Runs on</dt><dd>Ubuntu, Debian</dd>
       <dt>Needs</dt><dd>Proxer 0.13.0 or newer</dd>
       <dt>Versions</dt>
-      <dd><div><a href="../../modules/gitlab-ce/gitlab-ce-1.0.0.tar.gz">1.0.0</a><small>SHA-256 26bd81a77aba770550a31b2da300f8f72faa23ebc5b4aec27fb663227ba4e848</small></div></dd>
+      <dd><div><a href="../../modules/gitlab-ce/gitlab-ce-1.1.0.tar.gz">1.1.0</a><small>SHA-256 0f472a7309ee75e53e5128293f8daa04a622d5501a306e03cf15fe6a1f35bd42</small></div><div><a href="../../modules/gitlab-ce/gitlab-ce-1.0.0.tar.gz">1.0.0</a></div></dd>
       <dt>More</dt>
       <dd><a href="https://github.com/Bernotese/proxer-hub/tree/main/modules/gitlab-ce">Source on GitHub</a><br><a href="https://docs.gitlab.com/install/package/">Documentation of the software</a></dd>
     </dl>

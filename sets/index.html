@@ -47,28 +47,16 @@
     <main id="main">
 <div class="page-head">
   <div>
-    <div class="title-row"><h1>Module sets</h1><span><b>5</b> sets</span></div>
+    <div class="title-row"><h1>Module sets</h1><span><b>3</b> sets</span></div>
     <p>Modules that belong together, installed in one go.</p>
   </div>
 </div>
 <div class="stack">
-  <section id="ai-host" class="set sheet">
-    <h2>AI host</h2>
-    <p>One machine for AI coding projects - each with its own sandbox (Claude Code and Codex in it) and its own Hermes agent, all in one web app. Needs the CPU type host (the image brings it), 16 GB of memory for two or three projects, and a free Docker account.</p>
-    <div class="chips"><a href="../modules/docker-sandboxes/">Docker Sandboxes</a><a href="../modules/hermes-agent/">Hermes Agent</a><a href="../modules/ai-projects/">AI projects</a><a href="../images/ubuntu-24.04-ai-host/">Ubuntu 24.04 for AI hosts</a></div>
-    <div class="cmd"><code>proxer hub install --set ai-host --images</code><button class="btn" type="button" data-copy="proxer hub install --set ai-host --images">Copy</button></div>
-  </section>
   <section id="base" class="set sheet">
     <h2>Base setup</h2>
     <p>What every machine should have - disks, guest agent, time zone, package sources, security updates, SSH hardening and a bounded journal. A good baseline.</p>
     <div class="chips"><a href="../modules/disks/">Disks and file systems</a><a href="../modules/qemu-guest-agent/">QEMU guest agent</a><a href="../modules/timezone/">Timezone</a><a href="../modules/apt/">APT packages</a><a href="../modules/unattended-upgrades/">Unattended upgrades</a><a href="../modules/ssh-hardening/">SSH hardening</a><a href="../modules/journald/">Journal (journald)</a></div>
     <div class="cmd"><code>proxer hub install --set base</code><button class="btn" type="button" data-copy="proxer hub install --set base">Copy</button></div>
-  </section>
-  <section id="gitlab" class="set sheet">
-    <h2>GitLab</h2>
-    <p>GitLab with a runner of its own on one machine - GitLab CE, Docker and a runner that registers itself. Needs 8 GB of memory (4 GB at least) and 40 GB of disk.</p>
-    <div class="chips"><a href="../modules/docker/">Docker</a><a href="../modules/gitlab-ce/">GitLab CE</a><a href="../modules/gitlab-runner/">GitLab Runner</a></div>
-    <div class="cmd"><code>proxer hub install --set gitlab</code><button class="btn" type="button" data-copy="proxer hub install --set gitlab">Copy</button></div>
   </section>
   <section id="monitoring" class="set sheet">
     <h2>Monitoring</h2>

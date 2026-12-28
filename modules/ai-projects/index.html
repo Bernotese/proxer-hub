@@ -49,7 +49,7 @@
 <div class="head">
   <span class="tile c-purple"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m12 3 9 5-9 5-9-5z"/><path d="m3 13 9 5 9-5"/><path d="m3 17.5 9 5 9-5"/></svg></span>
   <div>
-    <div class="title-row"><h1>AI projects</h1><span>1.1.0</span><span><a href="../?group=AI">AI</a></span></div>
+    <div class="title-row"><h1>AI projects</h1><span>1.1.1</span><span><a href="../?group=AI">AI</a></span></div>
     <p>A list of projects, each with a sandbox of its own that keeps running, Claude Code and Codex in it, and a Hermes agent tied to it.</p>
   </div>
 </div>
@@ -57,9 +57,9 @@
   <article>
     <section>
       <h2>Good to know</h2>
-      <div class="notes sheet"><div class="text"><p>Makes an AI host out of the modules Docker Sandboxes and Hermes Agent; both must be on the machine. All three come together as the module set &#34;AI host&#34;. Everything runs as the user hermes, who has no sudo.</p>
+      <div class="notes sheet"><div class="text"><p>Makes an AI host out of the modules Docker Sandboxes and Hermes Agent; both must be on the machine. All three come together as the app &#34;AI host&#34;. Everything runs as the user hermes, who has no sudo.</p>
 <p>Every project gets a folder in /home/hermes/projects, a sandbox (a small virtual machine) with that folder, and a Hermes agent whose commands and files are in that sandbox. Projects cannot see each other, this machine or your home network. The sandboxes keep running without a session and start again after a reboot.</p>
-<p>Memory: a sandbox only takes what it uses, up to its limit. Plan 4 GB for the machine itself and the sum of all limits on top, and 20 GB of disk per project. The machine needs the CPU type &#34;host&#34;; the image &#34;Ubuntu 24.04 for AI hosts&#34; of the set brings it.</p>
+<p>Memory: a sandbox only takes what it uses, up to its limit. Plan 4 GB for the machine itself and the sum of all limits on top, and 20 GB of disk per project. The machine needs the CPU type &#34;host&#34;; the image &#34;Ubuntu 24.04 for AI hosts&#34; of the hub brings it.</p>
 <p>Sign in to Docker once, it is free and no sandbox starts without it: &#34;sudo -iu hermes sbx login&#34; on the machine, or a Docker ID and access token in the module Docker Sandboxes. Until then the run stops with that message; run it again afterwards.</p>
 <p>Models: either give keys here, best as entries of Proxer&#39;s secret store, or leave them empty and sign in once by hand.</p>
 <p>Claude with a subscription (Pro, Max): run &#34;claude setup-token&#34; on any computer with Claude Code and a browser, and enter what it prints (sk-ant-oat01-..., valid for one year) under &#34;Claude token&#34;. Without a subscription enter an API key, which is billed per use. By hand, once for all projects: &#34;sudo -iu hermes sbx exec -it PROJECT claude&#34;, then &#34;/login&#34;.</p>
@@ -349,10 +349,10 @@ notify: reload</pre></details></li>
     <div class="cmd"><code>proxer hub install ai-projects</code><button class="btn" type="button" data-copy="proxer hub install ai-projects">Copy</button></div>
     <p>Or in Proxer under Modules, Hub.</p>
     <dl class="facts">
-<dt>Installs with it</dt><dd><a href="../../modules/docker-sandboxes/">Docker Sandboxes</a>, <a href="../../modules/hermes-agent/">Hermes Agent</a></dd><dt>Part of the set</dt><dd><a href="../../sets/#ai-host">AI host</a></dd>      <dt>Runs on</dt><dd>Ubuntu</dd>
-      <dt>Needs</dt><dd>Proxer 0.13.0 or newer</dd>
+<dt>Installs with it</dt><dd><a href="../../modules/docker-sandboxes/">Docker Sandboxes</a>, <a href="../../modules/hermes-agent/">Hermes Agent</a></dd><dt>Used by the app set</dt><dd><a href="../../app-sets/ai-host/">AI host</a></dd>      <dt>Runs on</dt><dd>Ubuntu</dd>
+      <dt>Needs</dt><dd>Proxer 0.16.0 or newer</dd>
       <dt>Versions</dt>
-      <dd><div><a href="../../modules/ai-projects/ai-projects-1.1.0.tar.gz">1.1.0</a><small>SHA-256 71af1de1531a6033893feda4d7a7bed6b45543143873b43de44de89580b563aa</small></div><div><a href="../../modules/ai-projects/ai-projects-1.0.0.tar.gz">1.0.0</a></div></dd>
+      <dd><div><a href="../../modules/ai-projects/ai-projects-1.1.1.tar.gz">1.1.1</a><small>SHA-256 1c40bd81412c8cc96cff0aa3d8d64351c1d261d635d46e698e3a723cfcdd0901</small></div><div><a href="../../modules/ai-projects/ai-projects-1.1.0.tar.gz">1.1.0</a></div><div><a href="../../modules/ai-projects/ai-projects-1.0.0.tar.gz">1.0.0</a></div></dd>
       <dt>More</dt>
       <dd><a href="https://github.com/Bernotese/proxer-hub/tree/main/modules/ai-projects">Source on GitHub</a><br><a href="https://docs.docker.com/ai/sandboxes/">Documentation of the software</a></dd>
     </dl>

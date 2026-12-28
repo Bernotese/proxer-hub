@@ -1,0 +1,19 @@
+{
+  "archive": "modules/gitlab-runner/gitlab-runner-1.0.1.tar.gz",
+  "category": "Development",
+  "conflicts": [],
+  "description": "Runs the CI/CD jobs of a GitLab - in Docker containers or a shell. Next to the module gitlab-ce it registers itself.",
+  "homepage": "https://docs.gitlab.com/runner/",
+  "icon": "activity",
+  "min_proxer": "0.16.0",
+  "name": "GitLab Runner",
+  "os": [
+    "ubuntu",
+    "debian"
+  ],
+  "requires": [],
+  "sha256": "43ed361638e96db5d1ddd4fc34c4b8ed41673a74e6a4d913eee1bbc2ce533259",
+  "size": 6139,
+  "tree": "d109adce6b7de4e5e3fe29c5468c788dd57055413f59e436d008983e5e6715ae",
+  "version": "1.0.1"
+}
