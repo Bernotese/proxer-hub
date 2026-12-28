@@ -48,7 +48,7 @@
 <div class="head">
   <a class="tile logo" href="https://prometheus.io" title="Prometheus website"><img src="../../assets/logos/prometheus.svg?v=b977264fcb" alt="Prometheus website"></a>
   <div>
-    <div class="title-row"><h1>Prometheus</h1><span>1.2.0</span><span><a href="../?group=Monitoring">Monitoring</a></span></div>
+    <div class="title-row"><h1>Prometheus</h1><span>1.2.1</span><span><a href="../?group=Monitoring">Monitoring</a></span></div>
     <p>Prometheus server that collects metrics from node exporters and other targets and keeps them for a set time.</p>
   </div>
 </div>
@@ -58,7 +58,7 @@
       <h2>Good to know</h2>
       <div class="notes sheet"><div class="text"><p>Installs Prometheus from the distribution and writes /etc/prometheus/prometheus.yml. The new file is checked with <code>promtool check config</code> before Prometheus is restarted: when promtool rejects it, the step fails with its message and the running Prometheus keeps its old configuration.</p>
 <p>&#34;Node exporter targets&#34; are machines with the Node exporter module: host or host:port (9100 when left out), e.g. web01.lab, 192.168.1.20:9100. &#34;Further scrape jobs&#34; takes one job per line as <code>name=host:port,host:port</code>, optionally with a metrics path: <code>name=/path=host:port</code>. Anything more special goes into &#34;Extra scrape configs&#34; as YAML, added to <code>scrape_configs</code> as it is.</p>
-<p>Machines with the Alloy module are not listed here: they send their metrics by themselves. For that &#34;Take metrics from other machines&#34; has to be on. auto means: on when Alloy is on this machine as well, as in the module set monitoring, otherwise off. While it is on, whoever reaches the port can also write metrics.</p>
+<p>Machines with the Alloy module are not listed here: they send their metrics by themselves. For that &#34;Take metrics from other machines&#34; has to be on. auto means: on when Alloy is on this machine as well, as in the app Monitoring, otherwise off. While it is on, whoever reaches the port can also write metrics.</p>
 <p>The web UI and API have no login. Keep the port inside your network (firewall module, &#34;Listen address&#34;) or put a reverse proxy with authentication in front. Data is in /var/lib/prometheus; &#34;Keep data for&#34; and &#34;Maximum size&#34; limit it (whichever is reached first).</p>
 <p>Grafana on the same machine finds Prometheus by itself; on another one give the Grafana module this server&#39;s URL as &#34;Prometheus URL&#34;.</p>
 <p>Removing the module takes Prometheus and its configuration off the machine. The metrics stay in /var/lib/prometheus and are there again when the module comes back. The package prometheus-node-exporter, which the distribution installs along with Prometheus, stays too.</p></div></div>
@@ -173,10 +173,10 @@ file:
     <div class="cmd"><code>proxer hub install prometheus</code><button class="btn" type="button" data-copy="proxer hub install prometheus">Copy</button></div>
     <p>Or in Proxer under Modules, Hub.</p>
     <dl class="facts">
-<dt>Ports</dt><dd><div>9090/tcp Web UI and API</div></dd>      <dt>Runs on</dt><dd>Ubuntu, Debian</dd>
+<dt>Used by the app</dt><dd><a href="../../app-sets/monitoring/">Monitoring</a></dd><dt>Ports</dt><dd><div>9090/tcp Web UI and API</div></dd>      <dt>Runs on</dt><dd>Ubuntu, Debian</dd>
       <dt>Needs</dt><dd>Proxer 0.13.0 or newer</dd>
       <dt>Versions</dt>
-      <dd><div><a href="../../modules/prometheus/prometheus-1.2.0.tar.gz">1.2.0</a><small>SHA-256 e6ea49574ed03f093879e84d7654499e89071753b58dae422064366c9e090fcb</small></div><div><a href="../../modules/prometheus/prometheus-1.1.0.tar.gz">1.1.0</a></div><div><a href="../../modules/prometheus/prometheus-1.0.0.tar.gz">1.0.0</a></div></dd>
+      <dd><div><a href="../../modules/prometheus/prometheus-1.2.1.tar.gz">1.2.1</a><small>SHA-256 86a63edb716a35061ad3ad343b95ca92163bf9ca12b4f0550feefebe319f2f77</small></div><div><a href="../../modules/prometheus/prometheus-1.2.0.tar.gz">1.2.0</a></div><div><a href="../../modules/prometheus/prometheus-1.1.0.tar.gz">1.1.0</a></div><div><a href="../../modules/prometheus/prometheus-1.0.0.tar.gz">1.0.0</a></div></dd>
       <dt>More</dt>
       <dd><a href="https://github.com/Bernotese/proxer-hub/tree/main/modules/prometheus">Source on GitHub</a><br><a href="https://prometheus.io">Documentation of the software</a></dd>
     </dl>

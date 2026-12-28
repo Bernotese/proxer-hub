@@ -1,0 +1,178 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self'; script-src 'self'; font-src 'self'; img-src 'self'; base-uri 'none'; form-action 'self'">
+<title>Monitoring - Proxer Hub</title>
+<meta name="description" content="One machine that collects the metrics and logs of all others and shows them, with Grafana, Prometheus and Loki.">
+<meta property="og:title" content="Monitoring - Proxer Hub">
+<meta property="og:description" content="One machine that collects the metrics and logs of all others and shows them, with Grafana, Prometheus and Loki.">
+<meta property="og:type" content="website">
+<link rel="canonical" href="https://bernotese.github.io/proxer-hub/app-sets/monitoring/">
+<meta property="og:url" content="https://bernotese.github.io/proxer-hub/app-sets/monitoring/">
+<link rel="icon" href="../../assets/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../../assets/site.css?v=b977264fcb">
+<script src="../../assets/site.js?v=b977264fcb"></script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<div class="shell">
+  <header class="phone-bar">
+    <a class="brand" href="../../">Proxer Hub</a>
+    <a class="icon-btn" href="../../search/" aria-label="Search the hub"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M11 4a7 7 0 1 0 0 14 7 7 0 0 0 0-14z"/><path d="m20 20-4-4"/></svg></a>
+    <a class="icon-btn" href="https://github.com/Bernotese/proxer-hub" aria-label="GitHub"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m8 7-5 5 5 5"/><path d="m16 7 5 5-5 5"/></svg></a>
+    <button class="icon-btn" type="button" data-theme-switch aria-label="Switch between light and dark" title="Light or dark"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z"/></svg></button>
+  </header>
+  <aside class="side">
+    <a class="brand" href="../../">Proxer Hub</a>
+    <form class="side-search" action="../../search/" role="search">
+      <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M11 4a7 7 0 1 0 0 14 7 7 0 0 0 0-14z"/><path d="m20 20-4-4"/></svg><input name="q" type="search" placeholder="Search" aria-label="Search the hub" autocomplete="off"><kbd>/</kbd>
+    </form>
+    <nav aria-label="Main">
+      <a class="nav-link" href="../../"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h7v9H4z"/><path d="M13 4h7v5h-7z"/><path d="M13 11h7v9h-7z"/><path d="M4 15h7v5H4z"/></svg><span>Overview</span></a>
+      <a class="nav-link" href="../../app-sets/" aria-current="true"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h7v7H4z"/><path d="M13 4h7v7h-7z"/><path d="M4 13h7v7H4z"/><path d="M13 13h7v7h-7z"/></svg><span>Apps</span></a>
+      <a class="nav-link" href="../../modules/"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h7v7H4z"/><path d="M13 13h7v7h-7z"/><path d="M17.5 4v6"/><path d="M14.5 7h6"/><path d="M4 13h7v7H4z"/></svg><span>Modules</span></a>
+      <a class="nav-link" href="../../images/"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18z"/><path d="M12 10a2 2 0 1 0 0 4 2 2 0 0 0 0-4z"/></svg><span>Images</span></a>
+    </nav>
+    <div class="side-foot">
+      <a class="nav-link" href="https://github.com/Bernotese/proxer-hub"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m8 7-5 5 5 5"/><path d="m16 7 5 5-5 5"/></svg><span>GitHub</span></a>
+      <a class="nav-link" href="https://github.com/Bernotese/proxer"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11"/><path d="m7 10 5 5 5-5"/><path d="M5 20h14"/></svg><span>Get Proxer</span></a>
+      <div class="side-line"><button class="icon-btn" type="button" data-theme-switch aria-label="Switch between light and dark" title="Light or dark"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z"/></svg></button></div>
+    </div>
+  </aside>
+  <div class="page">
+    <main id="main">
+<a class="back" href="../"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg>Apps</a>
+<div class="head">
+  <span class="tile c-green"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12h4l3-8 4 16 3-8h4"/></svg></span>
+  <div>
+    <div class="title-row"><h1>Monitoring</h1><span>1.0.0</span><span><a href="../?group=Monitoring">Monitoring</a></span></div>
+    <p>One machine that collects the metrics and logs of all others and shows them, with Grafana, Prometheus and Loki.</p>
+  </div>
+</div>
+<div class="detail">
+  <article>
+    <section>
+      <h2>Good to know</h2>
+      <div class="notes sheet"><div class="text"><p>Log in to Grafana as admin. Proxer generates the password before the installation: it is in the secret store under <code>inputs/_app.&lt;app&gt;/admin_password</code>. It counts for the first start only. Later you change it in Grafana, and the entry in the secret store keeps the old one.</p>
+<p>The dashboards Machines and Logs are in the folder Proxer. They show this machine from the start. For every further machine add the module Alloy and enter the addresses of this one: <code>http://192.0.2.10:9090</code> as Prometheus URL and <code>http://192.0.2.10:3100</code> as Loki URL, with the IP address of this machine. In the baseline it is on all machines at once. This machine may be one of them: here the app&#39;s own Alloy counts, not the one of the baseline.</p>
+<p>Prometheus (port 9090) and Loki (port 3100) have no login. Whoever reaches these ports can read the metrics and logs and send some of their own. Keep them inside your network. A DNS name with a proxy leads to Grafana only.</p>
+<p>2 cores, 2 GB of memory and 20 GB of disk are enough to start with a few machines. More machines, more logs and a longer time to keep them need more.</p>
+<p>Removing the app takes all four programs off the machine. Metrics, logs, users and dashboards stay in /var/lib/prometheus, /var/lib/loki and /var/lib/grafana. An app with the same id brings everything back.</p>
+<p>A machine that has one of the modules prometheus, loki, grafana and alloy in its own module list cannot get this app.</p></div></div>
+    </section>
+    <section>
+      <h2>What Proxer asks</h2>
+      <div class="sheet">
+        <div class="input">
+          <div class="line"><h3>Address</h3><span>optional</span></div>
+          <p>A DNS name, a host on your reverse proxy and a certificate, over the connections you have in Proxer.</p>
+        </div>
+        <div class="input">
+          <div class="line"><h3>Keep metrics for</h3><code>metrics_retention</code><span>string, required</span></div>
+<p>A number with h, d, w or y, e.g. 15d or 1y</p><p>Default: <code>15d</code></p>        </div>
+        <div class="input">
+          <div class="line"><h3>Keep logs for</h3><code>logs_retention</code><span>string</span></div>
+<p>A number with d, w or y. Empty = forever</p><p>Default: <code>30d</code></p>        </div>
+        <div class="input">
+          <div class="line"><h3>Port of Grafana</h3><code>port</code><span>int</span></div>
+<p>Default: <code>3000</code></p>        </div>
+      </div>
+    </section>
+<section>
+      <h2>Files of the app</h2>
+      <p class="hint">Everything the app consists of. The commands are in its modules.</p>
+      <ol class="steps sheet">
+<li><details><summary>set.yaml</summary><pre tabindex="0">id: monitoring
+name: Monitoring
+version: 1.0.0
+min_proxer: 0.16.0
+description: One machine that collects the metrics and logs of all others and shows them, with Grafana, Prometheus and Loki.
+category: Monitoring
+icon: activity
+homepage: https://grafana.com/docs/grafana/latest/
+notes: |
+  Log in to Grafana as admin. Proxer generates the password before the installation: it is in the secret store under
+  `inputs/_app.&lt;app&gt;/admin_password`. It counts for the first start only. Later you change it in Grafana, and the entry in
+  the secret store keeps the old one.
+
+  The dashboards Machines and Logs are in the folder Proxer. They show this machine from the start. For every
+  further machine add the module Alloy and enter the addresses of this one: `http://192.0.2.10:9090` as Prometheus URL and
+  `http://192.0.2.10:3100` as Loki URL, with the IP address of this machine. In the baseline it is on all machines at once.
+  This machine may be one of them: here the app&#39;s own Alloy counts, not the one of the baseline.
+
+  Prometheus (port 9090) and Loki (port 3100) have no login. Whoever reaches these ports can read the metrics and logs
+  and send some of their own. Keep them inside your network. A DNS name with a proxy leads to Grafana only.
+
+  2 cores, 2 GB of memory and 20 GB of disk are enough to start with a few machines. More machines, more logs and a longer
+  time to keep them need more.
+
+  Removing the app takes all four programs off the machine. Metrics, logs, users and dashboards stay in /var/lib/prometheus,
+  /var/lib/loki and /var/lib/grafana. An app with the same id brings everything back.
+
+  A machine that has one of the modules prometheus, loki, grafana and alloy in its own module list cannot get this app.
+machine: {cores: 2, memory_mb: 2048, root_gb: 20}
+ask:
+  metrics_retention: {type: string, default: 15d, required: true, label: Keep metrics for, placeholder: 15d,
+                      help: &#34;A number with h, d, w or y, e.g. 15d or 1y&#34;, pattern: &#34;[1-9][0-9]*[hdwy]&#34;}
+  logs_retention: {type: string, default: 30d, label: Keep logs for, placeholder: 30d,
+                   help: &#34;A number with d, w or y. Empty = forever&#34;, pattern: &#34;([1-9][0-9]*[dwy])?&#34;}
+  port: {type: int, default: 3000, min: 1, max: 65535, label: Port of Grafana}
+publish: {port: &#34;{{ values.port }}&#34;, websockets: true}
+secrets:
+  admin_password: {length: 24}
+modules:
+  - id: prometheus
+    once: true
+    inputs:
+      retention: &#34;{{ values.metrics_retention }}&#34;
+      remote_write: always  # from Alloy, here and on the other machines
+  - id: loki
+    once: true
+    inputs:
+      retention: &#34;{{ values.logs_retention }}&#34;
+  - id: grafana
+    once: true
+    inputs:
+      port: &#34;{{ values.port }}&#34;
+      root_url: &#34;{{ address.url if address.name else &#39;&#39; }}&#34;
+      admin_password: &#34;{{ secrets.admin_password }}&#34;
+  # Without the other three it would have nowhere to send to, so it goes with them
+  - {id: alloy, once: true}</pre></details></li>
+      </ol>
+    </section>
+  </article>
+  <aside class="aside sheet">
+    <h3>Install</h3>
+    <div class="cmd"><code>proxer hub install --app-set monitoring</code><button class="btn" type="button" data-copy="proxer hub install --app-set monitoring">Copy</button></div>
+    <p>This gets the app into your workspace. Then set it up on a machine under Apps.</p>
+    <dl class="facts">
+      <dt>Modules</dt><dd><a href="../../modules/prometheus/">Prometheus</a>, <a href="../../modules/loki/">Loki</a>, <a href="../../modules/grafana/">Grafana</a>, <a href="../../modules/alloy/">Alloy</a></dd>
+<dt>A machine with</dt><dd>2 cores, 2 GB of memory, 20 GB disk</dd>      <dt>Needs</dt><dd>Proxer 0.16.0 or newer</dd>
+      <dt>Versions</dt>
+      <dd><div><a href="../../app-sets/monitoring/monitoring-1.0.0.tar.gz">1.0.0</a><small>SHA-256 f445ace59d4f28b0671527475bee46e0822bf9f0942098650c8a452b75cbb2c0</small></div></dd>
+      <dt>More</dt>
+      <dd><a href="https://github.com/Bernotese/proxer-hub/tree/main/app-sets/monitoring">Source on GitHub</a><br><a href="https://grafana.com/docs/grafana/latest/">Documentation of the software</a></dd>
+    </dl>
+  </aside>
+</div>
+    </main>
+    <footer class="foot">
+      Everything here is open source under the Apache License 2.0.
+      <a href="https://github.com/Bernotese/proxer-hub#contributing-a-module">Contribute a module</a> or
+      <a href="https://github.com/Bernotese/proxer">get Proxer</a>.
+      Product names and logos belong to their owners, who do not endorse this site.
+      <a href="../../logos/">About the logos</a>
+    </footer>
+  </div>
+  <nav class="bottom-bar" aria-label="Main, short">
+    <a class="nav-link" href="../../"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h7v9H4z"/><path d="M13 4h7v5h-7z"/><path d="M13 11h7v9h-7z"/><path d="M4 15h7v5H4z"/></svg><span>Overview</span></a>
+    <a class="nav-link" href="../../app-sets/" aria-current="true"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h7v7H4z"/><path d="M13 4h7v7h-7z"/><path d="M4 13h7v7H4z"/><path d="M13 13h7v7h-7z"/></svg><span>Apps</span></a>
+    <a class="nav-link" href="../../modules/"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h7v7H4z"/><path d="M13 13h7v7h-7z"/><path d="M17.5 4v6"/><path d="M14.5 7h6"/><path d="M4 13h7v7H4z"/></svg><span>Modules</span></a>
+    <a class="nav-link" href="../../images/"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18z"/><path d="M12 10a2 2 0 1 0 0 4 2 2 0 0 0 0-4z"/></svg><span>Images</span></a>
+  </nav>
+</div>
+</body>
+</html>

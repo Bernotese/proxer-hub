@@ -1,0 +1,26 @@
+{
+  "archive": "app-sets/monitoring/monitoring-1.0.0.tar.gz",
+  "category": "Monitoring",
+  "database": null,
+  "description": "One machine that collects the metrics and logs of all others and shows them, with Grafana, Prometheus and Loki.",
+  "homepage": "https://grafana.com/docs/grafana/latest/",
+  "icon": "activity",
+  "images": [],
+  "machine": {
+    "cores": 2,
+    "memory_mb": 2048,
+    "root_gb": 20
+  },
+  "min_proxer": "0.16.0",
+  "modules": [
+    "prometheus",
+    "loki",
+    "grafana",
+    "alloy"
+  ],
+  "name": "Monitoring",
+  "sha256": "f445ace59d4f28b0671527475bee46e0822bf9f0942098650c8a452b75cbb2c0",
+  "size": 1722,
+  "tree": "5da7bcaac9cd1b595163931cfc926e4cfa64a739a693591ffa91390ab7a8c033",
+  "version": "1.0.0"
+}
