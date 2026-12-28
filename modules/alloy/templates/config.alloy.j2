@@ -1,0 +1,164 @@
+// Managed by Proxer (module alloy). Checked with `alloy validate` before it is put in place.
+{%- set machine = vm.name | to_json %}
+{%- set prometheus = (inputs.prometheus_url or ('http://127.0.0.1:9090' if 'prometheus' in vm.machine_modules else '')).rstrip('/') %}
+{%- set loki = (inputs.loki_url or ('http://127.0.0.1:3100' if 'loki' in vm.machine_modules else '')).rstrip('/') %}
+{%- set seconds = inputs.scrape_interval[:-1] | int * (60 if inputs.scrape_interval[-1] == 'm' else 1) %}
+logging {
+  level = "warn"
+}
+{%- if prometheus %}
+
+// ---- metrics of the machine ----
+prometheus.exporter.unix "proxer" {
+  filesystem {
+    mount_points_exclude = "^/(dev|proc|run|sys|snap|var/lib/docker/.+|var/lib/containers/.+)($|/)"
+  }
+}
+
+discovery.relabel "proxer" {
+  targets = prometheus.exporter.unix.proxer.targets
+
+  rule {
+    target_label = "instance"
+    replacement  = {{ machine }}
+  }
+
+  rule {
+    target_label = "job"
+    replacement  = "node"
+  }
+}
+
+prometheus.scrape "proxer" {
+  targets         = discovery.relabel.proxer.output
+  scrape_interval = {{ inputs.scrape_interval | to_json }}
+  scrape_timeout  = "{{ [seconds, 10] | min }}s"
+  forward_to      = [prometheus.remote_write.proxer.receiver]
+}
+
+prometheus.remote_write "proxer" {
+  endpoint {
+    url = {{ (prometheus ~ '/api/v1/write') | to_json }}
+  }
+}
+{%- endif %}
+{%- if loki %}
+
+// ---- journal ----
+loki.relabel "journal" {
+  forward_to = []
+
+  rule {
+    source_labels = ["__journal__systemd_unit"]
+    target_label  = "unit"
+  }
+
+  rule {
+    source_labels = ["__journal__transport"]
+    regex         = "kernel"
+    target_label  = "unit"
+    replacement   = "kernel"
+  }
+
+  // names with a number that is new every time would be a new log stream every time
+  rule {
+    source_labels = ["unit"]
+    regex         = "(session|run|docker|libpod)-.+\\.(scope|service)"
+    target_label  = "unit"
+    replacement   = "$1.$2"
+  }
+
+  rule {
+    source_labels = ["unit"]
+    regex         = "([^@]+)@[0-9]+-.+\\.service"
+    target_label  = "unit"
+    replacement   = "$1@.service"
+  }
+
+  rule {
+    source_labels = ["unit"]
+    regex         = "(.+)"
+    target_label  = "service_name"
+  }
+
+  rule {
+    source_labels = ["__journal_priority_keyword"]
+    target_label  = "level"
+  }
+}
+
+loki.source.journal "proxer" {
+  max_age       = "24h"
+  relabel_rules = loki.relabel.journal.rules
+  labels        = {job = "journal", instance = {{ machine }}}
+  forward_to    = [loki.write.proxer.receiver]
+}
+{%- if inputs.log_files %}
+
+// ---- log files ----
+loki.source.file "proxer" {
+  targets = [
+{%- for path in inputs.log_files %}
+    {__path__ = {{ path | to_json }}, job = "files", instance = {{ machine }}},
+{%- endfor %}
+  ]
+  forward_to = [loki.relabel.files.receiver]
+
+  file_match {
+    enabled = true
+  }
+}
+
+loki.relabel "files" {
+  forward_to = [loki.write.proxer.receiver]
+
+  rule {
+    source_labels = ["filename"]
+    target_label  = "service_name"
+  }
+}
+{%- endif %}
+{%- if inputs.docker_logs %}
+
+// ---- Docker containers ----
+discovery.docker "proxer" {
+  host = "unix:///var/run/docker.sock"
+}
+
+discovery.relabel "docker" {
+  targets = discovery.docker.proxer.targets
+
+  rule {
+    source_labels = ["__meta_docker_container_name"]
+    regex         = "/(.+)"
+    target_label  = "container"
+  }
+
+  rule {
+    source_labels = ["container"]
+    target_label  = "service_name"
+  }
+}
+
+loki.source.docker "proxer" {
+  host       = "unix:///var/run/docker.sock"
+  targets    = discovery.relabel.docker.output
+  labels     = {job = "docker", instance = {{ machine }}}
+  forward_to = [loki.write.proxer.receiver]
+}
+{%- endif %}
+
+loki.write "proxer" {
+  endpoint {
+    url                 = {{ (loki ~ '/loki/api/v1/push') | to_json }}
+    // 0 = try again until Loki is back, instead of dropping the logs
+    max_backoff_retries = 0
+    max_backoff_period  = "1m"
+  }
+}
+{%- endif %}
+{%- if inputs.extra_config | trim %}
+
+// ---- extra configuration ----
+{{ inputs.extra_config | trim }}
+{%- endif %}

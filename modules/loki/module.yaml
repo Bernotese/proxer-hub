@@ -1,0 +1,86 @@
+id: loki
+name: Loki
+description: Loki stores the logs of all machines in one place and deletes them after a set time.
+notes: |
+  Installs Loki from apt.grafana.com and runs it as a single program that keeps everything on this
+  machine's disk, in /var/lib/loki. The new /etc/loki/config.yml is checked with
+  `loki -verify-config` before Loki is restarted: when Loki rejects it, the step fails with its
+  message and the running Loki keeps its old configuration. A configuration that was there before is
+  replaced; logs it kept in another folder stay there, but Loki no longer shows them.
+
+  Loki collects nothing by itself. Put the Alloy module on every machine whose logs you want, and
+  read them in Grafana: the Grafana module adds Loki by itself when both are on the same machine,
+  otherwise give it this server's URL as "Loki URL".
+
+  Loki has no login: whoever reaches the port can read all logs and send new ones. Keep it inside
+  your network (firewall module, "Listen address") or put a reverse proxy with authentication in
+  front. The Grafana and Alloy modules look for Loki of the same machine at 127.0.0.1:3100; with
+  another port or listen address, fill in the URL there.
+
+  "Keep logs for" counts for everything that is stored, also for older logs: with a shorter time Loki
+  deletes what is older, for good. It runs every few minutes and frees the space about two hours
+  later. Loki has no limit for the size, so watch the disk. Put /var/lib/loki on a disk of its own
+  (module disks) when there are many logs.
+
+  Removing the module takes Loki off the machine and keeps the logs in /var/lib/loki. The repository
+  apt.grafana.com stays, Grafana and Alloy use it too.
+category: Monitoring
+icon: layers
+homepage: https://grafana.com/docs/loki/latest/
+version: 1.0.0
+min_proxer: 0.13.0
+ports:
+  - {port: 3100, label: API}
+inputs:
+  port: {type: int, default: 3100, min: 1024, max: 65535, label: Port}
+  listen_address: {type: string, default: "", label: Listen address, help: "Empty = every address of the machine",
+                   pattern: "([0-9]{1,3}(\\.[0-9]{1,3}){3})?"}
+  retention: {type: string, default: 30d, label: Keep logs for, help: "e.g. 14d, 8w, 1y, at least 1d; empty = for ever",
+              pattern: "([1-9][0-9]*[dwy])?"}
+steps:
+  - name: Prerequisites
+    package: {name: [adduser, ca-certificates, curl]}
+  - name: Grafana repository
+    apt_repo:
+      name: grafana
+      key_url: https://apt.grafana.com/gpg.key
+      uri: https://apt.grafana.com
+      suites: stable
+      components: [main]
+  - name: Loki
+    package: {name: loki}
+  - name: Folder for the logs
+    directory: {path: /var/lib/loki, owner: loki, group: root, mode: "0750"}
+  - name: New configuration
+    template: {src: config.yml.j2, dest: /etc/loki/config.yml.proxer}
+  - name: Configuration checked and in place
+    command:
+      cmd: |
+        new=/etc/loki/config.yml.proxer
+        if ! out=$(loki -verify-config -config.file="$new" 2>&1); then
+          echo "Loki rejected the new configuration, the old one stays: $(printf '%s\n' "$out" | tail -n 5)" >&2
+          exit 1
+        fi
+        install -m 0644 "$new" /etc/loki/config.yml
+      unless: cmp -s /etc/loki/config.yml.proxer /etc/loki/config.yml
+    notify: restart
+  - name: Loki running
+    service: {name: loki, state: started, enabled: true}
+handlers:
+  restart:
+    service: {name: loki, state: restarted}
+checks:
+  - name: Loki is ready
+    http: "http://{{ inputs.listen_address or '127.0.0.1' }}:{{ inputs.port }}/ready"
+    expect: 200
+    wait: 120
+remove:
+  - name: Loki stopped
+    command:
+      cmd: systemctl disable --now loki
+      onlyif: systemctl is-active --quiet loki || systemctl is-enabled --quiet loki
+  - name: Loki
+    package: {name: loki, state: absent}
+  - name: Configuration
+    loop: [/etc/loki/config.yml, /etc/loki/config.yml.proxer]
+    file: {dest: "{{ item }}", state: absent}

@@ -11,16 +11,25 @@ notes: |
   `name=host:port,host:port`, optionally with a metrics path: `name=/path=host:port`. Anything more
   special goes into "Extra scrape configs" as YAML, added to `scrape_configs` as it is.
 
+  Machines with the Alloy module are not listed here: they send their metrics by themselves. For that
+  "Take metrics from other machines" has to be on. auto means: on when Alloy is on this machine as
+  well, as in the module set monitoring, otherwise off. While it is on, whoever reaches the port
+  can also write metrics.
+
   The web UI and API have no login. Keep the port inside your network (firewall module, "Listen
   address") or put a reverse proxy with authentication in front. Data is in /var/lib/prometheus;
   "Keep data for" and "Maximum size" limit it (whichever is reached first).
 
-  Grafana on the same or another machine: give the Grafana module this server's URL as
-  "Prometheus URL".
+  Grafana on the same machine finds Prometheus by itself; on another one give the Grafana module this
+  server's URL as "Prometheus URL".
+
+  Removing the module takes Prometheus and its configuration off the machine. The metrics stay in
+  /var/lib/prometheus and are there again when the module comes back. The package
+  prometheus-node-exporter, which the distribution installs along with Prometheus, stays too.
 category: Monitoring
 icon: activity
 homepage: https://prometheus.io
-version: 1.1.0
+version: 1.2.0
 min_proxer: 0.13.0
 ports:
   - {port: 9090, label: Web UI and API}
@@ -44,6 +53,8 @@ inputs:
     placeholder: "docker=10.0.0.5:9323,10.0.0.6:9323"
     help: "One per line: name=host:port,host:port (or name=/metrics/path=host:port)"
     pattern: "[A-Za-z_][A-Za-z0-9_-]*=(/[A-Za-z0-9_./-]*=)?[A-Za-z0-9]([A-Za-z0-9.-]*[A-Za-z0-9])?:[0-9]{1,5}(,[A-Za-z0-9]([A-Za-z0-9.-]*[A-Za-z0-9])?:[0-9]{1,5})*"
+  remote_write: {type: choice, options: [auto, always, never], default: auto, label: Take metrics from other machines,
+                 help: "For the Alloy module (remote write); auto = when Alloy is on this machine too"}
   alertmanagers: {type: list, default: [], label: Alertmanagers, help: "host:port, e.g. 127.0.0.1:9093",
                   pattern: "[A-Za-z0-9]([A-Za-z0-9.-]*[A-Za-z0-9])?:[0-9]{1,5}"}
   rule_files: {type: list, default: [], label: Rule files, help: "Paths on the machine, e.g. /etc/prometheus/rules/*.yml",
@@ -58,7 +69,7 @@ steps:
       dest: /etc/default/prometheus
       content: |
         # Managed by Proxer (module prometheus)
-        ARGS="--web.listen-address={{ inputs.listen_address }}:{{ inputs.port }} --storage.tsdb.retention.time={{ inputs.retention }}{% if inputs.retention_size %} --storage.tsdb.retention.size={{ inputs.retention_size }}{% endif %}{% if inputs.external_url %} --web.external-url={{ inputs.external_url }}{% endif %}"
+        ARGS="--web.listen-address={{ inputs.listen_address }}:{{ inputs.port }} --storage.tsdb.retention.time={{ inputs.retention }}{% if inputs.retention_size %} --storage.tsdb.retention.size={{ inputs.retention_size }}{% endif %}{% if inputs.external_url %} --web.external-url={{ inputs.external_url }}{% endif %}{% if inputs.remote_write == 'always' or (inputs.remote_write == 'auto' and 'alloy' in vm.machine_modules) %}{{ ' --enable-feature=remote-write-receiver' if facts.os_id == 'ubuntu' and facts.os_version == '22.04' else ' --web.enable-remote-write-receiver' }}{% endif %}"
     notify: restart
   - name: New configuration
     template: {src: prometheus.yml.j2, dest: /etc/prometheus/prometheus.yml.proxer}
@@ -83,3 +94,13 @@ checks:
     http: "http://{{ inputs.listen_address or '127.0.0.1' }}:{{ inputs.port }}{{ ('/' ~ inputs.external_url.split('/')[3:] | join('/')).rstrip('/') }}/-/ready"
     expect: 200
     wait: 120
+remove:
+  - name: Prometheus stopped
+    command:
+      cmd: systemctl disable --now prometheus
+      onlyif: systemctl is-active --quiet prometheus || systemctl is-enabled --quiet prometheus
+  - name: Prometheus
+    package: {name: prometheus, state: absent}
+  - name: Configuration
+    loop: [/etc/default/prometheus, /etc/prometheus/prometheus.yml, /etc/prometheus/prometheus.yml.proxer]
+    file: {dest: "{{ item }}", state: absent}

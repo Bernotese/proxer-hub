@@ -1,0 +1,48 @@
+# Managed by Proxer (module loki). Checked with `loki -verify-config` before it is put in place.
+auth_enabled: false
+
+server:
+  http_listen_address: {{ (inputs.listen_address or '0.0.0.0') | to_json }}
+  http_listen_port: {{ inputs.port }}
+  # only Loki itself uses gRPC
+  grpc_listen_address: 127.0.0.1
+  grpc_listen_port: 9096
+  log_level: warn
+
+common:
+  instance_addr: 127.0.0.1
+  path_prefix: /var/lib/loki
+  replication_factor: 1
+  ring:
+    kvstore:
+      store: inmemory
+  storage:
+    filesystem:
+      chunks_directory: /var/lib/loki/chunks
+      rules_directory: /var/lib/loki/rules
+
+schema_config:
+  configs:
+    - from: "2024-01-01"
+      store: tsdb
+      object_store: filesystem
+      schema: v13
+      index:
+        prefix: index_
+        period: 24h
+{%- if inputs.retention %}
+
+compactor:
+  retention_enabled: true
+  delete_request_store: filesystem
+{%- endif %}
+
+limits_config:
+{%- if inputs.retention %}
+  retention_period: {{ inputs.retention }}
+{%- endif %}
+  # the log volume in Grafana's Explore and Logs Drilldown
+  volume_enabled: true
+
+analytics:
+  reporting_enabled: false
