@@ -68,7 +68,8 @@ def test_module_sets_are_in_the_index_only(site):
     """Proxer reads them, people see modules, images and apps. The old address leads on."""
     assert json.loads((site / "index.json").read_text())["sets"]
     for path in site.rglob("*.html"):
-        assert not any(re.search(r"(^|/)sets/", link) for link in Page(path).links if not link.endswith("/sets/")), path.relative_to(site)
+        links = [link for link in Page(path).links if not link.endswith("/sets/")]  # the page's own address
+        assert not any(re.search(r"(^|/)sets/", link) for link in links), path.relative_to(site)
         if path.relative_to(site).parts[0] != "modules":  # what a module says about itself has its own version
             assert not re.search(r"(app|module) sets?\b", path.read_text(), re.I), path.relative_to(site)
     assert 'content="0; url=../modules/"' in (site / "sets/index.html").read_text()
