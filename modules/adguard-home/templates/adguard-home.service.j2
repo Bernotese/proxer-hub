@@ -1,0 +1,27 @@
+# Managed by Proxer (module adguard-home)
+[Unit]
+Description=AdGuard Home (DNS server)
+Documentation=https://github.com/AdguardTeam/AdGuardHome/wiki
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+User=adguard-home
+Group=adguard-home
+# Without its settings AdGuard Home would offer its setup page to everybody. Asked at every start, also at a restart
+# by systemd itself, where a Condition...= is not
+ExecCondition=/usr/bin/test -s /var/lib/adguard-home/AdGuardHome.yaml
+ExecStart=/opt/adguard-home/AdGuardHome --no-check-update --config /var/lib/adguard-home/AdGuardHome.yaml --work-dir /var/lib/adguard-home --web-addr {{ inputs.listen_address or '0.0.0.0' }}:{{ inputs.web_port }}
+Restart=always
+RestartSec=5
+# Ports below 1024, and raw sockets for its DHCP server
+AmbientCapabilities=CAP_NET_BIND_SERVICE CAP_NET_RAW
+CapabilityBoundingSet=CAP_NET_BIND_SERVICE CAP_NET_RAW
+NoNewPrivileges=yes
+ProtectSystem=strict
+ReadWritePaths=/var/lib/adguard-home
+ProtectHome=yes
+PrivateTmp=yes
+
+[Install]
+WantedBy=multi-user.target
