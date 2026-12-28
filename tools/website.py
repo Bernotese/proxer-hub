@@ -1,5 +1,5 @@
-"""The hub's website: static pages next to index.json: a start page, the lists of modules, app sets,
-images and sets, and one page per module, app set and image.
+"""The hub's website: static pages next to index.json: a start page, the lists of modules, apps and
+images, and one page per module, app and image. Apps are at app-sets/, as in index.json.
 
 `hub.py build` calls write(); GitHub Pages serves the result. Templates, styles and icons are in web/.
 Proxer never reads these pages: index.json and the archives do not depend on them.
@@ -86,7 +86,7 @@ DATABASE_USES = {"bundled": "In a container of its own", "existing": "On a serve
 
 
 def database_engines(db: dict | None) -> str:
-    """The engines an app set works with, from its entry in the index: "PostgreSQL 14 or newer"."""
+    """The engines an app works with, from its entry in the index: "PostgreSQL 14 or newer"."""
     names = {"postgresql": "PostgreSQL", "mariadb": "MariaDB", "mysql": "MySQL"}
     return " or ".join(names[e] + (f" {v} or newer" if (v := (db.get("min_version") or {}).get(e)) else "")
                        for e in db["engine"]) if db else ""
@@ -116,7 +116,7 @@ def write(site: Path, index: dict, modules: dict, app_sets: dict) -> None:
     env.globals.update(icons=json.loads((WEB / "icons.json").read_text()), repo=REPO, proxer=PROXER,
                        site_url=SITE_URL, assets=digest.hexdigest()[:10])
     names = {mid: m.name for mid, m in modules.items()}
-    images, sets = index["images"], index["sets"]
+    images = index["images"]
     # after the names of the areas in index.json and in the addresses
     areas = {"modules": index["modules"], "images": images, "app-sets": index["app_sets"]}
 
@@ -164,7 +164,7 @@ def write(site: Path, index: dict, modules: dict, app_sets: dict) -> None:
              "group": i["os"], "color": "gray", "icon": "disc", "logo": logos.get(brand["os"].get(i["os"]))})
     image_groups = [{"name": o, "icon": "disc", "color": "gray", "rows": rows} for o, rows in sorted(by_os.items())]
 
-    page("", "index.html", title="Proxer Hub", sets=sets, images=images, module_count=len(set(modules) - helpers),
+    page("", "index.html", title="Proxer Hub", images=images, module_count=len(set(modules) - helpers),
          module_groups=module_groups, app_groups=app_groups, app_count=len(app_sets),
          description="Apps, modules and OS images for Proxer, the web interface for the machines of a Proxmox homelab.")
     intro = "Each one installs and configures software on a machine. It checks first and changes only what differs."
@@ -175,21 +175,17 @@ def write(site: Path, index: dict, modules: dict, app_sets: dict) -> None:
          things="images", placeholder="Search images", filter_label="Filter by system", groups=image_groups)
     intro = ("Finished applications: Proxer asks a few questions and sets up everything they need. "
              "It can use a database server, a NAS or a proxy you already have.")
-    page("app-sets/", "list.html", title="App sets - Proxer Hub", description=intro, intro=intro, heading="App sets",
-         things="app sets", placeholder="Search app sets", filter_label="Filter by category", groups=app_groups)
+    page("app-sets/", "list.html", title="Apps - Proxer Hub", description=intro, intro=intro, heading="Apps",
+         things="apps", placeholder="Search apps", filter_label="Filter by category", groups=app_groups)
     # the search over everything, where the side bar's search field leads
     everything = [{"name": name, "icon": icon, "color": "gray", "rows": [
         {**r, "href": f"{area}/{r['href']}"} for g in groups for r in g["rows"]]} for name, area, icon, groups in (
-            ("App sets", "app-sets", "grid", app_groups), ("Modules", "modules", "modules", module_groups),
+            ("Apps", "app-sets", "grid", app_groups), ("Modules", "modules", "modules", module_groups),
             ("Images", "images", "disc", image_groups))]
-    everything.append({"name": "Module sets", "icon": "layers", "color": "gray", "rows": [
-        {"id": sid, "href": f"sets/#{sid}", "name": s["name"], "description": s["description"], "version": "",
-         "group": " ".join(s["modules"]), "color": "blue", "icon": "layers", "logo": None} for sid, s in sets.items()]})
-    intro = "App sets, modules, images and module sets in one list."
+    intro = "Apps, modules and images in one list."
     page("search/", "list.html", title="Search - Proxer Hub", description=intro, intro=intro, heading="Search",
          things="entries", placeholder="Search the hub", filter_label="Filter by kind", groups=everything, base="../")
-    page("sets/", "sets.html", title="Sets - Proxer Hub", sets=sets, images=images, names=names,
-         description="Modules that belong together, installed in one go.")
+    page("sets/", "sets.html", title="Moved - Proxer Hub", description="This page has moved.")
     page("logos/", "logos.html", title="About the logos - Proxer Hub", logos=list(logos.values()),
          description="Where the logos on this site come from and who owns them.")
     # GitHub Pages shows it at any depth, so its links are absolute
@@ -203,7 +199,6 @@ def write(site: Path, index: dict, modules: dict, app_sets: dict) -> None:
              helper_for=[server for server, h in DB_MODULES.items() if h == mid and server in modules],
              in_apps=[(sid, found.spec.name) for sid, found in app_sets.items()
                       if mid in index["app_sets"][sid]["versions"][0]["modules"]],
-             in_sets=[(sid, s["name"]) for sid, s in sets.items() if mid in s["modules"]],
              steps=[{"title": describe_step(s), "kind": step_kind(s), "source": step_source(s)} for s in m.steps],
              checks=[{"title": check_title(c), "kind": check_type(c), "source": step_source(c)} for c in m.checks],
              remove=[{"title": describe_step(s), "kind": step_kind(s), "source": step_source(s)} for s in m.remove])

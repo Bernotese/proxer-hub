@@ -55,14 +55,23 @@ def test_the_search_page_finds_everything(site):
     links = set(Page(site / "search" / "index.html").links)
     for area in ("modules", "images", "app_sets"):
         assert {f"../{area.replace('_', '-')}/{i}/" for i in index[area] if i not in HELPERS} <= links
-    assert {f"../sets/#{i}" for i in index["sets"]} <= links
 
 
-def test_only_an_app_set_with_containers_lists_them(site):
+def test_only_an_app_with_containers_lists_them(site):
     index = json.loads((site / "index.json").read_text())
     for i, rec in index["app_sets"].items():
         page = (site / "app-sets" / i / "index.html").read_text()
         assert ("<h2>Containers</h2>" in page) == bool(rec["versions"][0]["images"]), i
+
+
+def test_module_sets_are_in_the_index_only(site):
+    """Proxer reads them, people see modules, images and apps. The old address leads on."""
+    assert json.loads((site / "index.json").read_text())["sets"]
+    for path in site.rglob("*.html"):
+        assert not any(re.search(r"(^|/)sets/", link) for link in Page(path).links if not link.endswith("/sets/")), path.relative_to(site)
+        if path.relative_to(site).parts[0] != "modules":  # what a module says about itself has its own version
+            assert not re.search(r"(app|module) sets?\b", path.read_text(), re.I), path.relative_to(site)
+    assert 'content="0; url=../modules/"' in (site / "sets/index.html").read_text()
 
 
 def test_logos_are_credited_and_belong_to_something():

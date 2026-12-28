@@ -1,17 +1,16 @@
 # Proxer Hub
 
-Modules, images and app sets for [Proxer](https://github.com/Bernotese/proxer), the web UI that manages the
+Modules, images and apps for [Proxer](https://github.com/Bernotese/proxer), the web UI that manages the
 VMs of a Proxmox homelab. Proxer ships without any: you pick what you need from this hub, in the
-UI under **Modules** and **Images**, or with `proxer hub install <id>` (`--app-set <id>` for an app set).
+UI under **Modules**, **Images** and **Apps**, or with `proxer hub install <id>` (`--app-set <id>` for an app).
 
 **Browse the hub: [bernotese.github.io/proxer-hub](https://bernotese.github.io/proxer-hub/)**
 
 - **Modules** install and configure software on a machine: Docker, Nginx, PostgreSQL, a firewall,
   a router and more. Each is a small YAML file of check-then-fix steps.
 - **Images** are OS cloud images that Proxer turns into Proxmox templates, and finished systems such as Home Assistant OS.
-- **App sets** are finished applications, for example Paperless-ngx or Immich: the containers, the database, the
+- **Apps** are finished applications, for example Paperless-ngx or Immich: the containers, the database, the
   folders and passwords, and the few questions Proxer asks before it installs them.
-- **Module sets** are named bundles of modules, for example `base`: what every machine should have.
 
 ## What is in here
 
@@ -21,29 +20,29 @@ modules/<id>/templates/      Jinja templates the module renders
 modules/<id>/files/          static files it copies
 modules/<id>/README.md       what it does and its inputs
 images/<id>.yaml             an image definition
-sets/<id>.yaml               a bundle of modules
-app-sets/<id>/set.yaml       an app set (format: Proxer's docs/app-sets.md)
+app-sets/<id>/set.yaml       an app (format: Proxer's docs/app-sets.md)
 app-sets/<id>/compose.yaml   the containers of the app
 app-sets/<id>/README.md      what it brings and what it asks
+sets/<id>.yaml               named lists of modules: `base` for the first setup, others for older Proxer versions only
 tests/                       tests of the modules
 tools/hub.py                 starts a new module, validates the hub and builds what Proxer downloads
 AGENTS.md                    the working order for AI agents (and people) who contribute
 tools/website.py, web/       the website: page generator, templates, styles
 ```
 
-Browse [modules/](modules), [images/](images), [app-sets/](app-sets) and [sets/](sets); every module
-and every app set has a README.
+Browse [modules/](modules), [images/](images) and [app-sets/](app-sets); every module
+and every app has a README.
 
 ## How Proxer reads the hub
 
 On every merge to `main`, CI publishes to the branch `gh-pages`:
 
 - `index.json`: every module with all its versions (name, description, category, requirements,
-  the oldest Proxer version it works with, archive and SHA-256), the images, the app sets and the module sets
+  the oldest Proxer version it works with, archive and SHA-256), the images, the apps (`app_sets`) and the lists in `sets/`
 - `modules/<id>/<id>-<version>.tar.gz`: one archive per module version
-- `app-sets/<id>/<id>-<version>.tar.gz`: one archive per app set version
-- the [website](https://bernotese.github.io/proxer-hub/): lists of the modules, images, app sets and module sets and one page per
-  module, image and app set, generated from the same files. Proxer does not read it. Logos are in `web/logos.json`: only
+- `app-sets/<id>/<id>-<version>.tar.gz`: one archive per app version
+- the [website](https://bernotese.github.io/proxer-hub/): lists of the modules, images and apps and one page per
+  module, image and app, generated from the same files. Proxer does not read it. Logos are in `web/logos.json`: only
   add one whose owner allows this use, with its credit and terms.
 
 Proxer reads
@@ -58,7 +57,7 @@ and add its URL to `hub.sources` in `proxer.yaml`.
 
 ## Versions
 
-Modules, images and app sets use `MAJOR.MINOR.PATCH`:
+Modules, images and apps use `MAJOR.MINOR.PATCH`:
 
 - **PATCH**: a fix that changes nothing for people who use the module
 - **MINOR**: new inputs or behaviour, existing machines keep working without a change
@@ -106,18 +105,18 @@ A new image is one file, `images/<id>.yaml`, with `id`, `name`, `description`, `
 A finished system that is not configured from outside, such as `home-assistant-os`, says `appliance: true`, and `web`
 with the address of its web interface.
 
-## Contributing an app set
+## Contributing an app
 
 1. Create `app-sets/<id>/` with `set.yaml` and `compose.yaml` (`python tools/hub.py new <id> --app-set --category
    <Category>` writes a small one to start from). The format is in
-   [docs/app-sets.md](https://github.com/Bernotese/proxer/blob/main/docs/app-sets.md); the sets that are here are
+   [docs/app-sets.md](https://github.com/Bernotese/proxer/blob/main/docs/app-sets.md); the apps that are here are
    good examples. Try it in your own workspace first, under
    `sets/<id>/<version>/`.
 2. Set `version: 1.0.0`, `min_proxer`, a `description` and a `category`, and give every question a `label`.
 3. `python tools/hub.py readme <id>` writes the README.
 4. Check it locally (below), then open a pull request.
 
-What an app set must do:
+What an app must do:
 
 - **Fixed versions.** Every image has a version tag, never `latest`, so that an installation today and one in a year
   start the same app.
@@ -128,7 +127,7 @@ What an app set must do:
 - **Try it for real**: install it, use it, run it a second time (nothing may change), remove it, and check that the
   data is still there.
 
-An app set that changed needs a higher version, the same as a module.
+An app that changed needs a higher version, the same as a module.
 
 ### Checking locally
 
