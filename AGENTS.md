@@ -5,7 +5,7 @@ readers; this file is the working order.
 
 ## What this repository is
 
-The hub of [Proxer](https://github.com/Bernotese/proxer): the modules, images, module sets and app sets a Proxer
+The hub of [Proxer](https://github.com/Bernotese/proxer): the modules, images and apps a Proxer
 installation can install. Proxer itself ships none. There is no application code here, only the content, the tool that
 validates and publishes it, and the tests.
 
@@ -14,11 +14,11 @@ modules/<id>/module.yaml     a module: metadata, inputs, steps, checks, remove
 modules/<id>/templates/      Jinja2 templates of its `template` steps
 modules/<id>/files/          static files of its `file` steps with `src`
 modules/<id>/README.md       generated from module.yaml (hub.py readme)
-app-sets/<id>/set.yaml       an app set: questions, secrets, the modules that set the app up
+app-sets/<id>/set.yaml       an app: questions, secrets, the modules that set the app up
 app-sets/<id>/compose.yaml   its containers (and other plain files, side by side, no folders)
 app-sets/<id>/README.md      generated from set.yaml
 images/<id>.yaml             an image definition
-sets/<id>.yaml               a module set: a named list of modules and images
+sets/<id>.yaml               a named list of modules, kept for older Proxer versions and the first setup
 tests/                       pytest; helpers.py has what the tests share
 tools/hub.py                 new, readme, validate, check, build
 tools/website.py, web/       the website generator, its templates, icons and logos
@@ -29,7 +29,7 @@ The formats are documented in the Proxer repository, not here. Read the one you 
 
 - modules: [docs/modules.md](https://github.com/Bernotese/proxer/blob/main/docs/modules.md) (step types, inputs,
   templates and filters, checks, `instances`, `remove`)
-- app sets: [docs/app-sets.md](https://github.com/Bernotese/proxer/blob/main/docs/app-sets.md)
+- apps (Proxer's code and files call them app sets): [docs/app-sets.md](https://github.com/Bernotese/proxer/blob/main/docs/app-sets.md)
 - what Proxer downloads, the index, versions: [docs/hub.md](https://github.com/Bernotese/proxer/blob/main/docs/hub.md)
 
 The code that validates and runs everything is the Proxer backend, installed from its `main` branch: `tools/hub.py` and
@@ -44,7 +44,7 @@ python3 -m venv .venv
 .venv/bin/pip install "proxer @ git+https://github.com/Bernotese/proxer@main#subdirectory=backend" pytest ruff
 
 .venv/bin/python tools/hub.py new <id>            # a new module to start from (see below)
-.venv/bin/python tools/hub.py readme <id>         # (re)write the README of a module or app set from its YAML
+.venv/bin/python tools/hub.py readme <id>         # (re)write the README of a module or app from its YAML
 .venv/bin/python tools/hub.py validate            # everything is well formed
 .venv/bin/pytest -q                               # the tests (pytest -q tests/test_<name>.py -k <word> for some)
 .venv/bin/ruff check .                            # lint of tools/ and tests/ (line length 120)
@@ -116,9 +116,9 @@ something newer (a step type, a parameter, a filter, a context value); then set 
 it. A module that needs something unreleased cannot be merged before that release, because CI validates with Proxer's
 `main` but people install releases. After the change: `hub.py readme <id>`, and extend the module's test.
 
-## An app set
+## An app
 
-An app set is a finished application: questions, generated secrets, and the modules that set it up, usually `docker`
+An app is a finished application: questions, generated secrets, and the modules that set it up, usually `docker`
 and `compose-app` with a compose file. One that is installed on the machine itself (`gitlab`, `ai-host`) has no compose
 file and says `once: true` for its modules without `instances`.
 
@@ -134,18 +134,22 @@ file and says `once: true` for its modules without `instances`.
      after removing the app.
    - With `needs.database` and the choice `bundled`, the compose file starts the database itself as the service
      `database`.
-3. `python tools/hub.py readme <id>`. `tests/test_app_sets.py` runs for every app set by itself (README up to date,
+3. `python tools/hub.py readme <id>`. `tests/test_app_sets.py` runs for every app by itself (README up to date,
    volumes declared, every `${NAME}` in `env`, no risky container settings); add tests there for what is special.
-4. A changed app set needs a higher `version`, exactly like a module.
+4. A changed app needs a higher `version`, exactly like a module.
 
-## An image, a module set
+## An image
 
 - **Image**: one file `images/<id>.yaml` with `id` (= file name), `name`, `description`, `version`, `os`, `url` (https)
   and `checksum_url` or `checksum`; optional `min_proxer`. No `node`, `storage` or `schedule`: they belong to an
   installation. A finished system that is not configured from outside says `appliance: true` and `web`. A changed image
   needs a higher `version`. Copy the nearest existing file.
-- **Module set**: one file `sets/<id>.yaml` with `id`, `name`, `description` and `modules` and/or `images`, all of
-  which must be in the hub. It has no version. `tools/hub.py new` does not write these two.
+  `tools/hub.py new` does not write one.
+
+## Modules that belong together
+
+They are built as an app, also when the app has no containers. Do not add files to `sets/`: the lists there stay because
+Proxer reads them at the first setup (`base`) and because older versions show them. The website does not.
 
 ## Tests
 
@@ -155,7 +159,7 @@ file and says `once: true` for its modules without `instances`.
 | Helper | What it gives |
 |---|---|
 | `hub_modules()` | every module of the hub, loaded with Proxer's loader |
-| `hub_set(id)` | a module set as data |
+| `hub_set(id)` | a list of `sets/` as data |
 | `ctx(module, inputs, vm=, secrets=)` | the module and the context its templates see (`inputs`, `vm`, `facts`) |
 | `step(module, "Step name", inputs)` | that step rendered: `.params`, `.p("cmd")`, `.content()` |
 | `render(module, "file.j2", inputs)` | a template of the module rendered to text |
@@ -199,7 +203,7 @@ machine you may change, try the module before the pull request:
    whose machine it is first). Then look that the data is still there, and `configure` once more to see that it
    comes back.
 
-An app set: `check_app_set`, `save_app_set`, `preview_app`, `save_app`, `start_job('app-install', id)` twice,
+An app: `check_app_set`, `save_app_set`, `preview_app`, `save_app`, `start_job('app-install', id)` twice,
 `get_app`, and `start_job('app-remove', id)` after asking.
 
 Use only a machine made for testing. Say in the pull request what you tried and on what (Proxer version, Ubuntu or
@@ -219,7 +223,7 @@ Done means:
 
 - all five pass, and no test was skipped, weakened or removed to get there;
 - a new module or a change in behaviour has a test;
-- the version is raised for every changed module, app set and image;
+- the version is raised for every changed module, app and image;
 - the README is the generated one;
 - no secret, no private address or name, no `TODO`;
 - the pull request says what the module does, what was tested and how (see above), and what is not covered.

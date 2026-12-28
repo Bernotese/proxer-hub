@@ -1,7 +1,6 @@
 {% import "macros.html" as ui with context %}
-{% set nav = [('', 'Overview', 'Overview', 'dashboard'), ('app-sets', 'App sets', 'App sets', 'grid'),
-              ('modules', 'Modules', 'Modules', 'modules'), ('images', 'Images', 'Images', 'disc'),
-              ('sets', 'Module sets', 'Sets', 'layers')] %}
+{% set nav = [('', 'Overview', 'dashboard'), ('app-sets', 'Apps', 'grid'),
+              ('modules', 'Modules', 'modules'), ('images', 'Images', 'disc')] %}
 {% macro nav_link(id, label, icon) %}<a class="nav-link" href="{{ root }}{{ id ~ '/' if id }}"{% if area == id and path is not none %} aria-current="{{ 'page' if path == (id ~ '/' if id else '') else 'true' }}"{% endif %}>{{ ui.icon(icon) }}<span>{{ label }}</span></a>{% endmacro %}
 {% macro theme_switch() %}<button class="icon-btn" type="button" data-theme-switch aria-label="Switch between light and dark" title="Light or dark">{{ ui.icon('moon') }}</button>{% endmacro %}
 <!doctype html>
@@ -16,6 +15,7 @@
 <meta property="og:title" content="{{ title }}">
 <meta property="og:description" content="{{ description }}">
 <meta property="og:type" content="website">
+{% block head %}{% endblock %}
 {% if path is not none %}<link rel="canonical" href="{{ site_url }}{{ path }}">
 <meta property="og:url" content="{{ site_url }}{{ path }}">
 {% endif -%}
@@ -38,7 +38,7 @@
       {{ ui.icon('search') }}<input name="q" type="search" placeholder="Search" aria-label="Search the hub" autocomplete="off"><kbd>/</kbd>
     </form>
     <nav aria-label="Main">
-      {% for id, label, short, icon in nav %}
+      {% for id, label, icon in nav %}
       {{ nav_link(id, label, icon) }}
       {% endfor %}
     </nav>
@@ -61,8 +61,8 @@
     </footer>
   </div>
   <nav class="bottom-bar" aria-label="Main, short">
-    {% for id, label, short, icon in nav %}
-    {{ nav_link(id, short, icon) }}
+    {% for id, label, icon in nav %}
+    {{ nav_link(id, label, icon) }}
     {% endfor %}
   </nav>
 </div>

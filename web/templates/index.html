@@ -12,15 +12,15 @@
 </div>
 <div class="overview">
   <section class="card full sheet">
-    {{ head('App sets', app_count, 'app-sets') }}
+    {{ head('Apps', app_count, 'app-sets') }}
     <p>Finished applications. Proxer asks a few questions and sets up everything they need.</p>
     <ul>
       {% for g in app_groups %}{% for r in g.rows -%}
-      <li><a class="c-{{ g.color }}" href="app-sets/{{ r.id }}/">{{ ui.icon(r.icon) }}{{ r.name }}<p>{{ r.description }}</p><span>{{ g.name }}</span></a></li>
+      <li><a class="c-{{ g.color }}" href="app-sets/{{ r.id }}/">{{ ui.icon(r.icon) }}<b>{{ r.name }}</b><p>{{ r.description }}</p><span>{{ g.name }}</span></a></li>
       {% endfor %}{% endfor %}
     </ul>
   </section>
-  <section class="card tall sheet">
+  <section class="card sheet">
     {{ head('Modules', module_count, 'modules') }}
     <p>Each one installs and configures software on a machine. It checks first and changes only what differs.</p>
     <ul>
@@ -35,15 +35,6 @@
     <ul>
       {% for id, i in images.items() -%}
       <li><a href="images/{{ id }}/">{{ i.name }}</a></li>
-      {% endfor %}
-    </ul>
-  </section>
-  <section class="card sheet">
-    {{ head('Module sets', sets | length, 'sets') }}
-    <p>Modules that belong together, installed in one go.</p>
-    <ul>
-      {% for id, s in sets.items() -%}
-      <li><a href="sets/#{{ id }}">{{ s.name }}<span>{{ s.modules | length }} modules</span></a></li>
       {% endfor %}
     </ul>
   </section>

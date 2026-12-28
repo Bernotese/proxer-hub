@@ -1,7 +1,7 @@
 {% extends "base.html" %}
 {% import "macros.html" as ui with context %}
 {% block main %}
-<a class="back" href="../">{{ ui.icon('right') }}App sets</a>
+<a class="back" href="../">{{ ui.icon('right') }}Apps</a>
 <div class="head">
   {{ ui.tile(none, a.icon or look[0], look[1], wide=true) }}
   <div>
@@ -58,8 +58,8 @@
     </section>
     {% endif -%}
     <section>
-      <h2>Files of the set</h2>
-      <p class="hint">Everything the set consists of. The commands are in its modules.</p>
+      <h2>Files of the app</h2>
+      <p class="hint">Everything the app consists of. The commands are in its modules.</p>
       <ol class="steps sheet">
         {% for f in files -%}
         <li><details><summary>{{ f.name }}</summary><pre tabindex="0">{{ f.text }}</pre></details></li>
@@ -70,7 +70,7 @@
   <aside class="aside sheet">
     <h3>Install</h3>
     {{ ui.command('proxer hub install --app-set ' ~ a.id) }}
-    <p>This puts the set into your workspace. Then make an app from it.</p>
+    <p>This gets the app into your workspace. Then set it up on a machine under Apps.</p>
     <dl class="facts">
       <dt>Modules</dt><dd>{{ links(meta.modules) }}</dd>
       {% if a.machine %}<dt>A machine with</dt><dd>{{ a.machine.cores }} cores, {{ a.machine.memory_mb // 1024 }} GB of memory, {{ a.machine.root_gb }} GB disk</dd>{% endif %}
