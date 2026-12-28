@@ -13,7 +13,7 @@ special goes into "Extra scrape configs" as YAML, added to `scrape_configs` as i
 
 Machines with the Alloy module are not listed here: they send their metrics by themselves. For that
 "Take metrics from other machines" has to be on. auto means: on when Alloy is on this machine as
-well, as in the module set monitoring, otherwise off. While it is on, whoever reaches the port
+well, as in the app Monitoring, otherwise off. While it is on, whoever reaches the port
 can also write metrics.
 
 The web UI and API have no login. Keep the port inside your network (firewall module, "Listen

@@ -1,4 +1,4 @@
-"""The set monitoring: loki and alloy, how the four modules find each other on one machine, Grafana's data sources next
+"""The app monitoring: loki and alloy, how the four modules find each other on one machine, Grafana's data sources next
 to those somebody made by hand, and the dashboards."""
 import json
 import os
@@ -25,7 +25,7 @@ from proxer.engine.steps import as_list
 from proxer.models import VM
 from test_service_checks import FACTS, MODULES
 
-from helpers import ROOT, Guest, hub_modules, hub_set
+from helpers import ROOT, Guest, hub_app, hub_modules
 
 SET = ["prometheus", "loki", "grafana", "alloy"]
 URLS = {"prometheus_url": "http://monitor.lab:9090/", "loki_url": "http://monitor.lab:3100"}
@@ -55,22 +55,43 @@ def config(given=None, on=None, **kw):
     return make_env(ROOT / "modules/alloy").get_template("config.alloy.j2").render(**context("alloy", given, on, **kw))
 
 
-# --- the set ----------------------------------------------------------------------------------------
-def test_the_set_runs_with_nothing_filled_in():
-    mods = hub_modules()
-    assert hub_set("monitoring")["modules"] == SET and order_modules(SET, mods) == (SET, [])
-    for mid in SET:
-        assert mods[mid].errors == [] and check_inputs(mods[mid], {}) == []
-        lines = plan_lines(mods[mid], resolve_inputs(mods[mid], {}, {}), vm_context(VM(name="web01"), None, {}, SET))
+# --- the app ----------------------------------------------------------------------------------------
+def test_the_app_runs_with_nothing_filled_in():
+    mods, (found, errors) = hub_modules(), hub_app("monitoring")
+    assert errors == [] and [m.key for m in found.modules] == SET and found.shared == []
+    assert order_modules(SET[::-1], mods)[1] == [] and all(mods[k].remove for k in SET)
+    given = [(m.key, m.inputs) for m in found.modules]
+    secret = given[2][1].pop("admin_password")
+    assert secret.startswith("${secret:inputs/_app.monitoring/admin_password|generate,")
+    for mid, inputs in given:
+        lines = plan_lines(mods[mid], resolve_inputs(mods[mid], inputs, {}),
+                           vm_context(VM(name="web01"), None, {}, SET))
         assert lines and not any("!" in x for x in lines), lines
     conn = Guest()
-    res = run_modules(conn, vm_context(VM(name="web01"), "10.0.0.5", {}, SET), [(m, {}) for m in SET], mods, {},
-                      NullReporter())
+    res = run_modules(conn, vm_context(VM(name="web01"), "10.0.0.5", {}, SET), given, mods, {}, NullReporter())
     assert not res.failed, [r.to_dict() for r in res.results if r.status == "failed"]
     files = conn.files()
     assert "--web.enable-remote-write-receiver" in files and "retention_period: 30d" in files
     assert 'url = "http://127.0.0.1:9090/api/v1/write"' in files
     assert '"http://127.0.0.1:3100/loki/api/v1/push"' in files and "/etc/grafana/proxer-dashboards" in files
+
+
+def test_the_answers_of_the_app_reach_the_modules():
+    found, errors = hub_app("monitoring", metrics_retention="1y", logs_retention="", port=3001)
+    prometheus, loki, grafana, alloy = (m.inputs for m in found.modules)
+    assert errors == [] and prometheus == {"retention": "1y", "remote_write": "always"}
+    assert loki == {"retention": ""} and alloy == {} and grafana["port"] == 3001 and grafana["root_url"] == ""
+    assert hub_app("monitoring", metrics_retention="0d")[1] and hub_app("monitoring", logs_retention="12h")[1]
+
+
+@pytest.mark.parametrize("address, url", [
+    ({"name": "graphs.example.com"}, "http://graphs.example.com:3000"),
+    ({"name": "graphs.example.com", "proxy": "npm"}, "http://graphs.example.com"),
+    ({"name": "graphs.example.com", "proxy": "npm", "certificate": "certs/lab"}, "https://graphs.example.com"),
+])
+def test_grafana_knows_the_address_people_use(address, url):
+    found, errors = hub_app("monitoring", address=address)
+    assert errors == [] and found.modules[2].inputs["root_url"] == url
 
 
 def test_all_use_the_same_repository():
