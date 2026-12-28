@@ -2,9 +2,11 @@
 import shlex
 from pathlib import Path
 
-from proxer.engine.modules import build_step, check_inputs, make_env, order_modules, resolve_inputs
+import yaml
+from proxer.engine.appsets import AppSet, Question
+from proxer.engine.modules import Input, Module, Port, build_step, check_inputs, make_env, order_modules, resolve_inputs
 
-from helpers import hub_modules
+from helpers import ROOT, hub_modules
 
 
 def test_order_modules():
@@ -24,6 +26,18 @@ def test_every_module_loads_and_validates_its_defaults():
         assert mod.errors == [], (mod.id, mod.errors)
         given = {k: v.default for k, v in mod.inputs.items() if v.type != "secret"}
         assert [e for e in check_inputs(mod, given) if "required" not in e] == [], mod.id
+
+
+def test_no_key_is_one_that_proxer_does_not_know():
+    """`{label: Modern crypto (ciphers, MACs)}` without quotes is a label cut at the comma and a key `MACs)`."""
+    unknown = []
+    for path in [*ROOT.glob("modules/*/module.yaml"), *ROOT.glob("app-sets/*/set.yaml")]:
+        data = yaml.safe_load(path.read_text())
+        is_set = path.name == "set.yaml"
+        parts = [(data, AppSet if is_set else Module), *((p, Port) for p in data.get("ports") or [])]
+        parts += [(i, Question if is_set else Input) for i in (data.get("ask" if is_set else "inputs") or {}).values()]
+        unknown += [f"{path.parent.name}: {key}" for given, model in parts for key in given.keys() - model.model_fields]
+    assert unknown == []
 
 
 def _cmd(module_id, step_name, inputs):

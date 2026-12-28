@@ -1,0 +1,26 @@
+# After the project's setup page, with its SQLite database
+services:
+  npm:
+    image: docker.io/jc21/nginx-proxy-manager:2.17.1
+    restart: unless-stopped
+    ports:
+      - "{{ values.http_port }}:80"
+      - "{{ values.https_port }}:443"
+      - "{{ values.admin_port }}:81"
+{% for port in values.stream_ports %}
+      - "{{ port.split('/')[0] }}:{{ port }}"
+{% endfor %}
+    volumes:
+      - ./data:/data
+      - ./letsencrypt:/etc/letsencrypt
+    environment:
+      TZ: "{{ values.timezone }}"
+      # used while there is no user yet; without them the first visitor would become the administrator
+      INITIAL_ADMIN_EMAIL: "{{ values.admin_email }}"
+      INITIAL_ADMIN_PASSWORD: ${ADMIN_PASSWORD}
+    healthcheck:
+      test: ["CMD", "/usr/bin/check-health"]
+      interval: 10s
+      timeout: 5s
+      retries: 6
+      start_period: 60s
