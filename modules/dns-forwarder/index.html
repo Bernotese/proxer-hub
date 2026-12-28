@@ -48,7 +48,7 @@
 <div class="head">
   <span class="tile c-teal"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18z"/><path d="M3 12h18"/><path d="M12 3c2.5 2.6 3.8 5.6 3.8 9s-1.3 6.4-3.8 9c-2.5-2.6-3.8-5.6-3.8-9S9.5 5.6 12 3z"/></svg></span>
   <div>
-    <div class="title-row"><h1>DNS forwarder</h1><span>1.1.0</span><span><a href="../?group=Network">Network</a></span></div>
+    <div class="title-row"><h1>DNS forwarder</h1><span>1.2.0</span><span><a href="../?group=Network">Network</a></span></div>
     <p>Answers DNS queries on one network of the machine and forwards them upstream (dnsmasq), e.g. for the LAN of a router.</p>
   </div>
 </div>
@@ -58,7 +58,8 @@
       <h2>Good to know</h2>
       <div class="notes sheet"><div class="text"><p>Runs dnsmasq as a caching DNS forwarder on one interface, by default card 1 (the LAN side of a machine with the Router module). Queries go to the upstream servers you list, or to the machine&#39;s own resolver (from DHCP or cloud-init) when the list is empty.</p>
 <p>The machine&#39;s own name (and &lt;name&gt;.&lt;local domain&gt;) resolves to its address on that interface; its /etc/hosts is not served (it maps the name to 127.0.1.1). With a local domain and the DHCP server module on the same machine, the names of DHCP clients resolve as &lt;name&gt;.&lt;domain&gt;, and queries for that domain never leave the network.</p>
-<p>The configuration is /etc/dnsmasq.d/proxer-dns.conf. dnsmasq listens on that interface only, so it does not clash with systemd-resolved on 127.0.0.53. With the firewall module (ufw) on the machine, DNS is allowed on the interface.</p></div></div>
+<p>The configuration is /etc/dnsmasq.d/proxer-dns.conf. dnsmasq listens on that interface only, so it does not clash with systemd-resolved on 127.0.0.53. With the firewall module (ufw) on the machine, DNS is allowed on the interface.</p>
+<p>Removing the module takes its configuration away. dnsmasq goes on when the DHCP server module or a configuration of your own uses it, else it is switched off; the package stays. The DHCP server goes on telling machines to ask this one for names until it is set up again (run the modules of the machine; an app does it by itself).</p></div></div>
     </section>
     <section>
       <h2>Settings</h2>
@@ -119,6 +120,24 @@ notify: dnsmasq</pre></details></li>
   &gt;&amp;3 &amp;&amp; [ &#34;$(head -c 2 &lt;&amp;3 | od -An -tx1 | tr -d &#39; &#39;)&#34; = 1234 ]</pre></details></li>
       </ol>
     </section>
+    <section>
+      <h2>Removal</h2>
+      <p class="hint">What a run does to take it off a machine again.</p>
+      <ol class="steps sheet">
+<li><details><summary>DNS configuration<span>file</span></summary><pre tabindex="0">file:
+  dest: /etc/dnsmasq.d/proxer-dns.conf
+  state: absent
+notify: dnsmasq-rest</pre></details></li>
+<li><details><summary>dnsmasq off (unless something else has configured it)<span>command</span></summary><pre tabindex="0">command:
+  cmd: systemctl disable --now dnsmasq
+  onlyif: &#39;! find /etc/dnsmasq.d -type f ! -name README ! -name &#39;&#39;*.dpkg-*&#39;&#39; | grep -q . &amp;&amp; { systemctl
+    is-active --quiet dnsmasq || systemctl is-enabled --quiet dnsmasq; }&#39;</pre></details></li>
+<li><details><summary>ufw rule for DNS<span>command</span></summary><pre tabindex="0">command:
+  cmd: ufw delete allow in on {{ nic(inputs.interface) | quote }} to any port 53
+  onlyif: command -v ufw &gt;/dev/null 2&gt;&amp;1 &amp;&amp; ufw show added | grep -qxF {{ (&#39;ufw allow in on &#39; ~ nic(inputs.interface)
+    ~ &#39; to any port 53&#39;) | quote }}</pre></details></li>
+      </ol>
+    </section>
   </article>
   <aside class="aside sheet">
     <h3>Install</h3>
@@ -128,7 +147,7 @@ notify: dnsmasq</pre></details></li>
 <dt>Ports</dt><dd><div>53/udp DNS</div><div>53/tcp DNS</div></dd>      <dt>Runs on</dt><dd>Ubuntu, Debian</dd>
       <dt>Needs</dt><dd>Proxer 0.13.0 or newer</dd>
       <dt>Versions</dt>
-      <dd><div><a href="../../modules/dns-forwarder/dns-forwarder-1.1.0.tar.gz">1.1.0</a><small>SHA-256 ee7176a29106ef88581e00bf28b3476d7272f4c5b93b84624bd35f7fe3c2ec4c</small></div><div><a href="../../modules/dns-forwarder/dns-forwarder-1.0.0.tar.gz">1.0.0</a></div></dd>
+      <dd><div><a href="../../modules/dns-forwarder/dns-forwarder-1.2.0.tar.gz">1.2.0</a><small>SHA-256 26eca893b9ac75164f0bb7a91829e0b8782cf00dd8c58c0ef1aabffab7d8720f</small></div><div><a href="../../modules/dns-forwarder/dns-forwarder-1.1.0.tar.gz">1.1.0</a></div><div><a href="../../modules/dns-forwarder/dns-forwarder-1.0.0.tar.gz">1.0.0</a></div></dd>
       <dt>More</dt>
       <dd><a href="https://github.com/Bernotese/proxer-hub/tree/main/modules/dns-forwarder">Source on GitHub</a></dd>
     </dl>

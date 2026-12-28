@@ -48,7 +48,7 @@
 <div class="head">
   <span class="tile c-teal"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 4 6v6c0 4.5 3.4 8.3 8 9 4.6-.7 8-4.5 8-9V6z"/><path d="m9 12 2 2 4-4"/></svg></span>
   <div>
-    <div class="title-row"><h1>Router firewall</h1><span>1.1.0</span><span><a href="../?group=Network">Network</a></span></div>
+    <div class="title-row"><h1>Router firewall</h1><span>1.2.0</span><span><a href="../?group=Network">Network</a></span></div>
     <p>Firewall of a router. Forwarding is dropped except LAN to WAN and replies, and the router&#39;s own ports are limited.</p>
   </div>
 </div>
@@ -58,7 +58,8 @@
       <h2>Good to know</h2>
       <div class="notes sheet"><div class="text"><p>For a machine with the Router module. Forwarded traffic is dropped except from the LAN to the WAN, replies, port forwards (Port forwards module) and the networks under &#34;Allowed from the WAN&#34;. The router&#39;s own ports are limited to SSH (the machine&#39;s SSH port, so Proxer keeps access), ping, DHCP and DNS from the LAN, and the ports you list. With &#34;Allow everything from the LAN&#34; the LAN reaches every port of the router.</p>
 <p>The rules live in their own nftables table <code>inet proxer_router_fw</code> in /etc/proxer/router-firewall.nft, loaded by proxer-router-firewall.service. Only that table is replaced; ufw and other rules stay. Use either this module or the Firewall (ufw) module for the router&#39;s own ports, not both.</p>
-<p>Proxer configures the LAN machines through the router: list Proxer&#39;s address (e.g. 192.168.1.20/32) under &#34;Allowed from the WAN&#34;, or it cannot reach them any more.</p></div></div>
+<p>Proxer configures the LAN machines through the router: list Proxer&#39;s address (e.g. 192.168.1.20/32) under &#34;Allowed from the WAN&#34;, or it cannot reach them any more.</p>
+<p>Removing the module takes its rules and their service away: the machine then forwards everything again, and its own ports are open to both sides. nftables stays installed.</p></div></div>
     </section>
     <section>
       <h2>Settings</h2>
@@ -125,6 +126,22 @@ notify: units</pre></details></li>
 <li><details><summary>Rules loaded<span>command</span></summary><pre tabindex="0">command: nft list table inet proxer_router_fw &gt;/dev/null</pre></details></li>
       </ol>
     </section>
+    <section>
+      <h2>Removal</h2>
+      <p class="hint">What a run does to take it off a machine again.</p>
+      <ol class="steps sheet">
+<li><details><summary>Firewall rules unloaded<span>command</span></summary><pre tabindex="0">command:
+  cmd: systemctl disable --now proxer-router-firewall
+  onlyif: systemctl is-active --quiet proxer-router-firewall || systemctl is-enabled --quiet proxer-router-firewall</pre></details></li>
+<li><details><summary>Rules and their service<span>file</span></summary><pre tabindex="0">loop:
+- /etc/systemd/system/proxer-router-firewall.service
+- /etc/proxer/router-firewall.nft
+file:
+  dest: &#39;{{ item }}&#39;
+  state: absent
+notify: units</pre></details></li>
+      </ol>
+    </section>
   </article>
   <aside class="aside sheet">
     <h3>Install</h3>
@@ -134,7 +151,7 @@ notify: units</pre></details></li>
 <dt>Installs with it</dt><dd><a href="../../modules/router/">Router (forwarding and NAT)</a></dd>      <dt>Runs on</dt><dd>Ubuntu, Debian</dd>
       <dt>Needs</dt><dd>Proxer 0.13.0 or newer</dd>
       <dt>Versions</dt>
-      <dd><div><a href="../../modules/router-firewall/router-firewall-1.1.0.tar.gz">1.1.0</a><small>SHA-256 a5683feb50006f45a2ef16ec249867fe630c33db51749084384d3dd3a16706d0</small></div><div><a href="../../modules/router-firewall/router-firewall-1.0.0.tar.gz">1.0.0</a></div></dd>
+      <dd><div><a href="../../modules/router-firewall/router-firewall-1.2.0.tar.gz">1.2.0</a><small>SHA-256 564d0537f636d80e3953930a37e924229a0f9903df362da6f1dea849c92565de</small></div><div><a href="../../modules/router-firewall/router-firewall-1.1.0.tar.gz">1.1.0</a></div><div><a href="../../modules/router-firewall/router-firewall-1.0.0.tar.gz">1.0.0</a></div></dd>
       <dt>More</dt>
       <dd><a href="https://github.com/Bernotese/proxer-hub/tree/main/modules/router-firewall">Source on GitHub</a></dd>
     </dl>

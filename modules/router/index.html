@@ -48,7 +48,7 @@
 <div class="head">
   <span class="tile c-teal"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 3h6v5H9z"/><path d="M3 16h6v5H3z"/><path d="M15 16h6v5h-6z"/><path d="M12 8v4"/><path d="M6 16v-4h12v4"/></svg></span>
   <div>
-    <div class="title-row"><h1>Router (forwarding and NAT)</h1><span>1.1.0</span><span><a href="../?group=Network">Network</a></span></div>
+    <div class="title-row"><h1>Router (forwarding and NAT)</h1><span>1.2.0</span><span><a href="../?group=Network">Network</a></span></div>
     <p>Turns the machine into a small router between two networks, e.g. an internal Proxmox bridge and your home network.</p>
   </div>
 </div>
@@ -60,7 +60,8 @@
 <p>This module does the routing itself: IPv4 forwarding (/etc/sysctl.d/90-proxer-router.conf) and, unless turned off, NAT (masquerade) from the LAN out of the WAN interface. The rule lives in its own nftables table <code>inet proxer_router</code> in /etc/proxer/router.nft, loaded by proxer-router.service. Only that table is replaced, so existing ufw or nftables rules are left alone; Debian&#39;s nftables.service (which flushes the whole ruleset) is not used.</p>
 <p>Everything else a router does is in its own module, added to the same machine as needed: DHCP server (dhcp-server), DNS forwarder (dns-forwarder), Router firewall (router-firewall) and Port forwards (port-forward). Each has its own configuration file, so one can be changed or left out without touching the others.</p>
 <p>With the firewall module (ufw) on the same machine, ufw also filters forwarded traffic (its default forward policy is drop). The router then adds <code>ufw route allow in on &lt;lan&gt; out on &lt;wan&gt;</code>.</p>
-<p>Proxer reaches the LAN machines only when your network knows the way: add a static route for the LAN network (e.g. 10.10.0.0/24) via the router&#39;s WAN address on your home router or in the Proxer container, and with the router firewall on, list Proxer&#39;s address under &#34;Allowed from the WAN&#34;. Interfaces: &#34;0&#34; and &#34;1&#34; are card numbers of the machine (matched by MAC address on the guest), or give interface names such as ens18.</p></div></div>
+<p>Proxer reaches the LAN machines only when your network knows the way: add a static route for the LAN network (e.g. 10.10.0.0/24) via the router&#39;s WAN address on your home router or in the Proxer container, and with the router firewall on, list Proxer&#39;s address under &#34;Allowed from the WAN&#34;. Interfaces: &#34;0&#34; and &#34;1&#34; are card numbers of the machine (matched by MAC address on the guest), or give interface names such as ens18.</p>
+<p>Removing the module takes the rules, their service and the ufw rule away. Forwarding is switched off at once, or with the next restart when Docker, virtual machines or a VPN on the machine use it too. nftables stays installed.</p></div></div>
     </section>
     <section>
       <h2>Settings</h2>
@@ -144,6 +145,34 @@ notify: units</pre></details></li>
   list table inet proxer_router &gt;/dev/null&#39;</pre></details></li>
       </ol>
     </section>
+    <section>
+      <h2>Removal</h2>
+      <p class="hint">What a run does to take it off a machine again.</p>
+      <ol class="steps sheet">
+<li><details><summary>NAT rules unloaded<span>command</span></summary><pre tabindex="0">command:
+  cmd: systemctl disable --now proxer-router
+  onlyif: systemctl is-active --quiet proxer-router || systemctl is-enabled --quiet proxer-router</pre></details></li>
+<li><details><summary>Rules and their service<span>file</span></summary><pre tabindex="0">loop:
+- /etc/systemd/system/proxer-router.service
+- /etc/proxer/router.nft
+file:
+  dest: &#39;{{ item }}&#39;
+  state: absent
+notify: units</pre></details></li>
+<li><details><summary>Forwarding not at boot any more<span>file</span></summary><pre tabindex="0">file:
+  dest: /etc/sysctl.d/90-proxer-router.conf
+  state: absent</pre></details></li>
+<li><details><summary>Forwarding off (unless bridges or tunnels of other software use it)<span>command</span></summary><pre tabindex="0">command:
+  cmd: sysctl -q -w net.ipv4.ip_forward=0
+  onlyif: &#39;[ &#34;$(sysctl -n net.ipv4.ip_forward)&#34; = 1 ] &amp;&amp; ! grep -rqsE &#39;&#39;^[[:space:]]*net[./]ipv4[./]ip_forward[[:space:]]*=[[:space:]]*1&#39;&#39;
+    /etc/sysctl.conf /etc/sysctl.d &amp;&amp; ! ls -d /sys/class/net/*/bridge /sys/class/net/*/tun_flags &gt;/dev/null
+    2&gt;&amp;1 &amp;&amp; ! ip link show type wireguard 2&gt;/dev/null | grep -q .&#39;</pre></details></li>
+<li><details><summary>ufw rule for the LAN<span>command</span></summary><pre tabindex="0">command:
+  cmd: ufw route delete allow in on {{ nic(inputs.lan) | quote }} out on {{ nic(inputs.wan) | quote }}
+  onlyif: command -v ufw &gt;/dev/null 2&gt;&amp;1 &amp;&amp; ufw show added | grep -qxF {{ (&#39;ufw route allow in on &#39; ~
+    nic(inputs.lan) ~ &#39; out on &#39; ~ nic(inputs.wan)) | quote }}</pre></details></li>
+      </ol>
+    </section>
   </article>
   <aside class="aside sheet">
     <h3>Install</h3>
@@ -153,7 +182,7 @@ notify: units</pre></details></li>
       <dt>Runs on</dt><dd>Ubuntu, Debian</dd>
       <dt>Needs</dt><dd>Proxer 0.13.0 or newer</dd>
       <dt>Versions</dt>
-      <dd><div><a href="../../modules/router/router-1.1.0.tar.gz">1.1.0</a><small>SHA-256 a2a2e8be6249fdb75dfb3fa924635f8066baec0d195ab03a26f8709934404715</small></div><div><a href="../../modules/router/router-1.0.0.tar.gz">1.0.0</a></div></dd>
+      <dd><div><a href="../../modules/router/router-1.2.0.tar.gz">1.2.0</a><small>SHA-256 e059eebee94a7c83a2ee8ba6bdfc50e6d4268fc7a3037bd01277ff033e2a1ad3</small></div><div><a href="../../modules/router/router-1.1.0.tar.gz">1.1.0</a></div><div><a href="../../modules/router/router-1.0.0.tar.gz">1.0.0</a></div></dd>
       <dt>More</dt>
       <dd><a href="https://github.com/Bernotese/proxer-hub/tree/main/modules/router">Source on GitHub</a></dd>
     </dl>

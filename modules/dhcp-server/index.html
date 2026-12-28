@@ -48,7 +48,7 @@
 <div class="head">
   <span class="tile c-teal"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 3h6v5H9z"/><path d="M3 16h6v5H3z"/><path d="M15 16h6v5h-6z"/><path d="M12 8v4"/><path d="M6 16v-4h12v4"/></svg></span>
   <div>
-    <div class="title-row"><h1>DHCP server</h1><span>1.1.0</span><span><a href="../?group=Network">Network</a></span></div>
+    <div class="title-row"><h1>DHCP server</h1><span>1.2.0</span><span><a href="../?group=Network">Network</a></span></div>
     <p>Hands out addresses, gateway and DNS servers on one network of the machine (dnsmasq), e.g. the LAN of a router.</p>
   </div>
 </div>
@@ -59,7 +59,8 @@
       <div class="notes sheet"><div class="text"><p>Runs dnsmasq as DHCP server on one interface, by default card 1 (the LAN side of a machine with the Router module). The interface needs a static address (Network tab of the machine); the range, netmask and gateway handed out follow from it unless you set them.</p>
 <p>Without a range the server hands out .100 to .200 of the network (the upper half of a network smaller than /24). The gateway handed out is the machine&#39;s own address on that interface, which is right on a router. DNS servers handed out: with the DNS forwarder module on the same machine the machine itself, else 9.9.9.9 and 1.1.1.1, unless you list your own.</p>
 <p>Static leases give a machine always the same address: <code>MAC=IP</code> or <code>MAC=IP=hostname</code>, e.g. <code>bc:24:11:aa:bb:cc=10.10.0.20=db01</code>.</p>
-<p>The configuration is /etc/dnsmasq.d/proxer-dhcp.conf. dnsmasq listens on that interface only, so it does not clash with systemd-resolved on 127.0.0.53; without the DNS forwarder module its DNS part is off. With the firewall module (ufw) on the machine, DHCP is allowed on the interface.</p></div></div>
+<p>The configuration is /etc/dnsmasq.d/proxer-dhcp.conf. dnsmasq listens on that interface only, so it does not clash with systemd-resolved on 127.0.0.53; without the DNS forwarder module its DNS part is off. With the firewall module (ufw) on the machine, DHCP is allowed on the interface.</p>
+<p>Removing the module takes its configuration away. dnsmasq goes on when the DNS forwarder module or a configuration of your own uses it, else it is switched off; the package stays. Machines keep their address until their lease ends.</p></div></div>
     </section>
     <section>
       <h2>Settings</h2>
@@ -129,6 +130,24 @@ notify: dnsmasq</pre></details></li>
 <li><details><summary>Listens for DHCP requests<span>command</span></summary><pre tabindex="0">command: ss -Hlun &#39;sport = :67&#39; | grep -q . || { echo &#34;nothing listens on port 67/udp&#34;; exit 1; }</pre></details></li>
       </ol>
     </section>
+    <section>
+      <h2>Removal</h2>
+      <p class="hint">What a run does to take it off a machine again.</p>
+      <ol class="steps sheet">
+<li><details><summary>DHCP configuration<span>file</span></summary><pre tabindex="0">file:
+  dest: /etc/dnsmasq.d/proxer-dhcp.conf
+  state: absent
+notify: dnsmasq-rest</pre></details></li>
+<li><details><summary>dnsmasq off (unless something else has configured it)<span>command</span></summary><pre tabindex="0">command:
+  cmd: systemctl disable --now dnsmasq
+  onlyif: &#39;! find /etc/dnsmasq.d -type f ! -name README ! -name &#39;&#39;*.dpkg-*&#39;&#39; | grep -q . &amp;&amp; { systemctl
+    is-active --quiet dnsmasq || systemctl is-enabled --quiet dnsmasq; }&#39;</pre></details></li>
+<li><details><summary>ufw rule for DHCP<span>command</span></summary><pre tabindex="0">command:
+  cmd: ufw delete allow in on {{ nic(inputs.interface) | quote }} to any port 67 proto udp
+  onlyif: command -v ufw &gt;/dev/null 2&gt;&amp;1 &amp;&amp; ufw show added | grep -qxF {{ (&#39;ufw allow in on &#39; ~ nic(inputs.interface)
+    ~ &#39; to any port 67 proto udp&#39;) | quote }}</pre></details></li>
+      </ol>
+    </section>
   </article>
   <aside class="aside sheet">
     <h3>Install</h3>
@@ -138,7 +157,7 @@ notify: dnsmasq</pre></details></li>
 <dt>Ports</dt><dd><div>67/udp DHCP</div></dd>      <dt>Runs on</dt><dd>Ubuntu, Debian</dd>
       <dt>Needs</dt><dd>Proxer 0.13.0 or newer</dd>
       <dt>Versions</dt>
-      <dd><div><a href="../../modules/dhcp-server/dhcp-server-1.1.0.tar.gz">1.1.0</a><small>SHA-256 70075bb1df932d9cbe8cc429c9899d2e356ed71cfba0ab330225f1714cfd3c31</small></div><div><a href="../../modules/dhcp-server/dhcp-server-1.0.0.tar.gz">1.0.0</a></div></dd>
+      <dd><div><a href="../../modules/dhcp-server/dhcp-server-1.2.0.tar.gz">1.2.0</a><small>SHA-256 6a97a6bdd247258cb3fc0143a9d1849fc168c801ec9c5fabe0bb7734fda65790</small></div><div><a href="../../modules/dhcp-server/dhcp-server-1.1.0.tar.gz">1.1.0</a></div><div><a href="../../modules/dhcp-server/dhcp-server-1.0.0.tar.gz">1.0.0</a></div></dd>
       <dt>More</dt>
       <dd><a href="https://github.com/Bernotese/proxer-hub/tree/main/modules/dhcp-server">Source on GitHub</a></dd>
     </dl>
