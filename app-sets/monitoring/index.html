@@ -48,7 +48,7 @@
 <div class="head">
   <span class="tile c-green"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12h4l3-8 4 16 3-8h4"/></svg></span>
   <div>
-    <div class="title-row"><h1>Monitoring</h1><span>1.0.0</span><span><a href="../?group=Monitoring">Monitoring</a></span></div>
+    <div class="title-row"><h1>Monitoring</h1><span>1.0.1</span><span><a href="../?group=Monitoring">Monitoring</a></span></div>
     <p>One machine that collects the metrics and logs of all others and shows them, with Grafana, Prometheus and Loki.</p>
   </div>
 </div>
@@ -61,7 +61,7 @@
 <p>Prometheus (port 9090) and Loki (port 3100) have no login. Whoever reaches these ports can read the metrics and logs and send some of their own. Keep them inside your network. A DNS name with a proxy leads to Grafana only.</p>
 <p>2 cores, 2 GB of memory and 20 GB of disk are enough to start with a few machines. More machines, more logs and a longer time to keep them need more.</p>
 <p>Removing the app takes all four programs off the machine. Metrics, logs, users and dashboards stay in /var/lib/prometheus, /var/lib/loki and /var/lib/grafana. An app with the same id brings everything back.</p>
-<p>A machine that has one of the modules prometheus, loki, grafana and alloy in its own module list cannot get this app.</p></div></div>
+<p>If the machine has one of the modules prometheus, loki, grafana and alloy in its own module list, Proxer 0.25.0 and newer can make it part of the app. Older versions cannot set up the app there.</p></div></div>
     </section>
     <section>
       <h2>What Proxer asks</h2>
@@ -87,7 +87,7 @@
       <ol class="steps sheet">
 <li><details><summary>set.yaml</summary><pre tabindex="0">id: monitoring
 name: Monitoring
-version: 1.0.0
+version: 1.0.1
 min_proxer: 0.16.0
 description: One machine that collects the metrics and logs of all others and shows them, with Grafana, Prometheus and Loki.
 category: Monitoring
@@ -112,7 +112,8 @@ notes: |
   Removing the app takes all four programs off the machine. Metrics, logs, users and dashboards stay in /var/lib/prometheus,
   /var/lib/loki and /var/lib/grafana. An app with the same id brings everything back.
 
-  A machine that has one of the modules prometheus, loki, grafana and alloy in its own module list cannot get this app.
+  If the machine has one of the modules prometheus, loki, grafana and alloy in its own module list, Proxer 0.25.0 and newer
+  can make it part of the app. Older versions cannot set up the app there.
 machine: {cores: 2, memory_mb: 2048, root_gb: 20}
 ask:
   metrics_retention: {type: string, default: 15d, required: true, label: Keep metrics for, placeholder: 15d,
@@ -152,7 +153,7 @@ modules:
       <dt>Modules</dt><dd><a href="../../modules/prometheus/">Prometheus</a>, <a href="../../modules/loki/">Loki</a>, <a href="../../modules/grafana/">Grafana</a>, <a href="../../modules/alloy/">Alloy</a></dd>
 <dt>A machine with</dt><dd>2 cores, 2 GB of memory, 20 GB disk</dd>      <dt>Needs</dt><dd>Proxer 0.16.0 or newer</dd>
       <dt>Versions</dt>
-      <dd><div><a href="../../app-sets/monitoring/monitoring-1.0.0.tar.gz">1.0.0</a><small>SHA-256 f445ace59d4f28b0671527475bee46e0822bf9f0942098650c8a452b75cbb2c0</small></div></dd>
+      <dd><div><a href="../../app-sets/monitoring/monitoring-1.0.1.tar.gz">1.0.1</a><small>SHA-256 fb5b378ab0d511f1b1d3ec8fc9c0c12c24bdc5a209dfbfe49de303475f9d5863</small></div><div><a href="../../app-sets/monitoring/monitoring-1.0.0.tar.gz">1.0.0</a></div></dd>
       <dt>More</dt>
       <dd><a href="https://github.com/Bernotese/proxer-hub/tree/main/app-sets/monitoring">Source on GitHub</a><br><a href="https://grafana.com/docs/grafana/latest/">Documentation of the software</a></dd>
     </dl>

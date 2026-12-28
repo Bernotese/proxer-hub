@@ -48,7 +48,7 @@
 <div class="head">
   <span class="tile c-amber"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m8 7-5 5 5 5"/><path d="m16 7 5 5-5 5"/></svg></span>
   <div>
-    <div class="title-row"><h1>GitLab</h1><span>1.0.0</span><span><a href="../?group=Development">Development</a></span></div>
+    <div class="title-row"><h1>GitLab</h1><span>1.0.1</span><span><a href="../?group=Development">Development</a></span></div>
     <p>Git, issues, merge requests and CI/CD on a machine of its own, with a runner that registers itself.</p>
   </div>
 </div>
@@ -63,7 +63,7 @@
 <p>Mail, the container registry and everything else GitLab can do is set in /etc/gitlab/gitlab.rb on the machine, above the last line, followed by &#34;sudo gitlab-ctl reconfigure&#34;. Proxer leaves these lines alone. GitLab sends no mail before that.</p>
 <p>Backup: a backup of the whole machine has everything. GitLab&#39;s own &#34;gitlab-backup create&#34; leaves out /etc/gitlab/gitlab-secrets.json and /etc/gitlab/gitlab.rb; save them too.</p>
 <p>Removing the app takes GitLab and the runner off the machine. Repositories, database and settings stay in /var/opt/gitlab and /etc/gitlab, Docker stays as well. An app with the same id brings everything back.</p>
-<p>If the modules gitlab-ce and gitlab-runner are in your workspace already, update them on the Hub view first. A machine that has them in its own module list cannot get this app.</p></div></div>
+<p>If the modules gitlab-ce and gitlab-runner are in your workspace already, update them on the Hub view first. If the machine has them in its own module list, Proxer 0.25.0 and newer can make them part of the app. Older versions cannot set up the app there.</p></div></div>
     </section>
     <section>
       <h2>What Proxer asks</h2>
@@ -98,7 +98,7 @@
       <ol class="steps sheet">
 <li><details><summary>set.yaml</summary><pre tabindex="0">id: gitlab
 name: GitLab
-version: 1.0.0
+version: 1.0.1
 min_proxer: 0.16.0
 description: Git, issues, merge requests and CI/CD on a machine of its own, with a runner that registers itself.
 category: Development
@@ -129,8 +129,9 @@ notes: |
   Removing the app takes GitLab and the runner off the machine. Repositories, database and settings stay in
   /var/opt/gitlab and /etc/gitlab, Docker stays as well. An app with the same id brings everything back.
 
-  If the modules gitlab-ce and gitlab-runner are in your workspace already, update them on the Hub view first. A machine
-  that has them in its own module list cannot get this app.
+  If the modules gitlab-ce and gitlab-runner are in your workspace already, update them on the Hub view first. If
+  the machine has them in its own module list, Proxer 0.25.0 and newer can make them part of the app. Older versions
+  cannot set up the app there.
 machine: {cores: 4, memory_mb: 8192, root_gb: 40}
 ask:
   root_email: {type: string, default: &#34;&#34;, label: Mail address of root, placeholder: admin@example.org,
@@ -177,7 +178,7 @@ modules:
       <dt>Modules</dt><dd><a href="../../modules/docker/">Docker</a>, <a href="../../modules/gitlab-ce/">GitLab CE</a>, <a href="../../modules/gitlab-runner/">GitLab Runner</a></dd>
 <dt>A machine with</dt><dd>4 cores, 8 GB of memory, 40 GB disk</dd>      <dt>Needs</dt><dd>Proxer 0.16.0 or newer</dd>
       <dt>Versions</dt>
-      <dd><div><a href="../../app-sets/gitlab/gitlab-1.0.0.tar.gz">1.0.0</a><small>SHA-256 cdc3160ab8e9b33df03c90fea75e18452feaee9cc19fee90251590362e38b56c</small></div></dd>
+      <dd><div><a href="../../app-sets/gitlab/gitlab-1.0.1.tar.gz">1.0.1</a><small>SHA-256 5064983808082204c56df0ef8da1debe2dc6b4db04cd184c55e13140dc7b4c75</small></div><div><a href="../../app-sets/gitlab/gitlab-1.0.0.tar.gz">1.0.0</a></div></dd>
       <dt>More</dt>
       <dd><a href="https://github.com/Bernotese/proxer-hub/tree/main/app-sets/gitlab">Source on GitHub</a><br><a href="https://docs.gitlab.com">Documentation of the software</a></dd>
     </dl>

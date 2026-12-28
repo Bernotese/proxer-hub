@@ -48,7 +48,7 @@
 <div class="head">
   <span class="tile c-purple"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m12 3 9 5-9 5-9-5z"/><path d="m3 13 9 5 9-5"/><path d="m3 17.5 9 5 9-5"/></svg></span>
   <div>
-    <div class="title-row"><h1>AI host</h1><span>1.0.0</span><span><a href="../?group=AI">AI</a></span></div>
+    <div class="title-row"><h1>AI host</h1><span>1.0.1</span><span><a href="../?group=AI">AI</a></span></div>
     <p>One machine for AI coding projects - each with its own sandbox (Claude Code and Codex in it) and its own Hermes agent, all in one web app.</p>
   </div>
 </div>
@@ -65,7 +65,7 @@
 <p>A project you take off the list loses nothing: its sandbox stops, and sandbox, folder and agent stay. &#34;sudo proxer-ai-projects delete PROJECT&#34; deletes sandbox and agent, the folder always stays. A sandbox keeps the CPUs, the memory and the kind of key it was made with; when that changes, the run says how to make it anew.</p>
 <p>Backup: a backup of the whole machine has everything. The projects are in /home/hermes/projects.</p>
 <p>Removing the app stops sandboxes and agents and takes the programs&#39; services off. Projects, sandboxes, chats, settings and the Docker sign-in stay in /home/hermes. The model keys entered here are taken away.</p>
-<p>If the modules docker-sandboxes, hermes-agent and ai-projects are in your workspace already, update them on the Hub view first. A machine that has them in its own module list cannot get this app.</p></div></div>
+<p>If the modules docker-sandboxes, hermes-agent and ai-projects are in your workspace already, update them on the Hub view first. If the machine has them in its own module list, Proxer 0.25.0 and newer can make them part of the app. Older versions cannot set up the app there.</p></div></div>
     </section>
     <section>
       <h2>What Proxer asks</h2>
@@ -118,7 +118,7 @@
       <ol class="steps sheet">
 <li><details><summary>set.yaml</summary><pre tabindex="0">id: ai-host
 name: AI host
-version: 1.0.0
+version: 1.0.1
 min_proxer: 0.16.0
 description: One machine for AI coding projects - each with its own sandbox (Claude Code and Codex in it) and its own Hermes agent, all in one web app.
 category: AI
@@ -160,7 +160,8 @@ notes: |
   chats, settings and the Docker sign-in stay in /home/hermes. The model keys entered here are taken away.
 
   If the modules docker-sandboxes, hermes-agent and ai-projects are in your workspace already, update them on the Hub view
-  first. A machine that has them in its own module list cannot get this app.
+  first. If the machine has them in its own module list, Proxer 0.25.0 and newer can make them part of the app. Older
+  versions cannot set up the app there.
 machine: {cores: 8, memory_mb: 16384, root_gb: 100}
 ask:
   docker_id: {type: string, required: true, label: Docker ID, pattern: &#34;[a-zA-Z0-9]+&#34;}
@@ -223,7 +224,7 @@ modules:
       <dt>Modules</dt><dd><a href="../../modules/docker-sandboxes/">Docker Sandboxes</a>, <a href="../../modules/hermes-agent/">Hermes Agent</a>, <a href="../../modules/ai-projects/">AI projects</a></dd>
 <dt>A machine with</dt><dd>8 cores, 16 GB of memory, 100 GB disk</dd>      <dt>Needs</dt><dd>Proxer 0.16.0 or newer</dd>
       <dt>Versions</dt>
-      <dd><div><a href="../../app-sets/ai-host/ai-host-1.0.0.tar.gz">1.0.0</a><small>SHA-256 0b161aec1a15c3390bc4158e7091d220c862790225f03bd337c6efb37a24e4e8</small></div></dd>
+      <dd><div><a href="../../app-sets/ai-host/ai-host-1.0.1.tar.gz">1.0.1</a><small>SHA-256 014a620e1f7d78595d567d0a2b81ed7015e03a81d51db7cb685b4881f147a768</small></div><div><a href="../../app-sets/ai-host/ai-host-1.0.0.tar.gz">1.0.0</a></div></dd>
       <dt>More</dt>
       <dd><a href="https://github.com/Bernotese/proxer-hub/tree/main/app-sets/ai-host">Source on GitHub</a><br><a href="https://docs.docker.com/ai/sandboxes/">Documentation of the software</a></dd>
     </dl>
