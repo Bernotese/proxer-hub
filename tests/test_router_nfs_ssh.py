@@ -227,6 +227,29 @@ def test_router_modules_run_end_to_end(extra):
         assert "dnsmasq" not in joined and "router-firewall" not in joined
 
 
+def test_router_modules_can_be_removed():
+    """Everything they made goes. dnsmasq is shared: switched off only when no configuration is left."""
+    mods = hub_modules()
+    vm = vm_context(router_vm(), "192.168.1.50", {"net1": "virtio=BC:24:11:00:00:02,bridge=vmbr1"})
+    forwards = {"forwards": ["8080=10.10.0.10:80"]}
+    conn = Guest()
+    res = run_modules(conn, vm, [(m, forwards if m == "port-forward" else {}) for m in ROUTER], mods, {},
+                      NullReporter(), remove=True)
+    assert not res.failed, [r.to_dict() for r in res.results if r.status == "failed"]
+    joined = "\n".join(conn.scripts)
+    made = {
+        s["file"]["dest"] if "file" in s else s["template"]["dest"] for m in ROUTER for s in mods[m].steps
+        if ("file" in s and s["file"].get("state") != "absent") or "template" in s}
+    assert len(made) == 9 and not [f for f in made if f not in joined]
+    for m in ("dhcp-server", "dns-forwarder"):
+        off = next(s for s in mods[m].remove if s["name"].startswith("dnsmasq off"))["command"]
+        assert "! find /etc/dnsmasq.d -type f" in off["onlyif"]
+        assert not any("package" in s for s in mods[m].remove)
+    for m in ROUTER:
+        for s in mods[m].remove:
+            assert "command" not in s or "onlyif" in s["command"], s["name"]
+
+
 def test_router_refuses_one_card():
     mods = hub_modules()
     vm = vm_context(VM(name="r", networks=[Network(mac="BC:24:11:00:00:01")]), "192.168.1.50")

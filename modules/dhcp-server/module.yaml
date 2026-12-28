@@ -17,9 +17,12 @@ notes: |
   The configuration is /etc/dnsmasq.d/proxer-dhcp.conf. dnsmasq listens on that interface only, so it
   does not clash with systemd-resolved on 127.0.0.53; without the DNS forwarder module its DNS part is
   off. With the firewall module (ufw) on the machine, DHCP is allowed on the interface.
+
+  Removing the module takes its configuration away. dnsmasq goes on when the DNS forwarder module or a configuration of
+  your own uses it, else it is switched off; the package stays. Machines keep their address until their lease ends.
 category: Network
 icon: network
-version: 1.1.0
+version: 1.2.0
 min_proxer: 0.13.0
 order: 24
 ports:
@@ -75,7 +78,30 @@ handlers:
       cmd: |
         dnsmasq --test --conf-file=/etc/dnsmasq.conf --conf-dir=/etc/dnsmasq.d,.dpkg-dist,.dpkg-old,.dpkg-new
         systemctl restart dnsmasq
+  dnsmasq-rest:  # after a removal: only when somebody else still uses it
+    command:
+      cmd: |
+        if systemctl is-active --quiet dnsmasq; then
+          dnsmasq --test --conf-file=/etc/dnsmasq.conf --conf-dir=/etc/dnsmasq.d,.dpkg-dist,.dpkg-old,.dpkg-new
+          systemctl reset-failed dnsmasq  # several restarts within seconds are fine here
+          systemctl restart dnsmasq
+        fi
 checks:
   - {name: DHCP server, service: dnsmasq}
   - name: Listens for DHCP requests
     command: ss -Hlun 'sport = :67' | grep -q . || { echo "nothing listens on port 67/udp"; exit 1; }
+remove:
+  - name: DHCP configuration
+    file: {dest: /etc/dnsmasq.d/proxer-dhcp.conf, state: absent}
+    notify: dnsmasq-rest
+  - name: dnsmasq off (unless something else has configured it)
+    # without any configuration it would answer on every interface
+    command:
+      cmd: systemctl disable --now dnsmasq
+      onlyif: >-
+        ! find /etc/dnsmasq.d -type f ! -name README ! -name '*.dpkg-*' | grep -q .
+        && { systemctl is-active --quiet dnsmasq || systemctl is-enabled --quiet dnsmasq; }
+  - name: ufw rule for DHCP
+    command:
+      cmd: ufw delete allow in on {{ nic(inputs.interface) | quote }} to any port 67 proto udp
+      onlyif: command -v ufw >/dev/null 2>&1 && ufw show added | grep -qxF {{ ('ufw allow in on ' ~ nic(inputs.interface) ~ ' to any port 67 proto udp') | quote }}

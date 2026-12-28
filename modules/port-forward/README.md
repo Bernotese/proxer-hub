@@ -11,6 +11,8 @@ The Router firewall module lets forwarded ports through by itself. With the Fire
 on the router, this module adds the `ufw route allow` rule each forward needs. Forwards taken out
 of the list stop working at once; their ufw route rule stays until you delete it on the machine.
 
+Removing the module takes its rules, their service and the ufw route rules of the forwards in the list away.
+
 - **Category:** Network
 - **Runs on:** ubuntu, debian
 - **Needs:** [router](../router)
@@ -36,3 +38,11 @@ of the list stop working at once; their ufw route rule stays until you delete it
 Proxer checks this on the machine after every run and then every few minutes:
 
 - Rules loaded
+
+## Removal
+
+What a run does to take it off a machine:
+
+1. Port forwards unloaded
+2. Rules and their service
+3. ufw rules of the port forwards

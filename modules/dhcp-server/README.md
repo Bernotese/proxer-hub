@@ -18,6 +18,9 @@ The configuration is /etc/dnsmasq.d/proxer-dhcp.conf. dnsmasq listens on that in
 does not clash with systemd-resolved on 127.0.0.53; without the DNS forwarder module its DNS part is
 off. With the firewall module (ufw) on the machine, DHCP is allowed on the interface.
 
+Removing the module takes its configuration away. dnsmasq goes on when the DNS forwarder module or a configuration of
+your own uses it, else it is switched off; the package stays. Machines keep their address until their lease ends.
+
 - **Category:** Network
 - **Runs on:** ubuntu, debian
 - **Ports:** 67/udp (DHCP)
@@ -50,3 +53,11 @@ Proxer checks this on the machine after every run and then every few minutes:
 
 - DHCP server
 - Listens for DHCP requests
+
+## Removal
+
+What a run does to take it off a machine:
+
+1. DHCP configuration
+2. dnsmasq off (unless something else has configured it)
+3. ufw rule for DHCP
