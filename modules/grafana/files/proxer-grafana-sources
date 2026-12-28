@@ -1,0 +1,97 @@
+#!/usr/bin/env python3
+# Managed by Proxer (module grafana)
+"""proxer-grafana-sources write|check PROMETHEUS LOKI : Grafana's data sources Prometheus and Loki.
+
+PROMETHEUS and LOKI are a URL, `auto` (the service on this machine) or `none`. `write` writes the provisioning file,
+`check` only says with its exit code whether that file is as `write` would make it.
+A data source of somebody else, made in Grafana or in another provisioning file, is never touched by `auto`: with the
+same name it wins, and another default stays the default. Two defaults in provisioning files would keep Grafana from
+starting. In the database, provisioned data sources are read-only, that is how those made in Grafana are told apart.
+"""
+import json
+import os
+import re
+import shutil
+import sqlite3
+import sys
+import tempfile
+
+FILE = os.environ.get("PROXER_GRAFANA_FILE", "/etc/grafana/provisioning/datasources/proxer.yaml")
+DB = os.environ.get("PROXER_GRAFANA_DB", "/var/lib/grafana/grafana.db")
+GROUP = os.environ.get("PROXER_GRAFANA_GROUP", "grafana")
+LOCAL = {"Prometheus": "http://127.0.0.1:9090", "Loki": "http://127.0.0.1:3100"}
+
+
+def by_hand():
+    """[(name, is default)] of the data sources somebody made in Grafana."""
+    if not os.path.exists(DB):  # Grafana has not started yet
+        return []
+    db = sqlite3.connect(f"file:{DB}?mode=ro", uri=True, timeout=20)
+    try:
+        rows = db.execute("SELECT name, is_default FROM data_source WHERE org_id = 1 AND NOT coalesce(read_only, 0)")
+        return [(name, bool(default)) for name, default in rows]
+    finally:
+        db.close()
+
+
+def from_files():
+    """[(name, is default)] of the data sources in the other provisioning files; read as text, PyYAML may be missing."""
+    found = []
+    folder = os.path.dirname(FILE)
+    for entry in sorted(os.listdir(folder)):
+        if entry == os.path.basename(FILE) or not entry.endswith((".yaml", ".yml")):
+            continue
+        with open(os.path.join(folder, entry), errors="replace") as f:
+            text = "\n".join(line for line in f.read().splitlines() if not line.lstrip().startswith("#"))
+        names = re.findall(r"""\bname["']?:\s*["']?([^"'#,}\n]+)""", text)
+        found += [(name.strip(), False) for name in names]
+        if re.search(r"""\bisDefault["']?:\s*["']?true""", text, re.I):
+            found.append(("", True))
+    return found
+
+
+def wanted(given):
+    others = by_hand() + from_files()
+    sources = []
+    for name, url in given.items():
+        if url == "none" or (url == "auto" and name in [n for n, _ in others]):
+            continue
+        filled_in = name == "Prometheus" and url != "auto"
+        default = not sources and (filled_in or not any(d for _, d in others))
+        sources.append({"name": name, "type": name.lower(), "access": "proxy",
+                        "url": LOCAL[name] if url == "auto" else url, "isDefault": default, "editable": False})
+    if not sources:
+        return None
+    lines = ["# Managed by Proxer (module grafana)", "apiVersion: 1", "prune: true", "datasources:"]
+    for source in sources:
+        for i, (key, value) in enumerate(source.items()):
+            lines.append(f"{'    ' if i else '  - '}{key}: {json.dumps(value)}")
+    return "\n".join(lines) + "\n"
+
+
+def main():
+    if len(sys.argv) != 4 or sys.argv[1] not in ("write", "check"):
+        sys.exit(__doc__)
+    new = wanted({"Prometheus": sys.argv[2], "Loki": sys.argv[3]})
+    try:
+        with open(FILE) as f:
+            old = f.read()
+    except FileNotFoundError:
+        old = None
+    if new == old:
+        return
+    if sys.argv[1] == "check":
+        sys.exit(1)
+    if new is None:
+        os.unlink(FILE)
+        return
+    fd, tmp = tempfile.mkstemp(dir=os.path.dirname(FILE), prefix=".proxer.")
+    with os.fdopen(fd, "w") as f:
+        f.write(new)
+    os.chmod(tmp, 0o640)
+    shutil.chown(tmp, group=GROUP)
+    os.replace(tmp, FILE)
+
+
+if __name__ == "__main__":
+    main()

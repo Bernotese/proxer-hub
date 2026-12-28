@@ -1,0 +1,4 @@
+id: monitoring
+name: Monitoring
+description: One machine that collects the metrics and logs of all others and shows them - Prometheus, Loki and Grafana, with Alloy for the machine itself. Every further machine only needs the module Alloy with the two URLs of this one. 2 cores, 2 GB of memory and 20 GB of disk are enough to start with a few machines; more machines, more logs and a longer time to keep them need more.
+modules: [prometheus, loki, grafana, alloy]
