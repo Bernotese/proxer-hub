@@ -1,0 +1,19 @@
+{
+  "archive": "modules/router/router-1.2.1.tar.gz",
+  "category": "Network",
+  "conflicts": [],
+  "description": "Turns the machine into a small router between two networks, e.g. an internal Proxmox bridge and your home network.",
+  "homepage": "",
+  "icon": "network",
+  "min_proxer": "0.13.0",
+  "name": "Router (forwarding and NAT)",
+  "os": [
+    "ubuntu",
+    "debian"
+  ],
+  "requires": [],
+  "sha256": "9ce0e47fb57cec6cf97d1bc39ec58734dc6f9f50ba92910de9218745b56d255a",
+  "size": 3298,
+  "tree": "41c5d961477f0f48e93fc3fe9a05f9aa886b1e6b717945150ac4fee0d7a6a1dc",
+  "version": "1.2.1"
+}

@@ -49,7 +49,7 @@
 <div class="head">
   <span class="tile c-teal"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 3h6v5H9z"/><path d="M3 16h6v5H3z"/><path d="M15 16h6v5h-6z"/><path d="M12 8v4"/><path d="M6 16v-4h12v4"/></svg></span>
   <div>
-    <div class="title-row"><h1>Router</h1><span>1.0.0</span><span><a href="../?group=Network">Network</a></span></div>
+    <div class="title-row"><h1>Router</h1><span>1.0.1</span><span><a href="../?group=Network">Network</a></span></div>
     <p>A small router between your home network and a network of your own, with NAT, a firewall, port forwarding, DHCP and DNS.</p>
   </div>
 </div>
@@ -57,7 +57,7 @@
   <article>
     <section>
       <h2>Good to know</h2>
-      <div class="notes sheet"><div class="text"><p>The machine needs two network cards before you install the app (Network tab of the machine):</p>
+      <div class="notes sheet"><div class="text"><p>The machine needs two network cards before you install the app (tab Network &amp; access of the machine):</p>
 <ul><li>Card 0 leads outside, for example on vmbr0 into your home network. It has DHCP or a static address, and the gateway.</li><li>Card 1 leads into your own network, on an internal bridge or an SDN VNet, for example vmbr1 without a physical port. It needs a static address and no gateway, for example 10.10.0.1/24.</li></ul>
 <p>Add the second card, roll the machine out and restart it. Without the address on card 1 the installation stops and says so.</p>
 <p>The other machines get a card on the same internal bridge. With DHCP switched on they need no further settings: address, gateway and DNS come from this machine. Without it give each a static address and this machine&#39;s address on card 1 (10.10.0.1) as gateway.</p>
@@ -120,13 +120,13 @@
       <ol class="steps sheet">
 <li><details><summary>set.yaml</summary><pre tabindex="0">id: router
 name: Router
-version: 1.0.0
+version: 1.0.1
 min_proxer: 0.25.0
 description: A small router between your home network and a network of your own, with NAT, a firewall, port forwarding, DHCP and DNS.
 category: Network
 icon: network
 notes: |
-  The machine needs two network cards before you install the app (Network tab of the machine):
+  The machine needs two network cards before you install the app (tab Network &amp; access of the machine):
 
   - Card 0 leads outside, for example on vmbr0 into your home network. It has DHCP or a static address, and the gateway.
   - Card 1 leads into your own network, on an internal bridge or an SDN VNet, for example vmbr1 without a physical port. It
@@ -221,7 +221,7 @@ modules:
       <dt>Modules</dt><dd><a href="../../modules/router/">Router (forwarding and NAT)</a>, <a href="../../modules/router-firewall/">Router firewall</a>, <a href="../../modules/port-forward/">Port forwards</a>, <a href="../../modules/dns-forwarder/">DNS forwarder</a>, <a href="../../modules/dhcp-server/">DHCP server</a></dd>
 <dt>A machine with</dt><dd>1 cores, 1 GB of memory, 10 GB disk</dd>      <dt>Needs</dt><dd>Proxer 0.25.0 or newer</dd>
       <dt>Versions</dt>
-      <dd><div><a href="../../app-sets/router/router-1.0.0.tar.gz">1.0.0</a><small>SHA-256 9b3c6aa15545a083f7383573a6d6f232fb24273eab7adcd325d3aea3afe602e0</small></div></dd>
+      <dd><div><a href="../../app-sets/router/router-1.0.1.tar.gz">1.0.1</a><small>SHA-256 dbfa3407ca769d949ae65531193c0152a04afe6d2e35aa0a33f68201e330c34c</small></div><div><a href="../../app-sets/router/router-1.0.0.tar.gz">1.0.0</a></div></dd>
       <dt>More</dt>
       <dd><a href="https://github.com/Bernotese/proxer-hub/tree/main/app-sets/router">Source on GitHub</a></dd>
     </dl>

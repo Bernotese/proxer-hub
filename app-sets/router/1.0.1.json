@@ -1,0 +1,27 @@
+{
+  "archive": "app-sets/router/router-1.0.1.tar.gz",
+  "category": "Network",
+  "database": null,
+  "description": "A small router between your home network and a network of your own, with NAT, a firewall, port forwarding, DHCP and DNS.",
+  "homepage": "",
+  "icon": "network",
+  "images": [],
+  "machine": {
+    "cores": 1,
+    "memory_mb": 1024,
+    "root_gb": 10
+  },
+  "min_proxer": "0.25.0",
+  "modules": [
+    "router",
+    "router-firewall",
+    "port-forward",
+    "dns-forwarder",
+    "dhcp-server"
+  ],
+  "name": "Router",
+  "sha256": "dbfa3407ca769d949ae65531193c0152a04afe6d2e35aa0a33f68201e330c34c",
+  "size": 2680,
+  "tree": "a78c3b1a28fff2126b7f0cf394591c1feb71ad1593c066321cde27b985fff30a",
+  "version": "1.0.1"
+}

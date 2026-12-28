@@ -49,7 +49,7 @@
 <div class="head">
   <span class="tile c-teal"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 3h6v5H9z"/><path d="M3 16h6v5H3z"/><path d="M15 16h6v5h-6z"/><path d="M12 8v4"/><path d="M6 16v-4h12v4"/></svg></span>
   <div>
-    <div class="title-row"><h1>DHCP server</h1><span>1.2.0</span><span><a href="../?group=Network">Network</a></span></div>
+    <div class="title-row"><h1>DHCP server</h1><span>1.2.1</span><span><a href="../?group=Network">Network</a></span></div>
     <p>Hands out addresses, gateway and DNS servers on one network of the machine (dnsmasq), e.g. the LAN of a router.</p>
   </div>
 </div>
@@ -57,7 +57,7 @@
   <article>
     <section>
       <h2>Good to know</h2>
-      <div class="notes sheet"><div class="text"><p>Runs dnsmasq as DHCP server on one interface, by default card 1 (the LAN side of a machine with the Router module). The interface needs a static address (Network tab of the machine); the range, netmask and gateway handed out follow from it unless you set them.</p>
+      <div class="notes sheet"><div class="text"><p>Runs dnsmasq as DHCP server on one interface, by default card 1 (the LAN side of a machine with the Router module). The interface needs a static address (tab Network &amp; access of the machine); the range, netmask and gateway handed out follow from it unless you set them.</p>
 <p>Without a range the server hands out .100 to .200 of the network (the upper half of a network smaller than /24). The gateway handed out is the machine&#39;s own address on that interface, which is right on a router. DNS servers handed out: with the DNS forwarder module on the same machine the machine itself, else 9.9.9.9 and 1.1.1.1, unless you list your own.</p>
 <p>Static leases give a machine always the same address: <code>MAC=IP</code> or <code>MAC=IP=hostname</code>, e.g. <code>bc:24:11:aa:bb:cc=10.10.0.20=db01</code>.</p>
 <p>The configuration is /etc/dnsmasq.d/proxer-dhcp.conf. dnsmasq listens on that interface only, so it does not clash with systemd-resolved on 127.0.0.53; without the DNS forwarder module its DNS part is off. With the firewall module (ufw) on the machine, DHCP is allowed on the interface.</p>
@@ -158,7 +158,7 @@ notify: dnsmasq-rest</pre></details></li>
 <dt>Used by the app</dt><dd><a href="../../app-sets/router/">Router</a></dd><dt>Ports</dt><dd><div>67/udp DHCP</div></dd>      <dt>Runs on</dt><dd>Ubuntu, Debian</dd>
       <dt>Needs</dt><dd>Proxer 0.13.0 or newer</dd>
       <dt>Versions</dt>
-      <dd><div><a href="../../modules/dhcp-server/dhcp-server-1.2.0.tar.gz">1.2.0</a><small>SHA-256 6a97a6bdd247258cb3fc0143a9d1849fc168c801ec9c5fabe0bb7734fda65790</small></div><div><a href="../../modules/dhcp-server/dhcp-server-1.1.0.tar.gz">1.1.0</a></div><div><a href="../../modules/dhcp-server/dhcp-server-1.0.0.tar.gz">1.0.0</a></div></dd>
+      <dd><div><a href="../../modules/dhcp-server/dhcp-server-1.2.1.tar.gz">1.2.1</a><small>SHA-256 bc4b89d9eea5d3d616f6cbd86eb6e277317b6a118b7be4efb56a6fe26767c684</small></div><div><a href="../../modules/dhcp-server/dhcp-server-1.2.0.tar.gz">1.2.0</a></div><div><a href="../../modules/dhcp-server/dhcp-server-1.1.0.tar.gz">1.1.0</a></div><div><a href="../../modules/dhcp-server/dhcp-server-1.0.0.tar.gz">1.0.0</a></div></dd>
       <dt>More</dt>
       <dd><a href="https://github.com/Bernotese/proxer-hub/tree/main/modules/dhcp-server">Source on GitHub</a></dd>
     </dl>

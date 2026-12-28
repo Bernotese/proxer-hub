@@ -49,7 +49,7 @@
 <div class="head">
   <span class="tile c-teal"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 3h6v5H9z"/><path d="M3 16h6v5H3z"/><path d="M15 16h6v5h-6z"/><path d="M12 8v4"/><path d="M6 16v-4h12v4"/></svg></span>
   <div>
-    <div class="title-row"><h1>Router (forwarding and NAT)</h1><span>1.2.0</span><span><a href="../?group=Network">Network</a></span></div>
+    <div class="title-row"><h1>Router (forwarding and NAT)</h1><span>1.2.1</span><span><a href="../?group=Network">Network</a></span></div>
     <p>Turns the machine into a small router between two networks, e.g. an internal Proxmox bridge and your home network.</p>
   </div>
 </div>
@@ -57,7 +57,7 @@
   <article>
     <section>
       <h2>Good to know</h2>
-      <div class="notes sheet"><div class="text"><p>The machine needs two network cards (Network tab of the machine). Card 0 is the WAN side, for example on vmbr0 (your home network) with DHCP or a static address and the default gateway. Card 1 is the LAN side on an internal bridge or SDN VNet (e.g. vmbr1 without physical ports) with a static address and no gateway, e.g. 10.10.0.1/24. The address comes from cloud-init, so set it in the machine&#39;s networks; this module does not edit netplan or ifupdown. Other machines on the internal bridge use the router&#39;s LAN address (10.10.0.1) as their gateway, either set statically on their card or handed out by the DHCP server module.</p>
+      <div class="notes sheet"><div class="text"><p>The machine needs two network cards (tab Network &amp; access of the machine). Card 0 is the WAN side, for example on vmbr0 (your home network) with DHCP or a static address and the default gateway. Card 1 is the LAN side on an internal bridge or SDN VNet (e.g. vmbr1 without physical ports) with a static address and no gateway, e.g. 10.10.0.1/24. The address comes from cloud-init, so set it in the machine&#39;s networks; this module does not edit netplan or ifupdown. Other machines on the internal bridge use the router&#39;s LAN address (10.10.0.1) as their gateway, either set statically on their card or handed out by the DHCP server module.</p>
 <p>This module does the routing itself: IPv4 forwarding (/etc/sysctl.d/90-proxer-router.conf) and, unless turned off, NAT (masquerade) from the LAN out of the WAN interface. The rule lives in its own nftables table <code>inet proxer_router</code> in /etc/proxer/router.nft, loaded by proxer-router.service. Only that table is replaced, so existing ufw or nftables rules are left alone; Debian&#39;s nftables.service (which flushes the whole ruleset) is not used.</p>
 <p>Everything else a router does is in its own module, added to the same machine as needed: DHCP server (dhcp-server), DNS forwarder (dns-forwarder), Router firewall (router-firewall) and Port forwards (port-forward). Each has its own configuration file, so one can be changed or left out without touching the others.</p>
 <p>With the firewall module (ufw) on the same machine, ufw also filters forwarded traffic (its default forward policy is drop). The router then adds <code>ufw route allow in on &lt;lan&gt; out on &lt;wan&gt;</code>.</p>
@@ -183,7 +183,7 @@ notify: units</pre></details></li>
 <dt>Used by the app</dt><dd><a href="../../app-sets/router/">Router</a></dd>      <dt>Runs on</dt><dd>Ubuntu, Debian</dd>
       <dt>Needs</dt><dd>Proxer 0.13.0 or newer</dd>
       <dt>Versions</dt>
-      <dd><div><a href="../../modules/router/router-1.2.0.tar.gz">1.2.0</a><small>SHA-256 e059eebee94a7c83a2ee8ba6bdfc50e6d4268fc7a3037bd01277ff033e2a1ad3</small></div><div><a href="../../modules/router/router-1.1.0.tar.gz">1.1.0</a></div><div><a href="../../modules/router/router-1.0.0.tar.gz">1.0.0</a></div></dd>
+      <dd><div><a href="../../modules/router/router-1.2.1.tar.gz">1.2.1</a><small>SHA-256 9ce0e47fb57cec6cf97d1bc39ec58734dc6f9f50ba92910de9218745b56d255a</small></div><div><a href="../../modules/router/router-1.2.0.tar.gz">1.2.0</a></div><div><a href="../../modules/router/router-1.1.0.tar.gz">1.1.0</a></div><div><a href="../../modules/router/router-1.0.0.tar.gz">1.0.0</a></div></dd>
       <dt>More</dt>
       <dd><a href="https://github.com/Bernotese/proxer-hub/tree/main/modules/router">Source on GitHub</a></dd>
     </dl>
