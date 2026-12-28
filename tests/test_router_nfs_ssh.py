@@ -14,6 +14,7 @@ from proxer.engine.modules import (
     build_step,
     check_inputs,
     make_env,
+    order_modules,
     parse_interfaces,
     plan_lines,
     resolve_inputs,
@@ -23,7 +24,7 @@ from proxer.engine.modules import (
 from proxer.engine.ssh import Result
 from proxer.models import VM, Network
 
-from helpers import hub_modules
+from helpers import hub_app, hub_modules
 
 ROUTER = ["router", "router-firewall", "port-forward", "dhcp-server", "dns-forwarder"]
 
@@ -413,3 +414,16 @@ def test_zsh_shell_defaults_to_the_vm_user():
     res = run_modules(conn, vm_context(router_vm(), "h"), [("zsh", {})], mods, {}, NullReporter())
     assert not res.failed
     assert any("usermod -s /usr/bin/zsh proxer" in s for s in conn.scripts)
+
+
+# --- the app Router -----------------------------------------------------------------------------
+def test_router_app():
+    found, errors = hub_app("router", forwards=["8080=10.10.0.10:80"])
+    assert errors == [] and [m.id for m in found.modules] == ["router", "router-firewall", "port-forward",
+                                                              "dns-forwarder", "dhcp-server"]
+    assert order_modules([m.key for m in found.modules], hub_modules())[1] == []
+    assert found.modules[2].inputs["forwards"] == ["8080=10.10.0.10:80"]
+    found, errors = hub_app("router", dhcp=False, dns=False, firewall=False)
+    assert errors == [] and [m.id for m in found.modules] == ["router", "port-forward"]
+    # what an answer switches off has to know how it goes
+    assert len(found.off) == 3 and all(hub_modules()[p.module.id].remove for p in found.off)

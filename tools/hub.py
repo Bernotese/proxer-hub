@@ -230,6 +230,9 @@ def validate_app_set(folder: Path, dest: Path, modules: dict) -> list[str]:
     data = yaml.safe_load((folder / "set.yaml").read_text())
     errors += [f"{key} is missing" for key in ("description", "category", "min_proxer") if not data.get(key)]
     errors += [f"question '{key}' has no label" for key, q in spec.ask.items() if not q.label]
+    for m in spec.modules:  # `when` is new: a Proxer before it does not load the app
+        if getattr(m, "when", True) is not True and not m.shared and m.id in modules and not modules[m.id].remove:
+            errors.append(f"module '{m.id}' can be switched off (`when`), so it needs `remove` steps")
     for use in database_choices(spec):
         where = f" (database: {use})" if use else ""
         try:
