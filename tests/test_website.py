@@ -58,6 +58,13 @@ def test_the_search_page_finds_everything(site):
     assert {f"../sets/#{i}" for i in index["sets"]} <= links
 
 
+def test_only_an_app_set_with_containers_lists_them(site):
+    index = json.loads((site / "index.json").read_text())
+    for i, rec in index["app_sets"].items():
+        page = (site / "app-sets" / i / "index.html").read_text()
+        assert ("<h2>Containers</h2>" in page) == bool(rec["versions"][0]["images"]), i
+
+
 def test_logos_are_credited_and_belong_to_something():
     brand = json.loads((website.WEB / "logos.json").read_text())
     ids = {d.name for d in hub.module_dirs()}

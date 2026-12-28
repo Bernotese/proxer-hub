@@ -119,7 +119,8 @@ it. A module that needs something unreleased cannot be merged before that releas
 ## An app set
 
 An app set is a finished application: questions, generated secrets, and the modules that set it up, usually `docker`
-and `compose-app` with a compose file.
+and `compose-app` with a compose file. One that is installed on the machine itself (`gitlab`, `ai-host`) has no compose
+file and says `once: true` for its modules without `instances`.
 
 1. `python tools/hub.py new <id> --app-set --category <Category> --name "<Name>"` writes `app-sets/<id>/set.yaml`,
    `compose.yaml` and the README, and they validate. On a Proxer instance the tool `draft_app_set` makes a draft from a

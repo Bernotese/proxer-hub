@@ -1,5 +1,0 @@
-id: ai-host
-name: AI host
-description: One machine for AI coding projects - each with its own sandbox (Claude Code and Codex in it) and its own Hermes agent, all in one web app. Needs the CPU type host (the image brings it), 16 GB of memory for two or three projects, and a free Docker account.
-modules: [docker-sandboxes, hermes-agent, ai-projects]
-images: [ubuntu-24.04-ai-host]

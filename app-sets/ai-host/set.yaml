@@ -1,0 +1,96 @@
+id: ai-host
+name: AI host
+version: 1.0.0
+min_proxer: 0.16.0
+description: One machine for AI coding projects - each with its own sandbox (Claude Code and Codex in it) and its own Hermes agent, all in one web app.
+category: AI
+icon: layers
+homepage: https://docs.docker.com/ai/sandboxes/
+notes: |
+  The machine needs the CPU type "host", because every sandbox is a small virtual machine. An app cannot set that: make
+  the machine from the image "Ubuntu 24.04 for AI hosts" of the hub, which brings it. On the Proxmox host nested virtualization
+  has to be on: /sys/module/kvm_intel/parameters/nested (or kvm_amd) says Y or 1. An LXC container does not work. Without all
+  this the run stops with "No /dev/kvm" and has changed nothing.
+
+  Memory: 4 GB for the machine itself and the limits of all projects on top, 16 GB for two or three projects. Disk: 20 GB
+  per project.
+
+  Docker's sandboxes do not start without a Docker account, which is free. Enter your Docker ID and an access token
+  (Docker account settings, read access is enough). They are only used when nobody is signed in to Docker on the machine
+  yet. To change them, or when an earlier installation left a sign-in, first run "sudo -iu hermes sbx logout" there.
+
+  Web app: log in as admin. Proxer generates the password: it is in the secret store under
+  `inputs/_app.<app>/webapp_password`. Whoever knows it controls the agents and has a terminal on this machine. Without a
+  proxy with a certificate the password crosses your network unencrypted. Never forward the port to the internet. With a
+  proxy, enter its IP address under "Trusted proxies".
+
+  Models: give keys here, or leave them empty and sign in once by hand.
+
+  - Claude with a subscription (Pro, Max): run "claude setup-token" on any computer with Claude Code and a browser, and
+    enter what it prints. It is valid for one year and works for Claude Code in the projects, not for the Hermes agents.
+  - A Claude or OpenAI API key is billed per use. The Hermes agents use it with the model provider "anthropic" or "openai-api".
+  - ChatGPT Plus and Pro have no token that could be entered. Sign in on the machine: Codex with
+    "sudo -iu hermes sbx exec -it PROJECT codex login --device-auth", Hermes with "hermes model".
+
+  A project you take off the list loses nothing: its sandbox stops, and sandbox, folder and agent stay. "sudo
+  proxer-ai-projects delete PROJECT" deletes sandbox and agent, the folder always stays. A sandbox keeps the CPUs, the
+  memory and the kind of key it was made with; when that changes, the run says how to make it anew.
+
+  Backup: a backup of the whole machine has everything. The projects are in /home/hermes/projects.
+
+  Removing the app stops sandboxes and agents and takes the programs' services off. Projects, sandboxes,
+  chats, settings and the Docker sign-in stay in /home/hermes. The model keys entered here are taken away.
+
+  If the modules docker-sandboxes, hermes-agent and ai-projects are in your workspace already, update them on the Hub view
+  first. A machine that has them in its own module list cannot get this app.
+machine: {cores: 8, memory_mb: 16384, root_gb: 100}
+ask:
+  docker_id: {type: string, required: true, label: Docker ID, pattern: "[a-zA-Z0-9]+"}
+  docker_token: {type: secret, required: true, label: Docker access token,
+                 help: "From the settings of your Docker account, read access is enough"}
+  projects: {type: text, default: "", label: Projects, placeholder: "webshop 4 8",
+             help: "One per line: name, then CPUs and GB of memory if they differ from below. Lowercase letters, digits and dashes",
+             pattern: "(?!(default|hermes|test|tmp|root|sudo)(\\s|$))[a-z][a-z0-9-]{1,30}(\\s+[1-9][0-9]?(\\s+[1-9][0-9]{0,2})?)?\\s*"}
+  cpus: {type: int, default: 2, min: 1, max: 64, label: CPUs per project}
+  memory_gb: {type: int, default: 4, min: 1, max: 512, label: Memory per project (GB)}
+  claude_token: {type: secret, label: Claude token (subscription), pattern: "sk-ant-oat[0-9]+-[A-Za-z0-9_-]+",
+                 help: "From claude setup-token, for Claude Code in the projects. Empty = sign in by hand"}
+  claude_api_key: {type: secret, label: Claude API key, pattern: "sk-ant-api[0-9]+-[A-Za-z0-9_-]+",
+                   help: "Billed per use. For Claude Code when there is no token, and for Hermes with the provider anthropic"}
+  openai_api_key: {type: secret, label: OpenAI API key, pattern: "sk-[A-Za-z0-9_-]+",
+                   help: "Billed per use, not part of ChatGPT Plus. For Codex, and for Hermes with the provider openai-api"}
+  provider: {type: string, default: "", label: Model provider of the Hermes agents, placeholder: openai-api,
+             help: "openai-api or anthropic with an API key. Empty = choose it yourself for each agent", pattern: "[A-Za-z0-9._:-]*"}
+  model: {type: string, default: "", label: Model of the Hermes agents, help: "Empty = choose it yourself for each agent",
+          pattern: "[A-Za-z0-9._:/@-]*"}
+  port: {type: int, default: 9120, min: 1024, max: 65535, label: Port of the web app}
+  trusted_proxies: {type: list, default: [], label: Trusted proxies, placeholder: 192.0.2.10,
+                    help: "IP address of the reverse proxy, when the web app gets a DNS name with one", pattern: "[0-9a-fA-F.:]+(/[0-9]{1,3})?"}
+publish: {port: "{{ values.port }}", websockets: true, max_upload_mb: 0, timeout_seconds: 3600}
+secrets:
+  webapp_password: {length: 24}
+modules:
+  - id: docker-sandboxes
+    once: true
+    inputs:
+      docker_id: "{{ values.docker_id }}"
+      docker_token: "{{ values.docker_token }}"
+  - id: hermes-agent
+    once: true
+    inputs:
+      webapp: network
+      port: "{{ values.port }}"
+      webapp_password: "{{ secrets.webapp_password }}"
+      public_url: "{{ address.url if address.name else '' }}"
+      trusted_proxies: "{{ values.trusted_proxies }}"
+  - id: ai-projects
+    once: true
+    inputs:
+      projects: "{{ values.projects }}"
+      cpus: "{{ values.cpus }}"
+      memory_gb: "{{ values.memory_gb }}"
+      provider: "{{ values.provider }}"
+      model: "{{ values.model }}"
+      claude_token: "{{ values.claude_token }}"
+      claude_api_key: "{{ values.claude_api_key }}"
+      openai_api_key: "{{ values.openai_api_key }}"

@@ -31,11 +31,12 @@ notes: |
   passwords, tokens and CI variables in the database are lost.
 
   Removing the module takes GitLab off the machine and keeps all data in /var/opt/gitlab and /etc/gitlab; adding it again
-  brings everything back. For a runner on the same machine add the modules docker and gitlab-runner, or use the module set GitLab.
+  brings everything back. For a runner on the same machine add the modules docker and gitlab-runner, or install the app GitLab, which
+  brings all three.
 category: Development
 icon: code
 homepage: https://docs.gitlab.com/install/package/
-version: 1.0.0
+version: 1.1.0
 min_proxer: 0.13.0
 order: 40
 ports:
@@ -61,6 +62,9 @@ inputs:
   sign_up: {type: bool, default: false, label: Visitors may create an account}
   ssh_port: {type: int, default: 0, min: 0, max: 65535, label: SSH port in the addresses of repositories,
              help: "0 = the SSH port of the machine; change it when a router forwards another one"}
+  ssh_host: {type: string, default: "", label: Host in the SSH addresses of repositories, placeholder: ssh.example.com,
+             help: "Empty = the name in the address. machine = this machine's IP address, for a reverse proxy that does not forward SSH",
+             pattern: "[A-Za-z0-9.-]*"}
   registry_url: {type: string, default: "", label: Address of the container registry, placeholder: "https://registry.example.com",
                  help: "Empty = off. Docker only accepts https:// without further settings", pattern: "(https?://[A-Za-z0-9.-]+(:[0-9]+)?)?"}
   registry_port: {type: int, default: 5050, min: 1, max: 65535, label: Port of the registry behind the reverse proxy}

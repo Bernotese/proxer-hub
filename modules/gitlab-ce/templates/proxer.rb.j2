@@ -5,6 +5,9 @@
 external_url '{{ url }}'
 letsencrypt['enable'] = false
 gitlab_rails['gitlab_shell_ssh_port'] = {{ inputs.ssh_port or vm.ssh_port or 22 }}
+{%- if inputs.ssh_host %}
+gitlab_rails['gitlab_ssh_host'] = '{{ vm.address if inputs.ssh_host == 'machine' else inputs.ssh_host }}'
+{%- endif %}
 {%- if inputs.root_password %}
 gitlab_rails['store_initial_root_password'] = false
 {%- endif %}

@@ -1,7 +1,7 @@
 id: ubuntu-24.04-ai-host
 name: Ubuntu 24.04 for AI hosts
-description: Ubuntu 24.04 with the CPU type host, so the machine can run Docker's sandboxes (small VMs) itself. For the module set AI host.
-version: 1.0.0
+description: Ubuntu 24.04 with the CPU type host, so the machine can run Docker's sandboxes (small VMs) itself. For the app AI host.
+version: 1.1.0
 min_proxer: 0.13.0
 os: ubuntu
 url: https://cloud-images.ubuntu.com/noble/current/noble-server-cloudimg-amd64.img
@@ -11,4 +11,3 @@ vm_defaults:
   cores: 8
   memory_mb: 16384
   disk_gb: 100
-  modules: [docker-sandboxes, hermes-agent, ai-projects]
