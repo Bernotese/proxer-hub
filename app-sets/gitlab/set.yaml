@@ -47,8 +47,9 @@ ask:
                   help: "Privileged containers, for docker-in-docker. Gives everybody who can push full control over this machine"}
 publish: {port: 80, websockets: true, max_upload_mb: 0, timeout_seconds: 600}
 secrets:
-  # hex: GitLab refuses passwords with words like root or admin in them, these letters cannot spell one
-  root_password: {length: 32, charset: hex}
+  # GitLab refuses passwords with words like root or admin, or parts of the mail address, in them. Hex cannot spell the
+  # words, and from 64 characters on GitLab does not look
+  root_password: {length: 64, charset: hex}
 modules:
   - {id: docker, shared: true}
   - id: gitlab-ce

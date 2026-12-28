@@ -64,9 +64,12 @@ def test_the_answers_reach_the_modules():
 
 def test_the_generated_password_is_one_gitlab_accepts():
     ref = hub_app("gitlab")[0].modules[0].inputs["root_password"]
-    assert ref == "${secret:inputs/_app.gitlab/root_password|generate,length=32,charset=hex}"
+    assert ref == "${secret:inputs/_app.gitlab/root_password|generate,length=64,charset=hex}"
     letters = set("0123456789abcdef")
     assert not any(set(w) <= letters for w in ("gitlab", "devops", "root", "administrator", "admin", "example"))
+    guard = step("gitlab-ce", "Password of root is long enough", {"root_email": "feed@example.org"},
+                 secrets={"root_password": "feed" * 16}).p("unless")  # a part of the mail address can be hex
+    assert bash(guard).returncode == 0
 
 
 # A proxy does not forward SSH, so the name of the address is of no use there

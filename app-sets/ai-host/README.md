@@ -11,8 +11,8 @@ Memory: 4 GB for the machine itself and the limits of all projects on top, 16 GB
 per project.
 
 Docker's sandboxes do not start without a Docker account, which is free. Enter your Docker ID and an access token
-(Docker account settings, read access is enough). A token you change later is only used after
-"sudo -iu hermes sbx logout" on the machine.
+(Docker account settings, read access is enough). They are only used when nobody is signed in to Docker on the machine
+yet. To change them, or when an earlier installation left a sign-in, first run "sudo -iu hermes sbx logout" there.
 
 Web app: log in as admin. Proxer generates the password: it is in the secret store under
 `inputs/_app.<app>/webapp_password`. Whoever knows it controls the agents and has a terminal on this machine. Without a
@@ -33,8 +33,8 @@ memory and the kind of key it was made with; when that changes, the run says how
 
 Backup: a backup of the whole machine has everything. The projects are in /home/hermes/projects.
 
-Removing the app stops sandboxes and agents and takes the programs' services off. Everything in /home/hermes stays: projects,
-sandboxes, chats, settings and the Docker sign-in.
+Removing the app stops sandboxes and agents and takes the programs' services off. Projects, sandboxes,
+chats, settings and the Docker sign-in stay in /home/hermes. The model keys entered here are taken away.
 
 If the modules docker-sandboxes, hermes-agent and ai-projects are in your workspace already, update them on the Hub view
 first. A machine that has them in its own module list cannot get this app.
