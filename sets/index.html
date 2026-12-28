@@ -5,16 +5,17 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="color-scheme" content="light dark">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self'; script-src 'self'; font-src 'self'; img-src 'self'; base-uri 'none'; form-action 'self'">
-<title>Sets - Proxer Hub</title>
-<meta name="description" content="Modules that belong together, installed in one go.">
-<meta property="og:title" content="Sets - Proxer Hub">
-<meta property="og:description" content="Modules that belong together, installed in one go.">
+<title>Moved - Proxer Hub</title>
+<meta name="description" content="This page has moved.">
+<meta property="og:title" content="Moved - Proxer Hub">
+<meta property="og:description" content="This page has moved.">
 <meta property="og:type" content="website">
-<link rel="canonical" href="https://bernotese.github.io/proxer-hub/sets/">
+<meta http-equiv="refresh" content="0; url=../modules/">
+<meta name="robots" content="noindex"><link rel="canonical" href="https://bernotese.github.io/proxer-hub/sets/">
 <meta property="og:url" content="https://bernotese.github.io/proxer-hub/sets/">
 <link rel="icon" href="../assets/favicon.svg" type="image/svg+xml">
-<link rel="stylesheet" href="../assets/site.css?v=216fec28be">
-<script src="../assets/site.js?v=216fec28be"></script>
+<link rel="stylesheet" href="../assets/site.css?v=b977264fcb">
+<script src="../assets/site.js?v=b977264fcb"></script>
 </head>
 <body>
 <a class="skip" href="#main">Skip to content</a>
@@ -32,10 +33,9 @@
     </form>
     <nav aria-label="Main">
       <a class="nav-link" href="../"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h7v9H4z"/><path d="M13 4h7v5h-7z"/><path d="M13 11h7v9h-7z"/><path d="M4 15h7v5H4z"/></svg><span>Overview</span></a>
-      <a class="nav-link" href="../app-sets/"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h7v7H4z"/><path d="M13 4h7v7h-7z"/><path d="M4 13h7v7H4z"/><path d="M13 13h7v7h-7z"/></svg><span>App sets</span></a>
+      <a class="nav-link" href="../app-sets/"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h7v7H4z"/><path d="M13 4h7v7h-7z"/><path d="M4 13h7v7H4z"/><path d="M13 13h7v7h-7z"/></svg><span>Apps</span></a>
       <a class="nav-link" href="../modules/"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h7v7H4z"/><path d="M13 13h7v7h-7z"/><path d="M17.5 4v6"/><path d="M14.5 7h6"/><path d="M4 13h7v7H4z"/></svg><span>Modules</span></a>
       <a class="nav-link" href="../images/"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18z"/><path d="M12 10a2 2 0 1 0 0 4 2 2 0 0 0 0-4z"/></svg><span>Images</span></a>
-      <a class="nav-link" href="../sets/" aria-current="page"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m12 3 9 5-9 5-9-5z"/><path d="m3 13 9 5 9-5"/><path d="m3 17.5 9 5 9-5"/></svg><span>Module sets</span></a>
     </nav>
     <div class="side-foot">
       <a class="nav-link" href="https://github.com/Bernotese/proxer-hub"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m8 7-5 5 5 5"/><path d="m16 7 5 5-5 5"/></svg><span>GitHub</span></a>
@@ -45,32 +45,10 @@
   </aside>
   <div class="page">
     <main id="main">
-<div class="page-head">
-  <div>
-    <div class="title-row"><h1>Module sets</h1><span><b>3</b> sets</span></div>
-    <p>Modules that belong together, installed in one go.</p>
-  </div>
-</div>
-<div class="stack">
-  <section id="base" class="set sheet">
-    <h2>Base setup</h2>
-    <p>What every machine should have - disks, guest agent, time zone, package sources, security updates, SSH hardening and a bounded journal. A good baseline.</p>
-    <div class="chips"><a href="../modules/disks/">Disks and file systems</a><a href="../modules/qemu-guest-agent/">QEMU guest agent</a><a href="../modules/timezone/">Timezone</a><a href="../modules/apt/">APT packages</a><a href="../modules/unattended-upgrades/">Unattended upgrades</a><a href="../modules/ssh-hardening/">SSH hardening</a><a href="../modules/journald/">Journal (journald)</a></div>
-    <div class="cmd"><code>proxer hub install --set base</code><button class="btn" type="button" data-copy="proxer hub install --set base">Copy</button></div>
-  </section>
-  <section id="monitoring" class="set sheet">
-    <h2>Monitoring</h2>
-    <p>One machine that collects the metrics and logs of all others and shows them - Prometheus, Loki and Grafana, with Alloy for the machine itself. Every further machine only needs the module Alloy with the two URLs of this one. 2 cores, 2 GB of memory and 20 GB of disk are enough to start with a few machines; more machines, more logs and a longer time to keep them need more.</p>
-    <div class="chips"><a href="../modules/prometheus/">Prometheus</a><a href="../modules/loki/">Loki</a><a href="../modules/grafana/">Grafana</a><a href="../modules/alloy/">Alloy</a></div>
-    <div class="cmd"><code>proxer hub install --set monitoring</code><button class="btn" type="button" data-copy="proxer hub install --set monitoring">Copy</button></div>
-  </section>
-  <section id="router" class="set sheet">
-    <h2>Router</h2>
-    <p>Turns a machine with two network cards into a router - NAT, a firewall, port forwarding, DHCP and DNS for the network behind it.</p>
-    <div class="chips"><a href="../modules/router/">Router (forwarding and NAT)</a><a href="../modules/router-firewall/">Router firewall</a><a href="../modules/port-forward/">Port forwards</a><a href="../modules/dhcp-server/">DHCP server</a><a href="../modules/dns-forwarder/">DNS forwarder</a></div>
-    <div class="cmd"><code>proxer hub install --set router</code><button class="btn" type="button" data-copy="proxer hub install --set router">Copy</button></div>
-  </section>
-</div>
+<div class="page-head"><div>
+  <h1>This page has moved</h1>
+  <p>See the <a class="link" href="../modules/">modules</a> or the <a class="link" href="../app-sets/">apps</a>.</p>
+</div></div>
     </main>
     <footer class="foot">
       Everything here is open source under the Apache License 2.0.
@@ -82,10 +60,9 @@
   </div>
   <nav class="bottom-bar" aria-label="Main, short">
     <a class="nav-link" href="../"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h7v9H4z"/><path d="M13 4h7v5h-7z"/><path d="M13 11h7v9h-7z"/><path d="M4 15h7v5H4z"/></svg><span>Overview</span></a>
-    <a class="nav-link" href="../app-sets/"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h7v7H4z"/><path d="M13 4h7v7h-7z"/><path d="M4 13h7v7H4z"/><path d="M13 13h7v7h-7z"/></svg><span>App sets</span></a>
+    <a class="nav-link" href="../app-sets/"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h7v7H4z"/><path d="M13 4h7v7h-7z"/><path d="M4 13h7v7H4z"/><path d="M13 13h7v7h-7z"/></svg><span>Apps</span></a>
     <a class="nav-link" href="../modules/"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h7v7H4z"/><path d="M13 13h7v7h-7z"/><path d="M17.5 4v6"/><path d="M14.5 7h6"/><path d="M4 13h7v7H4z"/></svg><span>Modules</span></a>
     <a class="nav-link" href="../images/"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18z"/><path d="M12 10a2 2 0 1 0 0 4 2 2 0 0 0 0-4z"/></svg><span>Images</span></a>
-    <a class="nav-link" href="../sets/" aria-current="page"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m12 3 9 5-9 5-9-5z"/><path d="m3 13 9 5 9-5"/><path d="m3 17.5 9 5 9-5"/></svg><span>Sets</span></a>
   </nav>
 </div>
 </body>
