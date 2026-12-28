@@ -3,7 +3,7 @@ name: DHCP server
 description: Hands out addresses, gateway and DNS servers on one network of the machine (dnsmasq), e.g. the LAN of a router.
 notes: |
   Runs dnsmasq as DHCP server on one interface, by default card 1 (the LAN side of a machine with
-  the Router module). The interface needs a static address (Network tab of the machine); the range,
+  the Router module). The interface needs a static address (tab Network & access of the machine); the range,
   netmask and gateway handed out follow from it unless you set them.
 
   Without a range the server hands out .100 to .200 of the network (the upper half of a network
@@ -22,7 +22,7 @@ notes: |
   your own uses it, else it is switched off; the package stays. Machines keep their address until their lease ends.
 category: Network
 icon: network
-version: 1.2.0
+version: 1.2.1
 min_proxer: 0.13.0
 order: 24
 ports:

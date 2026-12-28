@@ -2,7 +2,7 @@
 
 Turns the machine into a small router between two networks, e.g. an internal Proxmox bridge and your home network.
 
-The machine needs two network cards (Network tab of the machine). Card 0 is the WAN side, for
+The machine needs two network cards (tab Network & access of the machine). Card 0 is the WAN side, for
 example on vmbr0 (your home network) with DHCP or a static address and the default gateway.
 Card 1 is the LAN side on an internal bridge or SDN VNet (e.g. vmbr1 without physical ports)
 with a static address and no gateway, e.g. 10.10.0.1/24. The address comes from cloud-init, so

@@ -2,7 +2,7 @@
 
 A small router between your home network and a network of your own, with NAT, a firewall, port forwarding, DHCP and DNS.
 
-The machine needs two network cards before you install the app (Network tab of the machine):
+The machine needs two network cards before you install the app (tab Network & access of the machine):
 
 - Card 0 leads outside, for example on vmbr0 into your home network. It has DHCP or a static address, and the gateway.
 - Card 1 leads into your own network, on an internal bridge or an SDN VNet, for example vmbr1 without a physical port. It

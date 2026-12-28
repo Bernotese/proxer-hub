@@ -1,10 +1,10 @@
 # Disks and file systems
 
-Partitions, formats and mounts the data disks of a VM as its disk layout says (Hardware tab of the machine).
+Partitions, formats and mounts the data disks of a VM as its disk layout says (tab Basics of the machine).
 
 The layout itself is part of the machine, not of this module: its data disks with their
-partitions, file systems and mount points (Hardware tab → Disks; the default for new machines is
-under Settings → Default disk layout). Apply adds the disks on Proxmox, this module sets them up on
+partitions, file systems and mount points (tab Basics → Data disks; the default for new machines is
+under Settings → Defaults for new machines). Rolling out adds the disks on Proxmox, this module sets them up on
 the guest: a GPT partition table, the partitions in the order of the layout, ext4, xfs or swap, an
 /etc/fstab entry by UUID and the mount. It has no inputs.
 

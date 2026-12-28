@@ -3,7 +3,7 @@
 Hands out addresses, gateway and DNS servers on one network of the machine (dnsmasq), e.g. the LAN of a router.
 
 Runs dnsmasq as DHCP server on one interface, by default card 1 (the LAN side of a machine with
-the Router module). The interface needs a static address (Network tab of the machine); the range,
+the Router module). The interface needs a static address (tab Network & access of the machine); the range,
 netmask and gateway handed out follow from it unless you set them.
 
 Without a range the server hands out .100 to .200 of the network (the upper half of a network
