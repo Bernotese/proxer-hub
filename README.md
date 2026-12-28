@@ -1,10 +1,17 @@
 # Proxer Hub
 
 Modules, images and apps for [Proxer](https://github.com/Bernotese/proxer), the web UI that manages the
-VMs of a Proxmox homelab. Proxer ships without any: you pick what you need from this hub, in the
+VMs and LXC containers of a Proxmox homelab. Proxer ships without any: you pick what you need from this hub, in the
 UI under **Modules**, **Images** and **Apps**, or with `proxer hub install <id>` (`--app-set <id>` for an app).
 
 **Browse the hub: [bernotese.github.io/proxer-hub](https://bernotese.github.io/proxer-hub/)**
+
+**Documentation: [install and update from the hub](https://bernotese.github.io/proxer-docs/software/hub/)** ·
+[modules](https://bernotese.github.io/proxer-docs/software/modules/) ·
+[apps](https://bernotese.github.io/proxer-docs/software/apps/) ·
+[images](https://bernotese.github.io/proxer-docs/machines/images/) ·
+[write a module](https://bernotese.github.io/proxer-docs/software/write-a-module/) ·
+[write an app](https://bernotese.github.io/proxer-docs/software/write-an-app-set/)
 
 - **Modules** install and configure software on a machine: Docker, Nginx, PostgreSQL, a firewall,
   a router and more. Each is a small YAML file of check-then-fix steps.
@@ -53,7 +60,8 @@ fetched again. The exact format is in Proxer's
 [docs/hub.md](https://github.com/Bernotese/proxer/blob/main/docs/hub.md).
 
 Your own hub works the same way: publish an `index.json` in this format anywhere Proxer can reach
-and add its URL to `hub.sources` in `proxer.yaml`.
+and add its URL to `hub.sources` in `proxer.yaml`
+([Use another hub](https://bernotese.github.io/proxer-docs/software/hub/#use-another-hub)).
 
 ## Versions
 
@@ -71,7 +79,8 @@ to use something newer (a step type, a filter, a context value).
 1. Fork, then `python tools/hub.py new <id>` (with `--name`, `--category` and `--description`): it writes
    `modules/<id>/module.yaml`, the README and `tests/test_<id>.py`, a small module that validates and whose test
    passes, to start from. The format, the step types and the rules are in
-   [docs/modules.md](https://github.com/Bernotese/proxer/blob/main/docs/modules.md). You can also build and try a
+   [docs/modules.md](https://github.com/Bernotese/proxer/blob/main/docs/modules.md);
+   [Write a module](https://bernotese.github.io/proxer-docs/software/write-a-module/) is a walk-through. You can also build and try a
    module in Proxer's module editor first, in your own workspace, and copy the folder `modules/<id>/` from there.
 2. Replace the example with your module and every `TODO` with your text. Keep `version: 1.0.0`; `min_proxer` is the
    Proxer version you tested with, and every input has a `label`.

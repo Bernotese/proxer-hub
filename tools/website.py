@@ -20,6 +20,7 @@ ROOT = Path(__file__).resolve().parent.parent
 WEB = ROOT / "web"
 REPO = "https://github.com/Bernotese/proxer-hub"
 PROXER = "https://github.com/Bernotese/proxer"
+DOCS = "https://bernotese.github.io/proxer-docs/"
 SITE_URL = "https://bernotese.github.io/proxer-hub/"
 # icon and colour per category, as in Proxer's UI (components/icons.tsx)
 CATEGORIES = {"ai": ("terminal", "purple"), "backup": ("disc", "green"), "containers": ("box", "teal"),
@@ -113,7 +114,7 @@ def write(site: Path, index: dict, modules: dict, app_sets: dict) -> None:
     env = Environment(loader=FileSystemLoader(WEB / "templates"), autoescape=True, undefined=StrictUndefined,
                       trim_blocks=True, lstrip_blocks=True)
     env.filters.update(inline_code=inline_code, value=value)
-    env.globals.update(icons=json.loads((WEB / "icons.json").read_text()), repo=REPO, proxer=PROXER,
+    env.globals.update(icons=json.loads((WEB / "icons.json").read_text()), repo=REPO, proxer=PROXER, docs=DOCS,
                        site_url=SITE_URL, assets=digest.hexdigest()[:10])
     names = {mid: m.name for mid, m in modules.items()}
     images = index["images"]
