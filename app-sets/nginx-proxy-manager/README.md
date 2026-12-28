@@ -20,7 +20,9 @@ Other ports are possible, but then a router or proxy in front has to send 80 and
 
 Let's Encrypt takes the mail address of the user who asks for a certificate, so use a real one. A certificate over
 HTTP needs port 80 reachable from the internet, one over DNS does not. Only ports 80 and 443 belong into the port
-forwarding of a router, never the admin page. Docker opens its ports past the firewall module.
+forwarding of a router, never the admin page. Docker opens its ports past the firewall module. The admin
+page speaks plain HTTP and everybody who reaches the machine reaches its login, so keep the machine in a network you
+trust.
 
 In a proxy host enter the address of the target machine, not 127.0.0.1: that is the container itself. This also
 holds for services on this machine. Streams (TCP and UDP without HTTP) need their port in "Ports for streams".

@@ -25,7 +25,9 @@ notes: |
 
   Let's Encrypt takes the mail address of the user who asks for a certificate, so use a real one. A certificate over
   HTTP needs port 80 reachable from the internet, one over DNS does not. Only ports 80 and 443 belong into the port
-  forwarding of a router, never the admin page. Docker opens its ports past the firewall module.
+  forwarding of a router, never the admin page. Docker opens its ports past the firewall module. The admin
+  page speaks plain HTTP and everybody who reaches the machine reaches its login, so keep the machine in a network you
+  trust.
 
   In a proxy host enter the address of the target machine, not 127.0.0.1: that is the container itself. This also
   holds for services on this machine. Streams (TCP and UDP without HTTP) need their port in "Ports for streams".
@@ -46,7 +48,8 @@ ask:
   https_port: {type: int, default: 443, min: 1, max: 65535, label: HTTPS port}
   admin_port: {type: int, default: 81, min: 1, max: 65535, label: Port of the admin page}
   stream_ports: {type: list, default: [], label: Ports for streams, placeholder: "25565, 51820/udp",
-                 help: "Only for streams. 25565 is TCP, 51820/udp is UDP, 5000-5010 a range", pattern: "[0-9]{1,5}(-[0-9]{1,5})?(/(tcp|udp))?"}
+                 help: "Only for streams. 25565 is TCP, 51820/udp is UDP, 5000-5010 a range",
+                 pattern: "([1-9][0-9]{0,3}|[1-5][0-9]{4}|6[0-4][0-9]{3}|65[0-4][0-9]{2}|655[0-2][0-9]|6553[0-5])(-([1-9][0-9]{0,3}|[1-5][0-9]{4}|6[0-4][0-9]{3}|65[0-4][0-9]{2}|655[0-2][0-9]|6553[0-5]))?(/(tcp|udp))?"}
   timezone: {type: string, default: Etc/UTC, label: Time zone, pattern: "[A-Za-z0-9_+/-]+"}
 publish: {port: "{{ values.admin_port }}"}
 secrets:

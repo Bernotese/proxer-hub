@@ -86,8 +86,10 @@ def test_nginx_proxy_manager_ports(tmp_path):
     assert c["services"]["npm"]["ports"] == ["8080:80", "8443:443", "8081:81", "25565:25565", "51820:51820/udp",
                                              "5000-5010:5000-5010/tcp"]
     question = hub.load_app_set(ROOT / "app-sets/nginx-proxy-manager", tmp_path).spec.ask["stream_ports"]
-    assert all(re.fullmatch(question.pattern, p) for p in ("25565", "51820/udp", "5000-5010/tcp"))
-    assert not any(re.fullmatch(question.pattern, p) for p in ("127.0.0.1:22", "80:81", "53/sctp", '1"'))
+    assert all(re.fullmatch(question.pattern, p) for p in ("1", "25565", "51820/udp", "5000-5010/tcp", "65535",
+                                                             "60000-65535/udp"))
+    assert not any(re.fullmatch(question.pattern, p) for p in ("127.0.0.1:22", "80:81", "53/sctp", '1"', "0", "65536", "99999/udp",
+                                                                 "65536-65537", "5000-65536/tcp"))
 
 
 # --- the tools ---------------------------------------------------------------------------------------
