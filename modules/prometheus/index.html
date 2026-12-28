@@ -49,7 +49,7 @@
 <div class="head">
   <a class="tile logo" href="https://prometheus.io" title="Prometheus website"><img src="../../assets/logos/prometheus.svg?v=216fec28be" alt="Prometheus website"></a>
   <div>
-    <div class="title-row"><h1>Prometheus</h1><span>1.1.0</span><span><a href="../?group=Monitoring">Monitoring</a></span></div>
+    <div class="title-row"><h1>Prometheus</h1><span>1.2.0</span><span><a href="../?group=Monitoring">Monitoring</a></span></div>
     <p>Prometheus server that collects metrics from node exporters and other targets and keeps them for a set time.</p>
   </div>
 </div>
@@ -59,8 +59,10 @@
       <h2>Good to know</h2>
       <div class="notes sheet"><div class="text"><p>Installs Prometheus from the distribution and writes /etc/prometheus/prometheus.yml. The new file is checked with <code>promtool check config</code> before Prometheus is restarted: when promtool rejects it, the step fails with its message and the running Prometheus keeps its old configuration.</p>
 <p>&#34;Node exporter targets&#34; are machines with the Node exporter module: host or host:port (9100 when left out), e.g. web01.lab, 192.168.1.20:9100. &#34;Further scrape jobs&#34; takes one job per line as <code>name=host:port,host:port</code>, optionally with a metrics path: <code>name=/path=host:port</code>. Anything more special goes into &#34;Extra scrape configs&#34; as YAML, added to <code>scrape_configs</code> as it is.</p>
+<p>Machines with the Alloy module are not listed here: they send their metrics by themselves. For that &#34;Take metrics from other machines&#34; has to be on. auto means: on when Alloy is on this machine as well, as in the module set monitoring, otherwise off. While it is on, whoever reaches the port can also write metrics.</p>
 <p>The web UI and API have no login. Keep the port inside your network (firewall module, &#34;Listen address&#34;) or put a reverse proxy with authentication in front. Data is in /var/lib/prometheus; &#34;Keep data for&#34; and &#34;Maximum size&#34; limit it (whichever is reached first).</p>
-<p>Grafana on the same or another machine: give the Grafana module this server&#39;s URL as &#34;Prometheus URL&#34;.</p></div></div>
+<p>Grafana on the same machine finds Prometheus by itself; on another one give the Grafana module this server&#39;s URL as &#34;Prometheus URL&#34;.</p>
+<p>Removing the module takes Prometheus and its configuration off the machine. The metrics stay in /var/lib/prometheus and are there again when the module comes back. The package prometheus-node-exporter, which the distribution installs along with Prometheus, stays too.</p></div></div>
     </section>
     <section>
       <h2>Settings</h2>
@@ -93,6 +95,9 @@
           <div class="line"><h3>Further scrape jobs</h3><code>jobs</code><span>text</span></div>
 <p>One per line: name=host:port,host:port (or name=/metrics/path=host:port)</p>        </div>
         <div class="input">
+          <div class="line"><h3>Take metrics from other machines</h3><code>remote_write</code><span>choice</span></div>
+<p>For the Alloy module (remote write); auto = when Alloy is on this machine too</p><p>One of <code>auto</code>, <code>always</code>, <code>never</code></p><p>Default: <code>auto</code></p>        </div>
+        <div class="input">
           <div class="line"><h3>Alertmanagers</h3><code>alertmanagers</code><span>list</span></div>
 <p>host:port, e.g. 127.0.0.1:9093</p>        </div>
         <div class="input">
@@ -113,7 +118,7 @@
   dest: /etc/default/prometheus
   content: |
     # Managed by Proxer (module prometheus)
-    ARGS=&#34;--web.listen-address={{ inputs.listen_address }}:{{ inputs.port }} --storage.tsdb.retention.time={{ inputs.retention }}{% if inputs.retention_size %} --storage.tsdb.retention.size={{ inputs.retention_size }}{% endif %}{% if inputs.external_url %} --web.external-url={{ inputs.external_url }}{% endif %}&#34;
+    ARGS=&#34;--web.listen-address={{ inputs.listen_address }}:{{ inputs.port }} --storage.tsdb.retention.time={{ inputs.retention }}{% if inputs.retention_size %} --storage.tsdb.retention.size={{ inputs.retention_size }}{% endif %}{% if inputs.external_url %} --web.external-url={{ inputs.external_url }}{% endif %}{% if inputs.remote_write == &#39;always&#39; or (inputs.remote_write == &#39;auto&#39; and &#39;alloy&#39; in vm.machine_modules) %}{{ &#39; --enable-feature=remote-write-receiver&#39; if facts.os_id == &#39;ubuntu&#39; and facts.os_version == &#39;22.04&#39; else &#39; --web.enable-remote-write-receiver&#39; }}{% endif %}&#34;
 notify: restart</pre></details></li>
 <li><details><summary>New configuration<span>template</span></summary><pre tabindex="0">template:
   src: prometheus.yml.j2
@@ -144,16 +149,35 @@ expect: 200
 wait: 120</pre></details></li>
       </ol>
     </section>
+    <section>
+      <h2>Removal</h2>
+      <p class="hint">What a run does to take it off a machine again.</p>
+      <ol class="steps sheet">
+<li><details><summary>Prometheus stopped<span>command</span></summary><pre tabindex="0">command:
+  cmd: systemctl disable --now prometheus
+  onlyif: systemctl is-active --quiet prometheus || systemctl is-enabled --quiet prometheus</pre></details></li>
+<li><details><summary>Prometheus<span>package</span></summary><pre tabindex="0">package:
+  name: prometheus
+  state: absent</pre></details></li>
+<li><details><summary>Configuration<span>file</span></summary><pre tabindex="0">loop:
+- /etc/default/prometheus
+- /etc/prometheus/prometheus.yml
+- /etc/prometheus/prometheus.yml.proxer
+file:
+  dest: &#39;{{ item }}&#39;
+  state: absent</pre></details></li>
+      </ol>
+    </section>
   </article>
   <aside class="aside sheet">
     <h3>Install</h3>
     <div class="cmd"><code>proxer hub install prometheus</code><button class="btn" type="button" data-copy="proxer hub install prometheus">Copy</button></div>
     <p>Or in Proxer under Modules, Hub.</p>
     <dl class="facts">
-<dt>Ports</dt><dd><div>9090/tcp Web UI and API</div></dd>      <dt>Runs on</dt><dd>Ubuntu, Debian</dd>
+<dt>Part of the set</dt><dd><a href="../../sets/#monitoring">Monitoring</a></dd><dt>Ports</dt><dd><div>9090/tcp Web UI and API</div></dd>      <dt>Runs on</dt><dd>Ubuntu, Debian</dd>
       <dt>Needs</dt><dd>Proxer 0.13.0 or newer</dd>
       <dt>Versions</dt>
-      <dd><div><a href="../../modules/prometheus/prometheus-1.1.0.tar.gz">1.1.0</a><small>SHA-256 bda2b8ba98bc48ff88fc50f45b7fc8de927406ab60ce77be06a5f700dddf0c77</small></div><div><a href="../../modules/prometheus/prometheus-1.0.0.tar.gz">1.0.0</a></div></dd>
+      <dd><div><a href="../../modules/prometheus/prometheus-1.2.0.tar.gz">1.2.0</a><small>SHA-256 e6ea49574ed03f093879e84d7654499e89071753b58dae422064366c9e090fcb</small></div><div><a href="../../modules/prometheus/prometheus-1.1.0.tar.gz">1.1.0</a></div><div><a href="../../modules/prometheus/prometheus-1.0.0.tar.gz">1.0.0</a></div></dd>
       <dt>More</dt>
       <dd><a href="https://github.com/Bernotese/proxer-hub/tree/main/modules/prometheus">Source on GitHub</a><br><a href="https://prometheus.io">Documentation of the software</a></dd>
     </dl>

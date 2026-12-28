@@ -47,7 +47,7 @@
     <main id="main">
 <div class="page-head">
   <div>
-    <div class="title-row"><h1>Module sets</h1><span><b>4</b> sets</span></div>
+    <div class="title-row"><h1>Module sets</h1><span><b>5</b> sets</span></div>
     <p>Modules that belong together, installed in one go.</p>
   </div>
 </div>
@@ -69,6 +69,12 @@
     <p>GitLab with a runner of its own on one machine - GitLab CE, Docker and a runner that registers itself. Needs 8 GB of memory (4 GB at least) and 40 GB of disk.</p>
     <div class="chips"><a href="../modules/docker/">Docker</a><a href="../modules/gitlab-ce/">GitLab CE</a><a href="../modules/gitlab-runner/">GitLab Runner</a></div>
     <div class="cmd"><code>proxer hub install --set gitlab</code><button class="btn" type="button" data-copy="proxer hub install --set gitlab">Copy</button></div>
+  </section>
+  <section id="monitoring" class="set sheet">
+    <h2>Monitoring</h2>
+    <p>One machine that collects the metrics and logs of all others and shows them - Prometheus, Loki and Grafana, with Alloy for the machine itself. Every further machine only needs the module Alloy with the two URLs of this one. 2 cores, 2 GB of memory and 20 GB of disk are enough to start with a few machines; more machines, more logs and a longer time to keep them need more.</p>
+    <div class="chips"><a href="../modules/prometheus/">Prometheus</a><a href="../modules/loki/">Loki</a><a href="../modules/grafana/">Grafana</a><a href="../modules/alloy/">Alloy</a></div>
+    <div class="cmd"><code>proxer hub install --set monitoring</code><button class="btn" type="button" data-copy="proxer hub install --set monitoring">Copy</button></div>
   </section>
   <section id="router" class="set sheet">
     <h2>Router</h2>

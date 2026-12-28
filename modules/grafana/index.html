@@ -6,9 +6,9 @@
 <meta name="color-scheme" content="light dark">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self'; script-src 'self'; font-src 'self'; img-src 'self'; base-uri 'none'; form-action 'self'">
 <title>Grafana - Proxer Hub</title>
-<meta name="description" content="Grafana dashboards from the official Grafana repository, with an optional Prometheus data source.">
+<meta name="description" content="Grafana dashboards from the official Grafana repository, with Prometheus and Loki as data sources and dashboards for machines and logs.">
 <meta property="og:title" content="Grafana - Proxer Hub">
-<meta property="og:description" content="Grafana dashboards from the official Grafana repository, with an optional Prometheus data source.">
+<meta property="og:description" content="Grafana dashboards from the official Grafana repository, with Prometheus and Loki as data sources and dashboards for machines and logs.">
 <meta property="og:type" content="website">
 <link rel="canonical" href="https://bernotese.github.io/proxer-hub/modules/grafana/">
 <meta property="og:url" content="https://bernotese.github.io/proxer-hub/modules/grafana/">
@@ -49,8 +49,8 @@
 <div class="head">
   <span class="tile c-green"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12h4l3-8 4 16 3-8h4"/></svg></span>
   <div>
-    <div class="title-row"><h1>Grafana</h1><span>1.1.0</span><span><a href="../?group=Monitoring">Monitoring</a></span></div>
-    <p>Grafana dashboards from the official Grafana repository, with an optional Prometheus data source.</p>
+    <div class="title-row"><h1>Grafana</h1><span>1.2.0</span><span><a href="../?group=Monitoring">Monitoring</a></span></div>
+    <p>Grafana dashboards from the official Grafana repository, with Prometheus and Loki as data sources and dashboards for machines and logs.</p>
   </div>
 </div>
 <div class="detail">
@@ -59,8 +59,11 @@
       <h2>Good to know</h2>
       <div class="notes sheet"><div class="text"><p>Installs Grafana from apt.grafana.com and writes /etc/grafana/grafana.ini (everything not listed here keeps Grafana&#39;s default). Grafana restarts when the file changes.</p>
 <p>The admin password is used when Grafana starts for the first time. Leave it empty and Grafana starts with admin / admin and asks for a new password at the first login. Changing the input later does not change an existing admin&#39;s password (do that in Grafana, or with <code>grafana cli admin reset-admin-password</code>).</p>
-<p>With a &#34;Prometheus URL&#34; (e.g. http://127.0.0.1:9090 when the Prometheus module is on the same machine) a data source named Prometheus is provisioned and set as default. Plugins are installed by id (grafana-clock-panel); plugins taken out of the list stay installed.</p>
-<p>Behind a reverse proxy set &#34;Public URL&#34; to the address people use, so links and redirects are right. &#34;Listen address&#34; 127.0.0.1 keeps Grafana reachable through the proxy only.</p></div></div>
+<p>Data sources: when the modules Prometheus and Loki are on the same machine, Grafana gets them as the data sources Prometheus and Loki by itself (127.0.0.1:9090 and 127.0.0.1:3100). Fill in the URLs when they are on another machine, or listen on another port or address. Prometheus becomes the default. What you made by hand, in Grafana or in a provisioning file of your own, is left alone: when there is a data source of the same name already, or another default, the ones found by themselves step back. A URL you fill in counts in any case and replaces a data source of that name. Everybody who can open Grafana can then read these metrics and logs, with &#34;Read access without login&#34; that is everybody in the network.</p>
+<p>&#34;Dashboards for machines and logs&#34; adds the folder Proxer with the dashboards Machines (CPU, memory, disks, network; needs metrics from the modules Alloy or Node exporter) and Logs (needs Loki and Alloy). They cannot be changed in Grafana, only copied (&#34;Save as copy&#34;), because an update of the module replaces them.</p>
+<p>Plugins are installed by id (grafana-clock-panel); plugins taken out of the list stay installed.</p>
+<p>Behind a reverse proxy set &#34;Public URL&#34; to the address people use, so links and redirects are right. &#34;Listen address&#34; 127.0.0.1 keeps Grafana reachable through the proxy only.</p>
+<p>Removing the module takes Grafana, its settings and the dashboards Machines and Logs off the machine. /var/lib/grafana stays, with the users, passwords, plugins and the dashboards you made; they are there again when the module comes back. The repository apt.grafana.com stays, Loki and Alloy use it too.</p></div></div>
     </section>
     <section>
       <h2>Settings</h2>
@@ -94,7 +97,13 @@
 <p>Default: <code>false</code></p>        </div>
         <div class="input">
           <div class="line"><h3>Prometheus URL</h3><code>prometheus_url</code><span>string</span></div>
-<p>Adds Prometheus as the default data source; empty = none</p>        </div>
+<p>Adds Prometheus (metrics) as a data source; empty = Prometheus on this machine, if it is there</p>        </div>
+        <div class="input">
+          <div class="line"><h3>Loki URL</h3><code>loki_url</code><span>string</span></div>
+<p>Adds Loki (logs) as a data source; empty = Loki on this machine, if it is there</p>        </div>
+        <div class="input">
+          <div class="line"><h3>Dashboards for machines and logs</h3><code>dashboards</code><span>bool</span></div>
+<p>Default: <code>true</code></p>        </div>
         <div class="input">
           <div class="line"><h3>Plugins</h3><code>plugins</code><span>list</span></div>
 <p>Plugin ids, e.g. grafana-clock-panel</p>        </div>
@@ -107,7 +116,8 @@
 <li><details><summary>Prerequisites<span>package</span></summary><pre tabindex="0">package:
   name:
   - apt-transport-https
-  - ca-certificates</pre></details></li>
+  - ca-certificates
+  - python3</pre></details></li>
 <li><details><summary>Grafana repository<span>apt_repo</span></summary><pre tabindex="0">apt_repo:
   name: grafana
   key_url: https://apt.grafana.com/gpg.key
@@ -125,26 +135,61 @@
   mode: &#39;0640&#39;
   sensitive: true
 notify: restart</pre></details></li>
-<li><details><summary>Prometheus data source<span>file</span></summary><pre tabindex="0">when: inputs.prometheus_url != &#34;&#34;
+<li><details><summary>Program for the data sources<span>file</span></summary><pre tabindex="0">file:
+  src: proxer-grafana-sources
+  dest: /usr/local/sbin/proxer-grafana-sources
+  mode: &#39;0755&#39;</pre></details></li>
+<li><details><summary>Data sources<span>command</span></summary><pre tabindex="0">command:
+  cmd: /usr/local/sbin/proxer-grafana-sources write {{ (inputs.prometheus_url or (&#39;auto&#39; if &#39;prometheus&#39;
+    in vm.machine_modules else &#39;none&#39;)) | quote }} {{ (inputs.loki_url or (&#39;auto&#39; if &#39;loki&#39; in vm.machine_modules
+    else &#39;none&#39;)) | quote }}
+  unless: /usr/local/sbin/proxer-grafana-sources check {{ (inputs.prometheus_url or (&#39;auto&#39; if &#39;prometheus&#39;
+    in vm.machine_modules else &#39;none&#39;)) | quote }} {{ (inputs.loki_url or (&#39;auto&#39; if &#39;loki&#39; in vm.machine_modules
+    else &#39;none&#39;)) | quote }}
+notify: restart</pre></details></li>
+<li><details><summary>Dashboard Machines<span>file</span></summary><pre tabindex="0">when: inputs.dashboards and (inputs.prometheus_url or &#39;prometheus&#39; in vm.machine_modules)
 file:
-  dest: /etc/grafana/provisioning/datasources/proxer.yaml
+  src: machines.json
+  dest: /etc/grafana/proxer-dashboards/machines.json
+notify: restart</pre></details></li>
+<li><details><summary>Dashboard Machines removed<span>file</span></summary><pre tabindex="0">when: not (inputs.dashboards and (inputs.prometheus_url or &#39;prometheus&#39; in vm.machine_modules))
+file:
+  dest: /etc/grafana/proxer-dashboards/machines.json
+  state: absent
+notify: restart</pre></details></li>
+<li><details><summary>Dashboard Logs<span>file</span></summary><pre tabindex="0">when: inputs.dashboards and (inputs.loki_url or &#39;loki&#39; in vm.machine_modules)
+file:
+  src: logs.json
+  dest: /etc/grafana/proxer-dashboards/logs.json
+notify: restart</pre></details></li>
+<li><details><summary>Dashboard Logs removed<span>file</span></summary><pre tabindex="0">when: not (inputs.dashboards and (inputs.loki_url or &#39;loki&#39; in vm.machine_modules))
+file:
+  dest: /etc/grafana/proxer-dashboards/logs.json
+  state: absent
+notify: restart</pre></details></li>
+<li><details><summary>Folder of the dashboards<span>file</span></summary><pre tabindex="0">when: inputs.dashboards and (inputs.prometheus_url or inputs.loki_url or &#39;prometheus&#39; in vm.machine_modules
+  or &#39;loki&#39; in vm.machine_modules)
+file:
+  dest: /etc/grafana/provisioning/dashboards/proxer.yaml
   owner: root
   group: grafana
   mode: &#39;0640&#39;
   content: |
     # Managed by Proxer (module grafana)
     apiVersion: 1
-    datasources:
-      - name: Prometheus
-        type: prometheus
-        access: proxy
-        url: {{ inputs.prometheus_url | to_json }}
-        isDefault: true
-        editable: false
+    providers:
+      - name: proxer
+        folder: Proxer
+        type: file
+        updateIntervalSeconds: 60
+        allowUiUpdates: false
+        options:
+          path: /etc/grafana/proxer-dashboards
 notify: restart</pre></details></li>
-<li><details><summary>Prometheus data source removed<span>file</span></summary><pre tabindex="0">when: inputs.prometheus_url == &#34;&#34;
+<li><details><summary>Folder of the dashboards removed<span>file</span></summary><pre tabindex="0">when: not (inputs.dashboards and (inputs.prometheus_url or inputs.loki_url or &#39;prometheus&#39; in vm.machine_modules
+  or &#39;loki&#39; in vm.machine_modules))
 file:
-  dest: /etc/grafana/provisioning/datasources/proxer.yaml
+  dest: /etc/grafana/provisioning/dashboards/proxer.yaml
   state: absent
 notify: restart</pre></details></li>
 <li><details><summary>Plugins<span>command</span></summary><pre tabindex="0">loop: &#39;{{ inputs.plugins }}&#39;
@@ -168,16 +213,40 @@ expect: 200
 wait: 180</pre></details></li>
       </ol>
     </section>
+    <section>
+      <h2>Removal</h2>
+      <p class="hint">What a run does to take it off a machine again.</p>
+      <ol class="steps sheet">
+<li><details><summary>Grafana stopped<span>command</span></summary><pre tabindex="0">command:
+  cmd: systemctl disable --now grafana-server
+  onlyif: systemctl is-active --quiet grafana-server || systemctl is-enabled --quiet grafana-server</pre></details></li>
+<li><details><summary>Grafana<span>package</span></summary><pre tabindex="0">package:
+  name:
+  - grafana
+  - grafana-enterprise
+  state: absent</pre></details></li>
+<li><details><summary>Configuration<span>file</span></summary><pre tabindex="0">loop:
+- /etc/grafana/grafana.ini
+- /etc/grafana/provisioning/datasources/proxer.yaml
+- /etc/grafana/provisioning/dashboards/proxer.yaml
+- /etc/grafana/proxer-dashboards/machines.json
+- /etc/grafana/proxer-dashboards/logs.json
+- /usr/local/sbin/proxer-grafana-sources
+file:
+  dest: &#39;{{ item }}&#39;
+  state: absent</pre></details></li>
+      </ol>
+    </section>
   </article>
   <aside class="aside sheet">
     <h3>Install</h3>
     <div class="cmd"><code>proxer hub install grafana</code><button class="btn" type="button" data-copy="proxer hub install grafana">Copy</button></div>
     <p>Or in Proxer under Modules, Hub.</p>
     <dl class="facts">
-<dt>Ports</dt><dd><div>3000/tcp Web UI</div></dd>      <dt>Runs on</dt><dd>Ubuntu, Debian</dd>
+<dt>Part of the set</dt><dd><a href="../../sets/#monitoring">Monitoring</a></dd><dt>Ports</dt><dd><div>3000/tcp Web UI</div></dd>      <dt>Runs on</dt><dd>Ubuntu, Debian</dd>
       <dt>Needs</dt><dd>Proxer 0.13.0 or newer</dd>
       <dt>Versions</dt>
-      <dd><div><a href="../../modules/grafana/grafana-1.1.0.tar.gz">1.1.0</a><small>SHA-256 1dc943a06ba20cc6151f346bb1169e8e26e13812341a2a73fa3799fbc269c520</small></div><div><a href="../../modules/grafana/grafana-1.0.0.tar.gz">1.0.0</a></div></dd>
+      <dd><div><a href="../../modules/grafana/grafana-1.2.0.tar.gz">1.2.0</a><small>SHA-256 36e32ae3f4ecaacf209007aab8daf71e8fbc9992d04605b0cc8ae7a5bfc993ce</small></div><div><a href="../../modules/grafana/grafana-1.1.0.tar.gz">1.1.0</a></div><div><a href="../../modules/grafana/grafana-1.0.0.tar.gz">1.0.0</a></div></dd>
       <dt>More</dt>
       <dd><a href="https://github.com/Bernotese/proxer-hub/tree/main/modules/grafana">Source on GitHub</a><br><a href="https://grafana.com/docs/grafana/latest/">Documentation of the software</a></dd>
     </dl>
