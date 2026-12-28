@@ -48,7 +48,7 @@
 <div class="head">
   <span class="tile c-purple"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18z"/><path d="M3 12h18"/><path d="M12 3c2.5 2.6 3.8 5.6 3.8 9s-1.3 6.4-3.8 9c-2.5-2.6-3.8-5.6-3.8-9S9.5 5.6 12 3z"/></svg></span>
   <div>
-    <div class="title-row"><h1>Hermes Agent</h1><span>1.0.0</span><span><a href="../?group=AI">AI</a></span></div>
+    <div class="title-row"><h1>Hermes Agent</h1><span>1.0.1</span><span><a href="../?group=AI">AI</a></span></div>
     <p>Nous Research&#39;s self-hosted AI agent with memory, projects and a web app, for models of many providers and local ones.</p>
   </div>
 </div>
@@ -140,6 +140,16 @@ command:
 <li><details><summary>Install Hermes<span>command</span></summary><pre tabindex="0">command:
   cmd: |
     cd /
+    # Asked first: the installer only says that it could not look up a release. A machine without a way out over IPv4
+    # gets this far when its network has IPv6, but github.com has no IPv6 address.
+    if ! why=$(curl -sS -o /dev/null --retry 3 --connect-timeout 10 --max-time 60 https://github.com/NousResearch/hermes-agent 2&gt;&amp;1); then
+      gw=$(ip -4 route show default 2&gt;/dev/null | sed -n &#39;s/.* via \([0-9.]*\).*/\1/p&#39; | head -n 1)
+      if [ -z &#34;$gw&#34; ]; then hint=&#34;This machine has no IPv4 gateway&#34;
+      elif ip -4 -o addr show | grep -qF &#34; $gw/&#34;; then hint=&#34;The gateway of this machine, $gw, is its own address: enter the address of your router&#34;
+      else hint=&#34;Check gateway ($gw), DNS and firewall&#34;; fi
+      echo &#34;This machine cannot reach github.com, where Hermes is downloaded from. $hint. GitHub works only over IPv4. (${why##*curl: })&#34; &gt;&amp;2
+      exit 1
+    fi
     tmp=$(mktemp); trap &#39;rm -f &#34;$tmp&#34;&#39; EXIT
     curl -fsSL --retry 3 https://hermes-agent.nousresearch.com/install.sh -o &#34;$tmp&#34; || exit 1
     chmod 0644 &#34;$tmp&#34;
@@ -316,7 +326,7 @@ file:
 <dt>Used by the app</dt><dd><a href="../../app-sets/ai-host/">AI host</a></dd><dt>Ports</dt><dd><div>9120/tcp Web app</div></dd>      <dt>Runs on</dt><dd>Ubuntu, Debian</dd>
       <dt>Needs</dt><dd>Proxer 0.13.0 or newer</dd>
       <dt>Versions</dt>
-      <dd><div><a href="../../modules/hermes-agent/hermes-agent-1.0.0.tar.gz">1.0.0</a><small>SHA-256 494b7f87587bd9875d94fa9ad1c0aa462425db964ae92e69a0ae85f34a74a90f</small></div></dd>
+      <dd><div><a href="../../modules/hermes-agent/hermes-agent-1.0.1.tar.gz">1.0.1</a><small>SHA-256 09d4049281a80510b3443fb454aa1b784f990d8060abe6c91ffb1776b6beac59</small></div><div><a href="../../modules/hermes-agent/hermes-agent-1.0.0.tar.gz">1.0.0</a></div></dd>
       <dt>More</dt>
       <dd><a href="https://github.com/Bernotese/proxer-hub/tree/main/modules/hermes-agent">Source on GitHub</a><br><a href="https://hermes-agent.nousresearch.com/docs/">Documentation of the software</a></dd>
     </dl>
