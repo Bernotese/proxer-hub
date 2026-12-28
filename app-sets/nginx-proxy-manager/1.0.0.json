@@ -1,0 +1,26 @@
+{
+  "archive": "app-sets/nginx-proxy-manager/nginx-proxy-manager-1.0.0.tar.gz",
+  "category": "Web",
+  "database": null,
+  "description": "Reverse proxy with a web page. Your domains lead to the right machine, with certificates from Let's Encrypt.",
+  "homepage": "https://nginxproxymanager.com",
+  "icon": "globe",
+  "images": [
+    "docker.io/jc21/nginx-proxy-manager:2.17.1"
+  ],
+  "machine": {
+    "cores": 1,
+    "memory_mb": 1024,
+    "root_gb": 16
+  },
+  "min_proxer": "0.14.0",
+  "modules": [
+    "docker",
+    "compose-app"
+  ],
+  "name": "Nginx Proxy Manager",
+  "sha256": "0b33e1d839fc4bee2bd59f396138c281e20852578ed439058eb03dafbc2bc30e",
+  "size": 2945,
+  "tree": "d7b1fc3ec09fdd46a2afbd7c31a4f27bdd2b9279b1b9b634e9ffbcbcc3e5d482",
+  "version": "1.0.0"
+}
