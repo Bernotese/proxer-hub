@@ -23,7 +23,7 @@ notes: |
 category: AI
 icon: globe
 homepage: https://hermes-agent.nousresearch.com/docs/
-version: 1.0.0
+version: 1.0.1
 min_proxer: 0.13.0
 order: 40
 ports:
@@ -81,6 +81,16 @@ steps:
       # As the user hermes, never as root: Hermes updates itself, so its files belong to that user
       cmd: |
         cd /
+        # Asked first: the installer only says that it could not look up a release. A machine without a way out over IPv4
+        # gets this far when its network has IPv6, but github.com has no IPv6 address.
+        if ! why=$(curl -sS -o /dev/null --retry 3 --connect-timeout 10 --max-time 60 https://github.com/NousResearch/hermes-agent 2>&1); then
+          gw=$(ip -4 route show default 2>/dev/null | sed -n 's/.* via \([0-9.]*\).*/\1/p' | head -n 1)
+          if [ -z "$gw" ]; then hint="This machine has no IPv4 gateway"
+          elif ip -4 -o addr show | grep -qF " $gw/"; then hint="The gateway of this machine, $gw, is its own address: enter the address of your router"
+          else hint="Check gateway ($gw), DNS and firewall"; fi
+          echo "This machine cannot reach github.com, where Hermes is downloaded from. $hint. GitHub works only over IPv4. (${why##*curl: })" >&2
+          exit 1
+        fi
         tmp=$(mktemp); trap 'rm -f "$tmp"' EXIT
         curl -fsSL --retry 3 https://hermes-agent.nousresearch.com/install.sh -o "$tmp" || exit 1
         chmod 0644 "$tmp"
