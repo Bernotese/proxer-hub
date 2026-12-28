@@ -26,8 +26,9 @@ Backup: a backup of the whole machine has everything. GitLab's own "gitlab-backu
 Removing the app takes GitLab and the runner off the machine. Repositories, database and settings stay in
 /var/opt/gitlab and /etc/gitlab, Docker stays as well. An app with the same id brings everything back.
 
-If the modules gitlab-ce and gitlab-runner are in your workspace already, update them on the Hub view first. A machine
-that has them in its own module list cannot get this app.
+If the modules gitlab-ce and gitlab-runner are in your workspace already, update them on the Hub view first. If
+the machine has them in its own module list, Proxer 0.25.0 and newer can make them part of the app. Older versions
+cannot set up the app there.
 
 - **Category:** Development
 - **Modules:** [docker](../../modules/docker), [gitlab-ce](../../modules/gitlab-ce), [gitlab-runner](../../modules/gitlab-runner)

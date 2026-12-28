@@ -120,7 +120,9 @@ it. A module that needs something unreleased cannot be merged before that releas
 
 An app is a finished application: questions, generated secrets, and the modules that set it up, usually `docker`
 and `compose-app` with a compose file. One that is installed on the machine itself (`gitlab`, `ai-host`) has no compose
-file and says `once: true` for its modules without `instances`.
+file and says `once: true` for its modules without `instances`. A part people can do without gets a yes/no question and
+`when: values.<question>` on its module (`router`; from Proxer 0.25.0). Switched off, its `remove` steps run, so it has to
+have them, and the rest of the app has to go on without it.
 
 1. `python tools/hub.py new <id> --app-set --category <Category> --name "<Name>"` writes `app-sets/<id>/set.yaml`,
    `compose.yaml` and the README, and they validate. On a Proxer instance the tool `draft_app_set` makes a draft from a

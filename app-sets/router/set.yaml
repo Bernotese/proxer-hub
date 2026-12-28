@@ -1,0 +1,92 @@
+id: router
+name: Router
+version: 1.0.0
+min_proxer: 0.25.0
+description: A small router between your home network and a network of your own, with NAT, a firewall, port forwarding, DHCP and DNS.
+category: Network
+icon: network
+notes: |
+  The machine needs two network cards before you install the app (Network tab of the machine):
+
+  - Card 0 leads outside, for example on vmbr0 into your home network. It has DHCP or a static address, and the gateway.
+  - Card 1 leads into your own network, on an internal bridge or an SDN VNet, for example vmbr1 without a physical port. It
+    needs a static address and no gateway, for example 10.10.0.1/24.
+
+  Add the second card, roll the machine out and restart it. Without the address on card 1 the installation stops and says so.
+
+  The other machines get a card on the same internal bridge. With DHCP switched on they need no further settings: address,
+  gateway and DNS come from this machine. Without it give each a static address and this machine's address on card 1
+  (10.10.0.1) as gateway.
+
+  Proxer reaches machines behind the router only when your network knows the way. Add a static route for the inner network,
+  for example 10.10.0.0/24 via this machine's outer address, on your home router or in the Proxer container. With the
+  firewall on, enter Proxer's address under "Allowed from outside" too, for example 192.0.2.20/32.
+
+  You can switch DHCP, DNS and the firewall on and off later. What is switched off is taken off the machine by the next
+  installation. The other parts go on. Machines keep their address and DNS server until they renew their lease, which can
+  take half a day; a restart does it at once.
+
+  If the router modules are in your workspace already, update them on the Hub view first: before version 1.2.0 they cannot
+  be taken off again. If the machine has them in its own module list, Proxer can make them part of the app.
+
+  Do not use the module Firewall (ufw) on this machine as well: both would decide about the same ports.
+
+  Removing the app takes everything it set up off the machine. The machines behind it then have no way outside.
+machine: {cores: 1, memory_mb: 1024, root_gb: 10}
+ask:
+  dhcp: {type: bool, default: true, label: Give out addresses (DHCP), help: "Only one DHCP server may be on the inner network"}
+  dhcp_start: {type: string, default: "", label: First address given out, placeholder: 10.10.0.100,
+               help: "Empty = .100 of the inner network", pattern: "([0-9]{1,3}(\\.[0-9]{1,3}){3})?"}
+  dhcp_end: {type: string, default: "", label: Last address given out, placeholder: 10.10.0.200,
+             help: "Empty = .200 of the inner network", pattern: "([0-9]{1,3}(\\.[0-9]{1,3}){3})?"}
+  static_leases: {type: list, default: [], label: Always the same address, placeholder: "bc:24:11:aa:bb:cc=10.10.0.20=db01",
+                  help: "MAC=IP or MAC=IP=hostname",
+                  pattern: "[0-9A-Fa-f]{2}(:[0-9A-Fa-f]{2}){5}=[0-9]{1,3}(\\.[0-9]{1,3}){3}(=[A-Za-z0-9][A-Za-z0-9-]{0,62})?"}
+  dns: {type: bool, default: true, label: Answer names (DNS), help: "Without it machines are told to ask 9.9.9.9 and 1.1.1.1"}
+  dns_upstream: {type: list, default: [], label: Servers DNS asks, placeholder: 9.9.9.9,
+                 help: "Empty = the ones this machine uses itself", pattern: "[0-9]{1,3}(\\.[0-9]{1,3}){3}(#[0-9]{1,5})?"}
+  local_domain: {type: string, default: "", label: Domain of the inner network, placeholder: lab.internal,
+                 help: "Machines that got their address here are then found as <name>.<domain>",
+                 pattern: "([a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?(\\.[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?)*)?"}
+  firewall: {type: bool, default: true, label: Firewall, help: "From outside only SSH to the router and the port forwards get through"}
+  allow_from_wan: {type: list, default: [], label: Allowed from outside, placeholder: 192.0.2.20/32,
+                   help: "Who may reach the inner network through the firewall, e.g. Proxer's address",
+                   pattern: "[0-9]{1,3}(\\.[0-9]{1,3}){3}/[0-9]{1,2}"}
+  open_ports: {type: list, default: [], label: Open ports of the router, placeholder: 51820/udp,
+               help: "For services on the router itself, SSH is always open", pattern: "[0-9]{1,5}(/(tcp|udp))?"}
+  forwards: {type: list, default: [], label: Port forwards, placeholder: "8080=10.10.0.10:80",
+             help: "OUTER PORT[/tcp|udp]=INNER ADDRESS[:PORT]", pattern: "[0-9]{1,5}(/(tcp|udp))?=[0-9]{1,3}(\\.[0-9]{1,3}){3}(:[0-9]{1,5})?"}
+  nat: {type: bool, default: true, label: Hide the inner network behind the router (NAT),
+        help: "Off only when your home network has a route to the inner one"}
+  wan: {type: string, default: "0", required: true, label: Card that leads outside, help: "Card number or interface name",
+        pattern: "[0-7]|[A-Za-z][A-Za-z0-9_.-]{0,14}"}
+  lan: {type: string, default: "1", required: true, label: Card of the inner network, help: "Card number or interface name",
+        pattern: "[0-7]|[A-Za-z][A-Za-z0-9_.-]{0,14}"}
+modules:
+  - id: router
+    once: true
+    inputs: {wan: "{{ values.wan }}", lan: "{{ values.lan }}", nat: "{{ values.nat }}"}
+  - id: router-firewall
+    once: true
+    when: values.firewall
+    inputs:
+      wan: "{{ values.wan }}"
+      lan: "{{ values.lan }}"
+      input_allow: "{{ values.open_ports }}"
+      allow_from_wan: "{{ values.allow_from_wan }}"
+  # Without a forward it does nothing
+  - id: port-forward
+    once: true
+    inputs: {wan: "{{ values.wan }}", lan: "{{ values.lan }}", forwards: "{{ values.forwards }}"}
+  - id: dns-forwarder
+    once: true
+    when: values.dns
+    inputs: {interface: "{{ values.lan }}", upstream: "{{ values.dns_upstream }}", local_domain: "{{ values.local_domain }}"}
+  - id: dhcp-server
+    once: true
+    when: values.dhcp
+    inputs:
+      interface: "{{ values.lan }}"
+      start: "{{ values.dhcp_start }}"
+      end: "{{ values.dhcp_end }}"
+      static_leases: "{{ values.static_leases }}"
