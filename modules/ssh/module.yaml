@@ -28,7 +28,7 @@ notes: |
   to the user's ~/.ssh/authorized_keys; keys taken out of the list stay until removed by hand.
 category: Security
 icon: terminal
-version: 1.1.2
+version: 1.1.3
 min_proxer: 0.13.0
 order: 3
 ports:
@@ -54,7 +54,7 @@ inputs:
   x11_forwarding: {type: bool, default: false, label: X11 forwarding}
   agent_forwarding: {type: bool, default: false, label: Agent forwarding}
   tcp_forwarding: {type: bool, default: true, label: TCP forwarding (ssh -L / -R tunnels)}
-  modern_crypto: {type: bool, default: true, label: Modern crypto only (key exchange, ciphers, MACs)}
+  modern_crypto: {type: bool, default: true, label: "Modern crypto only (key exchange, ciphers, MACs)"}
   print_last_log: {type: bool, default: true, label: Show the last login after logging in}
   banner: {type: text, default: "", label: Banner before login, help: "Shown before the password/key prompt; empty = none"}
   authorized_keys:

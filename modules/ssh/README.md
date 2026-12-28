@@ -49,7 +49,7 @@ to the user's ~/.ssh/authorized_keys; keys taken out of the list stay until remo
 | X11 forwarding | `x11_forwarding` | bool | `false` |  |
 | Agent forwarding | `agent_forwarding` | bool | `false` |  |
 | TCP forwarding (ssh -L / -R tunnels) | `tcp_forwarding` | bool | `true` |  |
-| Modern crypto only (key exchange | `modern_crypto` | bool | `true` |  |
+| Modern crypto only (key exchange, ciphers, MACs) | `modern_crypto` | bool | `true` |  |
 | Show the last login after logging in | `print_last_log` | bool | `true` |  |
 | Banner before login | `banner` | text |  | Shown before the password/key prompt; empty = none |
 | Extra authorized keys | `authorized_keys` | text |  | One per line: user key [comment] |
