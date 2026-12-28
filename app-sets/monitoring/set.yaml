@@ -1,0 +1,56 @@
+id: monitoring
+name: Monitoring
+version: 1.0.0
+min_proxer: 0.16.0
+description: One machine that collects the metrics and logs of all others and shows them, with Grafana, Prometheus and Loki.
+category: Monitoring
+icon: activity
+homepage: https://grafana.com/docs/grafana/latest/
+notes: |
+  Log in to Grafana as admin. Proxer generates the password before the installation: it is in the secret store under
+  `inputs/_app.<app>/admin_password`. It counts for the first start only. Later you change it in Grafana, and the entry in
+  the secret store keeps the old one.
+
+  The dashboards Machines and Logs are in the folder Proxer. They show this machine from the start. For every
+  further machine add the module Alloy and enter the addresses of this one: `http://192.0.2.10:9090` as Prometheus URL and
+  `http://192.0.2.10:3100` as Loki URL, with the IP address of this machine. In the baseline it is on all machines at once.
+  This machine may be one of them: here the app's own Alloy counts, not the one of the baseline.
+
+  Prometheus (port 9090) and Loki (port 3100) have no login. Whoever reaches these ports can read the metrics and logs
+  and send some of their own. Keep them inside your network. A DNS name with a proxy leads to Grafana only.
+
+  2 cores, 2 GB of memory and 20 GB of disk are enough to start with a few machines. More machines, more logs and a longer
+  time to keep them need more.
+
+  Removing the app takes all four programs off the machine. Metrics, logs, users and dashboards stay in /var/lib/prometheus,
+  /var/lib/loki and /var/lib/grafana. An app with the same id brings everything back.
+
+  A machine that has one of the modules prometheus, loki, grafana and alloy in its own module list cannot get this app.
+machine: {cores: 2, memory_mb: 2048, root_gb: 20}
+ask:
+  metrics_retention: {type: string, default: 15d, required: true, label: Keep metrics for, placeholder: 15d,
+                      help: "A number with h, d, w or y, e.g. 15d or 1y", pattern: "[1-9][0-9]*[hdwy]"}
+  logs_retention: {type: string, default: 30d, label: Keep logs for, placeholder: 30d,
+                   help: "A number with d, w or y. Empty = forever", pattern: "([1-9][0-9]*[dwy])?"}
+  port: {type: int, default: 3000, min: 1, max: 65535, label: Port of Grafana}
+publish: {port: "{{ values.port }}", websockets: true}
+secrets:
+  admin_password: {length: 24}
+modules:
+  - id: prometheus
+    once: true
+    inputs:
+      retention: "{{ values.metrics_retention }}"
+      remote_write: always  # from Alloy, here and on the other machines
+  - id: loki
+    once: true
+    inputs:
+      retention: "{{ values.logs_retention }}"
+  - id: grafana
+    once: true
+    inputs:
+      port: "{{ values.port }}"
+      root_url: "{{ address.url if address.name else '' }}"
+      admin_password: "{{ secrets.admin_password }}"
+  # Without the other three it would have nowhere to send to, so it goes with them
+  - {id: alloy, once: true}

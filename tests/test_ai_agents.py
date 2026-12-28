@@ -107,6 +107,23 @@ def test_hermes_password_check(tmp_path):
         assert bash(text).returncode == code
 
 
+@pytest.mark.parametrize("route, says", [
+    ("default via 192.0.2.15 dev eth0 proto static", "192.0.2.15, is its own address"),
+    ("default via 192.0.2.1 dev eth0 proto static", "Check gateway (192.0.2.1)"),
+    ("", "has no IPv4 gateway"),
+])
+def test_hermes_says_why_github_is_out_of_reach(tmp_path, route, says):
+    """The installer itself only says that it could not look up the latest release."""
+    programs = {"curl": 'echo "curl: (7) Failed to connect to github.com" >&2; exit 7',
+                "ip": f'case "$*" in *route*) echo "{route}" ;; *) echo "2: eth0 inet 192.0.2.15/24 scope" ;; esac'}
+    for name, text in programs.items():
+        (tmp_path / name).write_text(f"#!/bin/sh\n{text}\n")
+        (tmp_path / name).chmod(0o755)
+    r = bash(f"PATH={tmp_path}:$PATH\n" + step("hermes-agent", "Install Hermes").p("cmd"))
+    assert r.returncode == 1 and "cannot reach github.com" in r.stderr and says in r.stderr
+    assert "(7) Failed to connect" in r.stderr
+
+
 def test_hermes_runs_nothing_of_its_own_as_root():
     """Its files belong to the user hermes: root would run whatever the agent wrote there."""
     unit = step("hermes-agent", "Update service").p("content")
