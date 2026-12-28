@@ -19,8 +19,11 @@ for example 10.10.0.0/24 via this machine's outer address, on your home router o
 firewall on, enter Proxer's address under "Allowed from outside" too, for example 192.0.2.20/32.
 
 You can switch DHCP, DNS and the firewall on and off later. What is switched off is taken off the machine by the next
-installation. The other parts go on. Machines keep their address and DNS server until
-they renew their lease, which can take half a day; a restart does it at once.
+installation. The other parts go on. Machines keep their address and DNS server until they renew their lease, which can
+take half a day; a restart does it at once.
+
+If the router modules are in your workspace already, update them on the Hub view first: before version 1.2.0 they cannot
+be taken off again. If the machine has them in its own module list, Proxer can make them part of the app.
 
 Do not use the module Firewall (ufw) on this machine as well: both would decide about the same ports.
 
