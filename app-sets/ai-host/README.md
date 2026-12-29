@@ -31,6 +31,9 @@ A project you take off the list loses nothing: its sandbox stops, and sandbox, f
 proxer-ai-projects delete PROJECT" deletes sandbox and agent, the folder always stays. A sandbox keeps the CPUs, the
 memory and the kind of key it was made with; when that changes, the run says how to make it anew.
 
+Company: the default agent takes the orders, the agent of each project is its keyholder. For GitLab enter address,
+group and a group access token; for issues with the label "agent" also a webhook address and secret.
+
 Backup: a backup of the whole machine has everything. The projects are in /home/hermes/projects.
 
 Removing the app stops sandboxes and agents and takes the programs' services off. Projects, sandboxes,
@@ -59,5 +62,11 @@ versions cannot set up the app there.
 | OpenAI API key | `openai_api_key` | secret |  | Billed per use, not part of ChatGPT Plus. For Codex, and for Hermes with the provider openai-api |
 | Model provider of the Hermes agents | `provider` | string |  | openai-api or anthropic with an API key. Empty = choose it yourself for each agent |
 | Model of the Hermes agents | `model` | string |  | Empty = choose it yourself for each agent |
+| Most projects | `max_projects` | int | `3` |  |
+| GitLab address | `gitlab_url` | string |  |  |
+| GitLab group of the projects | `gitlab_group` | string |  |  |
+| GitLab group access token | `gitlab_token` | secret |  | Role Maintainer, scope api |
+| Webhook address for GitLab issues | `webhook_url` | string |  |  |
+| Webhook secret | `webhook_secret` | secret |  |  |
 | Port of the web app | `port` | int | `9120` |  |
 | Trusted proxies | `trusted_proxies` | list |  | IP address of the reverse proxy, when the web app gets a DNS name with one |

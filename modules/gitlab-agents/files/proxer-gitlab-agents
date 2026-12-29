@@ -1,0 +1,3 @@
+#!/bin/sh
+# Managed by Proxer (module gitlab-agents). Usage: set|check GROUP TARGET (token on stdin), revoke GROUP
+exec gitlab-rails runner /usr/local/share/proxer-gitlab-agents/agents.rb "$@"

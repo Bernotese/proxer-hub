@@ -1,6 +1,6 @@
 # AI projects
 
-A list of projects, each with a sandbox of its own that keeps running, Claude Code and Codex in it, and a Hermes agent tied to it.
+A list of projects, each with a sandbox of its own that keeps running, Claude Code and Codex in it, and a Hermes agent tied to it. The default agent manages them.
 
 Makes an AI host out of the modules Docker Sandboxes and Hermes Agent; both must be on the machine. All three come
 together as the app "AI host". Everything runs as the user hermes, who has no sudo.
@@ -46,6 +46,14 @@ A project you take off the list loses nothing: its sandbox is stopped, and sandb
 delete sandbox and agent run "sudo proxer-ai-projects delete PROJECT" on the machine; the folder always stays.
 "sudo proxer-ai-projects list" shows all.
 
+Company: the default agent is the manager, the agent of each project its keyholder. Both get the MCP server
+"company" and a skill. The manager makes projects at run time, up to "Most projects". Such a project is not in the
+list here: "sudo proxer-ai-company remove NAME" takes it off, then "sudo proxer-ai-projects delete NAME".
+
+GitLab: enter address, group and a group access token (role Maintainer, scope api). The sandboxes never see the
+token; the manager runs as hermes on this machine and could read it. For issues with the label "agent", enter the
+webhook address and a secret, and allow requests from webhooks to the local network in GitLab (Admin, Network).
+
 CPU and memory of a sandbox are fixed when it is made. If you change them here, the run says how to make it anew.
 
 The agent "default" of Hermes, and agents you add in its web app, work on this machine itself and reach all project
@@ -65,6 +73,12 @@ Automatic updates of Ubuntu do not restart Hermes and the sandboxes; they use up
 | Projects | `projects` | text |  | One per line: name, then CPUs and GB of memory if they differ from below. Lowercase letters, digits and dashes |
 | CPUs per project | `cpus` | int | `2` |  |
 | Memory per project (GB) | `memory_gb` | int | `4` |  |
+| Most projects | `max_projects` | int | `3` | The manager makes no more than this |
+| GitLab address | `gitlab_url` | string |  |  |
+| GitLab group of the projects | `gitlab_group` | string |  |  |
+| GitLab group access token | `gitlab_token` | secret |  | Role Maintainer, scope api |
+| Webhook address for GitLab issues | `webhook_url` | string |  |  |
+| Webhook secret | `webhook_secret` | secret |  |  |
 | Model provider of the Hermes agents | `provider` | string |  | As in hermes model; openai-api or anthropic with an API key. Empty = set it yourself for each agent |
 | Model of the Hermes agents | `model` | string |  | Empty = set it yourself for each agent |
 | Claude token (subscription) | `claude_token` | secret |  | From claude setup-token. For Claude Code in the projects. Empty = sign in by hand |
@@ -79,28 +93,33 @@ Automatic updates of Ubuntu do not restart Hermes and the sandboxes; they use up
 4. Folder for the update rules
 5. Automatic updates do not restart the services
 6. Projects script
-7. List of projects
-8. Folder of the projects
-9. Folder of each project
-10. Service that starts the sandboxes
-11. Signed in to Docker
-12. SSH access of the sandboxes
-13. No access to the home network
-14. Folders of the kits
-15. Kit for the Claude token
-16. Kit for the Claude API key
-17. Kit for the OpenAI key
-18. Keys for the sandboxes
-19. Sandboxes
-20. Sandboxes started at boot
-21. Sandboxes running
-22. Codex in the sandboxes
-23. Claude Code and Codex use the keys
-24. Hermes agents
-25. Keys for the Hermes agents
-26. Projects off the list stopped (sandbox, folder and agent stay)
-27. Every sandbox can use the keys
-28. CPUs and memory as in the list
+7. Company script
+8. List of projects
+9. Projects made at run time are on the list
+10. Folder for the GitLab access
+11. GitLab access
+12. Folder of the projects
+13. Folder of each project
+14. Service that starts the sandboxes
+15. Signed in to Docker
+16. SSH access of the sandboxes
+17. No access to the home network
+18. Folders of the kits
+19. Kit for the Claude token
+20. Kit for the Claude API key
+21. Kit for the OpenAI key
+22. Keys for the sandboxes
+23. Sandboxes
+24. Sandboxes started at boot
+25. Sandboxes running
+26. Codex in the sandboxes
+27. Claude Code and Codex use the keys
+28. Hermes agents
+29. Company in every Hermes agent
+30. Keys for the Hermes agents
+31. Projects off the list stopped (sandbox, folder and agent stay)
+32. Every sandbox can use the keys
+33. CPUs and memory as in the list
 
 ## What must answer afterwards
 
@@ -113,6 +132,7 @@ Proxer checks this on the machine after every run and then every few minutes:
 What a run does to take it off a machine:
 
 1. Keys given here taken away (what you set yourself stays)
-2. Sandboxes no longer started at boot (sandboxes, folders and Hermes agents stay)
-3. Service, list and update rules
-4. Kits of the sandboxes
+2. MCP server of the company switched off
+3. Sandboxes no longer started at boot (sandboxes, folders and Hermes agents stay)
+4. Service, list and update rules
+5. Kits of the sandboxes
