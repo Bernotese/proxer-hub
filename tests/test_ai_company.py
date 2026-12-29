@@ -69,3 +69,31 @@ def test_intake(company, monkeypatch, capsys, labels, path, passes):
     monkeypatch.setattr("sys.stdin", io.StringIO(json.dumps(payload)))
     company.intake()
     assert bool(capsys.readouterr().out) == passes
+
+
+def test_only_the_reviewer_merges_and_only_what_it_saw(company, monkeypatch):
+    for project, reviewer in ((None, False), ("shop", False)):
+        names = [t["name"] for t in company.handle({"method": "tools/list"}, project, reviewer)["tools"]]
+        assert "merge_request_merge" not in names
+    mr = {"state": "opened", "target_branch": "main", "sha": "a", "web_url": "u", "head_pipeline": None}
+    sent = []
+
+    def api(method, path, body=None):
+        if method == "PUT":
+            sent.append(body["sha"])
+            return mr
+        return [{"old_path": "f", "new_path": "f", "diff": "+1", "too_large": big}] if "diffs" in path else mr
+
+    big = False
+    monkeypatch.setattr(company, "api", api)
+    with pytest.raises(company.Problem, match="changed"):
+        company.merge_request_merge("shop", 1, "old")
+    mr["head_pipeline"] = {"status": "failed"}
+    with pytest.raises(company.Problem, match="pipeline"):
+        company.merge_request_merge("shop", 1, "a")
+    mr["head_pipeline"], big = None, True
+    with pytest.raises(company.Problem, match="too big"):
+        company.merge_request_merge("shop", 1, "a")
+    big = False
+    company.merge_request_merge("shop", 1, "a")
+    assert sent == ["a"]

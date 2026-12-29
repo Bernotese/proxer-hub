@@ -50,6 +50,9 @@ Company: the default agent is the manager, the agent of each project its keyhold
 "company" and a skill. The manager makes projects at run time, up to "Most projects". Such a project is not in the
 list here: "sudo proxer-ai-company remove NAME" takes it off, then "sudo proxer-ai-projects delete NAME".
 
+Review: the agent "reviewer" reads merge requests and merges them into main; it cannot run or change anything, and
+only it can merge. A merge needs a successful pipeline, if there is one, and a diff it can see in full.
+
 GitLab: enter address, group and a group access token (role Maintainer, scope api). The sandboxes never see the
 token; the manager runs as hermes on this machine and could read it. For issues with the label "agent", enter the
 webhook address and a secret, and allow requests from webhooks to the local network in GitLab (Admin, Network).

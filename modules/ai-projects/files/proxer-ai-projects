@@ -450,7 +450,8 @@ def agent_keys(keys):
     """[(agent, variable, value or "" to remove it)]: what the .env files of the Hermes agents need."""
     import yaml
     out = []
-    for name in made("agents"):
+    # The reviewer of the company (proxer-ai-company) needs the keys of the model provider like the agents of the projects
+    for name in [*made("agents"), "reviewer"]:
         folder = PROFILES / name
         if not folder.is_dir():
             continue
@@ -459,7 +460,7 @@ def agent_keys(keys):
         provider = conf()["provider"] or (model.get("provider") if isinstance(model, dict) else "")
         text = (folder / ".env").read_text() if (folder / ".env").is_file() else ""
         for its_provider, (variable, key) in HERMES_KEYS.items():
-            want = keys[key] if provider == its_provider and name in projects() else ""
+            want = keys[key] if provider == its_provider and name in [*projects(), "reviewer"] else ""
             have = env_value(text, variable)
             ours = have and fingerprint(have) in key_marks(f"{name}.{variable}")
             # A key somebody entered in Hermes stays
