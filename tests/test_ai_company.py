@@ -1,4 +1,4 @@
-"""The script of the module ai-projects that runs the "company": projects at run time, git push and the issue webhook."""
+"""The "company" script of the module ai-projects: projects at run time, git push and the issue webhook."""
 
 import io
 import json
