@@ -6,9 +6,9 @@
 <meta name="color-scheme" content="light dark">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self'; script-src 'self'; font-src 'self'; img-src 'self'; base-uri 'none'; form-action 'self'">
 <title>AI projects - Proxer Hub</title>
-<meta name="description" content="A list of projects, each with a sandbox of its own that keeps running, Claude Code and Codex in it, and a Hermes agent tied to it.">
+<meta name="description" content="A list of projects, each with a sandbox of its own that keeps running, Claude Code and Codex in it, and a Hermes agent tied to it. The default agent manages them.">
 <meta property="og:title" content="AI projects - Proxer Hub">
-<meta property="og:description" content="A list of projects, each with a sandbox of its own that keeps running, Claude Code and Codex in it, and a Hermes agent tied to it.">
+<meta property="og:description" content="A list of projects, each with a sandbox of its own that keeps running, Claude Code and Codex in it, and a Hermes agent tied to it. The default agent manages them.">
 <meta property="og:type" content="website">
 <link rel="canonical" href="https://bernotese.github.io/proxer-hub/modules/ai-projects/">
 <meta property="og:url" content="https://bernotese.github.io/proxer-hub/modules/ai-projects/">
@@ -49,8 +49,8 @@
 <div class="head">
   <span class="tile c-purple"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m12 3 9 5-9 5-9-5z"/><path d="m3 13 9 5 9-5"/><path d="m3 17.5 9 5 9-5"/></svg></span>
   <div>
-    <div class="title-row"><h1>AI projects</h1><span>1.1.1</span><span><a href="../?group=AI">AI</a></span></div>
-    <p>A list of projects, each with a sandbox of its own that keeps running, Claude Code and Codex in it, and a Hermes agent tied to it.</p>
+    <div class="title-row"><h1>AI projects</h1><span>1.2.0</span><span><a href="../?group=AI">AI</a></span></div>
+    <p>A list of projects, each with a sandbox of its own that keeps running, Claude Code and Codex in it, and a Hermes agent tied to it. The default agent manages them.</p>
   </div>
 </div>
 <div class="detail">
@@ -68,6 +68,8 @@
 <p>The keys are kept outside the sandboxes, in files only the user hermes can read. A sandbox has a placeholder; the proxy of Docker Sandboxes puts the key into requests to api.anthropic.com or api.openai.com and nowhere else. Whatever runs in a project can use the models with it, but cannot read it. A changed key is used by the next run of this module, an emptied one is taken away. What you set yourself stays: Codex keeps a sign-in with ChatGPT and Hermes its own key, while Claude Code prefers the token given here. With a wrong Claude API key Claude Code retries for minutes before it gives up.</p>
 <p>A sandbox can only use the kind of key it was made with. When you enter the first Claude token or API key later, or change from one to the other, the run says which sandboxes have to be made anew: &#34;sudo proxer-ai-projects rebuild PROJECT&#34; deletes the old one. The same goes for a sandbox with a Claude key in which you want to use &#34;/login&#34; again.</p>
 <p>A project you take off the list loses nothing: its sandbox is stopped, and sandbox, folder and Hermes agent stay. To delete sandbox and agent run &#34;sudo proxer-ai-projects delete PROJECT&#34; on the machine; the folder always stays. &#34;sudo proxer-ai-projects list&#34; shows all.</p>
+<p>Company: the default agent is the manager, the agent of each project its keyholder. Both get the MCP server &#34;company&#34; and a skill. The manager makes projects at run time, up to &#34;Most projects&#34;. Such a project is not in the list here: &#34;sudo proxer-ai-company remove NAME&#34; takes it off, then &#34;sudo proxer-ai-projects delete NAME&#34;.</p>
+<p>GitLab: enter address, group and a group access token (role Maintainer, scope api). The sandboxes never see the token; the manager runs as hermes on this machine and could read it. For issues with the label &#34;agent&#34;, enter the webhook address and a secret, and allow requests from webhooks to the local network in GitLab (Admin, Network).</p>
 <p>CPU and memory of a sandbox are fixed when it is made. If you change them here, the run says how to make it anew.</p>
 <p>The agent &#34;default&#34; of Hermes, and agents you add in its web app, work on this machine itself and reach all project folders. Use the agents of the projects for work.</p>
 <p>Automatic updates of Ubuntu do not restart Hermes and the sandboxes; they use updated libraries after the next reboot.</p></div></div>
@@ -84,6 +86,24 @@
         <div class="input">
           <div class="line"><h3>Memory per project (GB)</h3><code>memory_gb</code><span>int</span></div>
 <p>Default: <code>4</code></p>        </div>
+        <div class="input">
+          <div class="line"><h3>Most projects</h3><code>max_projects</code><span>int</span></div>
+<p>The manager makes no more than this</p><p>Default: <code>3</code></p>        </div>
+        <div class="input">
+          <div class="line"><h3>GitLab address</h3><code>gitlab_url</code><span>string</span></div>
+        </div>
+        <div class="input">
+          <div class="line"><h3>GitLab group of the projects</h3><code>gitlab_group</code><span>string</span></div>
+        </div>
+        <div class="input">
+          <div class="line"><h3>GitLab group access token</h3><code>gitlab_token</code><span>secret</span></div>
+<p>Role Maintainer, scope api</p>        </div>
+        <div class="input">
+          <div class="line"><h3>Webhook address for GitLab issues</h3><code>webhook_url</code><span>string</span></div>
+        </div>
+        <div class="input">
+          <div class="line"><h3>Webhook secret</h3><code>webhook_secret</code><span>secret</span></div>
+        </div>
         <div class="input">
           <div class="line"><h3>Model provider of the Hermes agents</h3><code>provider</code><span>string</span></div>
 <p>As in hermes model; openai-api or anthropic with an API key. Empty = set it yourself for each agent</p>        </div>
@@ -117,6 +137,7 @@ command:
   unless: &#39;false&#39;</pre></details></li>
 <li><details><summary>Prerequisites<span>package</span></summary><pre tabindex="0">package:
   name:
+  - git
   - openssh-client
   - python3
   - python3-yaml</pre></details></li>
@@ -133,14 +154,33 @@ command:
   src: proxer-ai-projects
   dest: /usr/local/sbin/proxer-ai-projects
   mode: &#39;0755&#39;</pre></details></li>
+<li><details><summary>Company script<span>file</span></summary><pre tabindex="0">file:
+  src: proxer-ai-company
+  dest: /usr/local/sbin/proxer-ai-company
+  mode: &#39;0755&#39;</pre></details></li>
 <li><details><summary>List of projects<span>file</span></summary><pre tabindex="0">file:
-  dest: /etc/proxer-ai-projects.json
+  dest: /etc/proxer-ai-projects.base.json
   content: |
-    {&#34;provider&#34;: {{ inputs.provider | to_json }}, &#34;model&#34;: {{ inputs.model | to_json }}, &#34;projects&#34;: [
+    {&#34;provider&#34;: {{ inputs.provider | to_json }}, &#34;model&#34;: {{ inputs.model | to_json }}, &#34;max_projects&#34;: {{ inputs.max_projects | int }}, &#34;cpus&#34;: {{ inputs.cpus | int }}, &#34;memory_gb&#34;: {{ inputs.memory_gb | int }}, &#34;projects&#34;: [
     {%- for p in inputs.projects | lines | map(&#39;words&#39;) %}
       {&#34;name&#34;: {{ p[0] | to_json }}, &#34;cpus&#34;: {{ (p[1] if p | length &gt; 1 else inputs.cpus) | int }}, &#34;memory_gb&#34;: {{ (p[2] if p | length &gt; 2 else inputs.memory_gb) | int }}}{{ &#39;&#39; if loop.last else &#39;,&#39; }}
     {%- endfor %}
     ]}</pre></details></li>
+<li><details><summary>Projects made at run time are on the list<span>command</span></summary><pre tabindex="0">command:
+  cmd: proxer-ai-company merge
+  unless: proxer-ai-company check</pre></details></li>
+<li><details><summary>Folder for the GitLab access<span>directory</span></summary><pre tabindex="0">directory:
+  path: /home/hermes/.config
+  owner: hermes
+  group: hermes</pre></details></li>
+<li><details><summary>GitLab access<span>file</span></summary><pre tabindex="0">file:
+  dest: /home/hermes/.config/proxer-ai-company.json
+  owner: hermes
+  group: hermes
+  mode: &#39;0600&#39;
+  content: &#39;{{ {&#39;&#39;url&#39;&#39;: inputs.gitlab_url, &#39;&#39;group&#39;&#39;: inputs.gitlab_group, &#39;&#39;token&#39;&#39;: inputs.gitlab_token
+    | default(&#39;&#39;&#39;&#39;, true), &#39;&#39;hook_url&#39;&#39;: inputs.webhook_url, &#39;&#39;hook_secret&#39;&#39;: inputs.webhook_secret |
+    default(&#39;&#39;&#39;&#39;, true)} | to_json }}&#39;</pre></details></li>
 <li><details><summary>Folder of the projects<span>directory</span></summary><pre tabindex="0">directory:
   path: /home/hermes/projects
   owner: hermes
@@ -292,6 +332,10 @@ directory:
 <li><details><summary>Hermes agents<span>command</span></summary><pre tabindex="0">command:
   cmd: proxer-ai-projects set agent
   unless: proxer-ai-projects check agent</pre></details></li>
+<li><details><summary>Company in every Hermes agent<span>command</span></summary><pre tabindex="0">command:
+  cmd: proxer-ai-company setup
+  unless: proxer-ai-company check-setup
+notify: gateway</pre></details></li>
 <li><details><summary>Keys for the Hermes agents<span>command</span></summary><pre tabindex="0">command:
   cmd: &#39;printf &#39;&#39;%s&#39;&#39; {{ {&#39;&#39;claude_token&#39;&#39;: inputs.claude_token, &#39;&#39;claude_api_key&#39;&#39;: inputs.claude_api_key,
     &#39;&#39;openai_api_key&#39;&#39;: inputs.openai_api_key} | to_json | quote }} | proxer-ai-projects set agent-keys&#39;
@@ -326,12 +370,18 @@ isolated: false</pre></details></li>
   cmd: proxer-ai-projects forget-keys
   onlyif: test -x /usr/local/sbin/proxer-ai-projects &amp;&amp; ls /home/hermes/.local/state/proxer-ai-projects/keys/*
     &gt;/dev/null 2&gt;&amp;1</pre></details></li>
+<li><details><summary>MCP server of the company switched off<span>command</span></summary><pre tabindex="0">command:
+  cmd: proxer-ai-company teardown
+  onlyif: test -x /usr/local/sbin/proxer-ai-company &amp;&amp; test -f /etc/proxer-ai-projects.base.json</pre></details></li>
 <li><details><summary>Sandboxes no longer started at boot (sandboxes, folders and Hermes agents stay)<span>command</span></summary><pre tabindex="0">command:
   cmd: systemctl disable --now proxer-ai-projects.service
   onlyif: test -f /etc/systemd/system/proxer-ai-projects.service</pre></details></li>
 <li><details><summary>Service, list and update rules<span>file</span></summary><pre tabindex="0">loop:
 - /etc/systemd/system/proxer-ai-projects.service
 - /etc/proxer-ai-projects.json
+- /etc/proxer-ai-projects.base.json
+- /usr/local/sbin/proxer-ai-company
+- /home/hermes/.config/proxer-ai-company.json
 - /etc/needrestart/conf.d/50-proxer-ai-projects.conf
 - /usr/local/sbin/proxer-ai-projects
 file:
@@ -352,7 +402,7 @@ notify: reload</pre></details></li>
 <dt>Installs with it</dt><dd><a href="../../modules/docker-sandboxes/">Docker Sandboxes</a>, <a href="../../modules/hermes-agent/">Hermes Agent</a></dd><dt>Used by the app</dt><dd><a href="../../app-sets/ai-host/">AI host</a></dd>      <dt>Runs on</dt><dd>Ubuntu</dd>
       <dt>Needs</dt><dd>Proxer 0.16.0 or newer</dd>
       <dt>Versions</dt>
-      <dd><div><a href="../../modules/ai-projects/ai-projects-1.1.1.tar.gz">1.1.1</a><small>SHA-256 1c40bd81412c8cc96cff0aa3d8d64351c1d261d635d46e698e3a723cfcdd0901</small></div><div><a href="../../modules/ai-projects/ai-projects-1.1.0.tar.gz">1.1.0</a></div><div><a href="../../modules/ai-projects/ai-projects-1.0.0.tar.gz">1.0.0</a></div></dd>
+      <dd><div><a href="../../modules/ai-projects/ai-projects-1.2.0.tar.gz">1.2.0</a><small>SHA-256 955fb8711e01e32bea2d609eb64fb2152cef02750a4e67c8a370a343a6aba308</small></div><div><a href="../../modules/ai-projects/ai-projects-1.1.1.tar.gz">1.1.1</a></div><div><a href="../../modules/ai-projects/ai-projects-1.1.0.tar.gz">1.1.0</a></div><div><a href="../../modules/ai-projects/ai-projects-1.0.0.tar.gz">1.0.0</a></div></dd>
       <dt>More</dt>
       <dd><a href="https://github.com/Bernotese/proxer-hub/tree/main/modules/ai-projects">Source on GitHub</a><br><a href="https://docs.docker.com/ai/sandboxes/">Documentation of the software</a></dd>
     </dl>
