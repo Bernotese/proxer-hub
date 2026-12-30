@@ -1,0 +1,278 @@
+#!/usr/bin/env python3
+"""Sets what the Proxer module "syncthing" is asked for in the Syncthing of one account, through its own API.
+
+  proxer-syncthing alone USER        no other Syncthing service runs here
+  proxer-syncthing prepared USER     has the account settings and a key already
+  proxer-syncthing prepare USER      make them (existing ones are kept)
+  proxer-syncthing check < WANTED    exit 1 and one line for each difference; changes nothing
+  proxer-syncthing apply < WANTED    set them
+
+WANTED is JSON: user, folders, devices, ignore, internet, web_on_network, web_port, web_user, web_password.
+Everything that is not in there stays as it is in Syncthing.
+"""
+import hashlib
+import json
+import os
+import pwd
+import ssl
+import subprocess
+import sys
+import time
+import urllib.error
+import urllib.request
+import xml.etree.ElementTree as ET
+
+STATE = "/var/lib/proxer-syncthing"
+
+
+def fail(text):
+    print(text, file=sys.stderr)
+    sys.exit(1)
+
+
+def as_user(user, *cmd):
+    home = pwd.getpwnam(user).pw_dir
+    return subprocess.run(["runuser", "-u", user, "--", "env", f"HOME={home}", *cmd], capture_output=True, text=True,
+                          stdin=subprocess.DEVNULL, cwd="/")
+
+
+def config_file(user):
+    for line in as_user(user, "syncthing", "paths").stdout.splitlines():
+        if line.strip().endswith("/config.xml"):
+            return line.strip()
+    fail("syncthing does not say where its settings are")
+
+
+def alone(user):
+    out = subprocess.run(["systemctl", "list-units", "--plain", "--no-legend", "--state=active,activating",
+                          "syncthing@*.service"], capture_output=True, text=True).stdout
+    others = [line.split()[0] for line in out.splitlines() if line.split() and line.split()[0] != f"syncthing@{user}.service"]
+    if others:
+        fail(f"{others[0]} runs here already and holds the ports. Stop it first: systemctl disable --now {others[0]}")
+
+
+class Api:
+    """The API of the running Syncthing. Asked on 127.0.0.1 only, whatever address the settings name."""
+
+    def __init__(self, user):
+        self.path = config_file(user)
+
+    def _where(self):
+        gui = ET.parse(self.path).getroot().find("gui")
+        port = (gui.findtext("address") or "").rsplit(":", 1)[-1]
+        scheme = "https" if gui.get("tls") == "true" else "http"
+        return f"{scheme}://127.0.0.1:{int(port)}", gui.findtext("apikey") or ""
+
+    def __call__(self, method, path, data=None):
+        base, key = self._where()
+        req = urllib.request.Request(base + path, method=method, headers={"X-API-Key": key},
+                                     data=None if data is None else json.dumps(data).encode())
+        # the certificate is one Syncthing made for itself, and this never leaves the machine
+        tls = ssl._create_unverified_context() if base.startswith("https") else None
+        opener = urllib.request.build_opener(urllib.request.ProxyHandler({}), urllib.request.HTTPSHandler(context=tls))
+        with opener.open(req, timeout=20) as answer:
+            text = answer.read()
+        return json.loads(text) if text.strip().startswith((b"{", b"[")) else None
+
+    def wait(self, seconds):
+        end = time.time() + seconds
+        while True:
+            try:
+                return self("GET", "/rest/noauth/health")
+            except (OSError, ValueError, AttributeError, ET.ParseError):
+                if time.time() >= end:
+                    fail("Syncthing does not answer on this machine: journalctl -u 'syncthing@*' says why")
+                time.sleep(0.5)
+
+    def login_ok(self, user, password):
+        try:
+            self("POST", "/rest/noauth/auth/password", {"username": user, "password": password})
+            return True
+        except urllib.error.HTTPError as e:
+            if e.code == 403:
+                return False
+            raise
+
+
+def own(user):
+    """The devices and folders this program added: only these go again when they are taken off the list."""
+    try:
+        with open(f"{STATE}/{user}.json") as f:
+            data = json.load(f)
+        return set(data["devices"]), set(data["folders"])
+    except (OSError, ValueError, KeyError, TypeError):
+        return set(), set()
+
+
+def remember(user, devices, folders):
+    os.makedirs(STATE, mode=0o755, exist_ok=True)
+    tmp = f"{STATE}/{user}.json.new"
+    with open(tmp, "w") as f:
+        json.dump({"devices": sorted(devices), "folders": sorted(folders)}, f)
+    os.replace(tmp, f"{STATE}/{user}.json")
+
+
+def parse_device(text):
+    name, _, device = text.rpartition("=")
+    return device.strip(), name.strip()
+
+
+def settle(want, api, act):
+    """Compare, and with `act` change. Gives the differences in words."""
+    user, diff = want["user"], []
+    me = api("GET", "/rest/system/status")["myID"]
+    my_devices, my_folders = own(user)
+
+    # -- options
+    options = api("GET", "/rest/config/options")
+    patch = {k: want["internet"] for k in ("globalAnnounceEnabled", "relaysEnabled", "natEnabled")
+             if options[k] != want["internet"]}
+    if patch:
+        diff.append("devices are found over the internet: " + ("yes" if want["internet"] else "no"))
+    if options["urAccepted"] == 0:  # nobody has answered yet: no
+        patch.update(urAccepted=-1, crashReportingEnabled=False)
+        diff.append("no usage statistics and crash reports to the makers of Syncthing")
+    if patch and act:
+        api("PATCH", "/rest/config/options", patch)
+
+    # -- web page: the password goes in no later than the address
+    gui, patch = api("GET", "/rest/config/gui"), {}
+    if want["web_password"] and not (gui["user"] == want["web_user"] and gui["password"]
+                                     and api.login_ok(want["web_user"], want["web_password"])):
+        patch.update(user=want["web_user"], password=want["web_password"])
+        diff.append("login of the web page")
+    address = f"{'0.0.0.0' if want['web_on_network'] else '127.0.0.1'}:{want['web_port']}"
+    if gui["address"] != address:
+        patch["address"] = address
+        diff.append(f"web page on {address}")
+    if patch and act:
+        api("PATCH", "/rest/config/gui", patch)
+        if "address" in patch:
+            for _ in range(40):  # it writes its settings first and moves then
+                if ET.parse(api.path).getroot().findtext("gui/address") == address:
+                    break
+                time.sleep(0.25)
+            time.sleep(0.5)
+            api.wait(20)
+
+    # -- devices
+    known = {d["deviceID"]: d for d in api("GET", "/rest/config/devices")}
+    wanted = {}
+    for text in want["devices"]:
+        device, name = parse_device(text)
+        if device != me:
+            wanted[device] = name
+    gone = {d for d in my_devices if d not in wanted}
+    added = {d for d in wanted if d not in known}
+    if act:
+        remember(user, my_devices | added, my_folders)
+    for device in sorted(gone & set(known)):
+        diff.append(f"device {known[device]['name'] or device[:7]} goes")
+        if act:
+            api("DELETE", f"/rest/config/devices/{device}")
+    for device, name in wanted.items():
+        if device not in known or (name and known[device]["name"] != name):
+            diff.append(f"device {name or device[:7]}")
+            if act:
+                try:
+                    if device in known:
+                        api("PATCH", f"/rest/config/devices/{device}", {"name": name})
+                    else:
+                        api("PUT", f"/rest/config/devices/{device}", {"deviceID": device, "name": name})
+                except urllib.error.HTTPError as e:
+                    if e.code == 400:
+                        fail(f"Syncthing does not take the device ID {device}: is it copied completely?")
+                    raise
+
+    # -- folders
+    home = pwd.getpwnam(user).pw_dir
+    folders = {}
+    for f in api("GET", "/rest/config/folders"):  # Syncthing also takes ~ for the home of the account
+        folders[os.path.normpath(home + f["path"][1:] if f["path"].split("/")[0] == "~" else f["path"])] = f
+    paths = {os.path.normpath(p) for p in want["folders"]}
+    new_ids = set()
+    for path in sorted(paths):
+        label = os.path.basename(path)
+        if path not in folders:
+            diff.append(f"folder {path}")
+            if not act:
+                continue
+            make_folder(user, path)
+            ident = "proxer-" + hashlib.sha256((me + path).encode()).hexdigest()[:12]
+            new_ids.add(ident)
+            remember(user, my_devices | added, my_folders | new_ids)
+            api("PUT", f"/rest/config/folders/{ident}",
+                {"id": ident, "label": label, "path": path, "devices": [{"deviceID": d} for d in [me, *wanted]]})
+            for _ in range(40):  # it is there once its marker is
+                if os.path.exists(f"{path}/.stfolder"):
+                    break
+                time.sleep(0.25)
+        else:
+            ident = folders[path]["id"]
+            shared = folders[path]["devices"]
+            missing = [d for d in wanted if d not in {x["deviceID"] for x in shared}]
+            if missing:
+                diff.append(f"folder {path} for {len(missing)} more device" + ("s" if len(missing) > 1 else ""))
+                if act:
+                    api("PATCH", f"/rest/config/folders/{ident}", {"devices": shared + [{"deviceID": d} for d in missing]})
+        if want["ignore"] and os.path.isdir(path):
+            lines = api("GET", f"/rest/db/ignores?folder={ident}")["ignore"] or []
+            absent = [x for x in want["ignore"] if x not in lines]
+            if absent:
+                diff.append(f"what stays out of {path}")
+                if act:
+                    api("POST", f"/rest/db/ignores?folder={ident}", {"ignore": absent + lines})
+    for path, folder in folders.items():
+        if path not in paths and folder["id"] in my_folders:
+            diff.append(f"folder {path} is no longer shared, its files stay")
+            if act:
+                api("DELETE", f"/rest/config/folders/{folder['id']}")
+    if act:
+        keep = {f["id"] for p, f in folders.items() if p in paths} & my_folders
+        remember(user, (my_devices | added) - gone, keep | new_ids)
+    return diff
+
+
+def make_folder(user, path):
+    """A folder Syncthing does not have yet: made when it is missing, and it has to belong to the account."""
+    if not os.path.isdir(path) and as_user(user, "mkdir", "-p", path).returncode:
+        account = pwd.getpwnam(user)
+        done = subprocess.run(["install", "-d", "-o", user, "-g", str(account.pw_gid), path], capture_output=True, text=True)
+        if done.returncode:
+            fail(f"The folder {path} cannot be made: {done.stderr.strip()}")
+    if as_user(user, "test", "-r", path, "-a", "-w", path, "-a", "-x", path).returncode:
+        fail(f"{user} may not read and write {path}. Give the folder to that account, or name its owner as the account")
+
+
+def main():
+    mode = sys.argv[1] if len(sys.argv) > 1 else ""
+    if mode in ("alone", "prepared", "prepare") and len(sys.argv) == 3:
+        user = sys.argv[2]
+        if mode == "alone":
+            alone(user)
+        elif mode == "prepared":
+            sys.exit(0 if os.path.exists(config_file(user)) else 1)
+        elif not os.path.exists(config_file(user)):
+            done = as_user(user, "syncthing", "generate", "--no-port-probing")
+            if done.returncode:
+                fail(done.stderr.strip() or done.stdout.strip())
+        return
+    if mode not in ("check", "apply"):
+        fail(__doc__)
+    want = json.load(sys.stdin)
+    api = Api(want["user"])
+    api.wait(30 if mode == "apply" else 5)
+    try:
+        diff = settle(want, api, act=mode == "apply")
+        for line in diff:
+            print(line)
+        if mode == "check":
+            sys.exit(1 if diff else 0)
+        print("Device ID of this machine, enter it on your other devices: " + api("GET", "/rest/system/status")["myID"])
+    except urllib.error.HTTPError as e:
+        # the address and the answer, never what was sent
+        fail(f"Syncthing refuses {e.url.split('?')[0]}: {e.code} {e.read(300).decode(errors='replace').strip()}")
+
+
+if __name__ == "__main__":
+    main()
