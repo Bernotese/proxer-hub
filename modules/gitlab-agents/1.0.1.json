@@ -1,0 +1,21 @@
+{
+  "archive": "modules/gitlab-agents/gitlab-agents-1.0.1.tar.gz",
+  "category": "AI",
+  "conflicts": [],
+  "description": "A private group with an access token for AI agents, and permission for webhooks to reach them.",
+  "homepage": "",
+  "icon": "globe",
+  "min_proxer": "0.16.0",
+  "name": "GitLab access for agents",
+  "os": [
+    "ubuntu",
+    "debian"
+  ],
+  "requires": [
+    "gitlab-ce"
+  ],
+  "sha256": "8027c58c9d2db6b4e80e04cc607bfba8ec673fdc3f9aa4c36f6e35660f18eada",
+  "size": 2390,
+  "tree": "96e7f377108be90cfd7acfbdb979dc79fc321901c347b2a21e362623f6939893",
+  "version": "1.0.1"
+}

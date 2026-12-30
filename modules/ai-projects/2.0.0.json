@@ -1,0 +1,21 @@
+{
+  "archive": "modules/ai-projects/ai-projects-2.0.0.tar.gz",
+  "category": "AI",
+  "conflicts": [],
+  "description": "A list of projects, each with a sandbox of its own that keeps running, Claude Code and Codex in it, and a Hermes agent tied to it.",
+  "homepage": "https://docs.docker.com/ai/sandboxes/",
+  "icon": "layers",
+  "min_proxer": "0.16.0",
+  "name": "AI projects",
+  "os": [
+    "ubuntu"
+  ],
+  "requires": [
+    "docker-sandboxes",
+    "hermes-agent"
+  ],
+  "sha256": "a41376cc7474cc80375de85410f15b9d8cb97a1639a36d9c7a5db87555822b73",
+  "size": 24916,
+  "tree": "e1725ea97416b36163498d84da35be6340f7817be880a713131e202de3efa5f1",
+  "version": "2.0.0"
+}
