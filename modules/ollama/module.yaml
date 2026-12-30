@@ -1,0 +1,164 @@
+id: ollama
+name: Ollama
+description: Runs language models on this machine, for the AI host and other programs in your network.
+notes: |
+  Ollama answers on port 11434 with an interface most programs know (the one of OpenAI, under /v1). Nothing you ask
+  leaves the machine: the models of Ollama's own cloud are off.
+
+  Models: names from https://ollama.com/library, for example qwen3:8b. They are 1 to 50 GB each. A long download goes on
+  in the background when the run ends before it, and the next run says whether it is done. A model you take off the list
+  stays, "ollama rm NAME" deletes it. "ollama pull NAME" renews one.
+
+  What it needs: a model has to fit into the memory of the graphics card, or into that of the machine: the size of its
+  download, and several GB more for a long context. Without a graphics card even small models answer slowly, and an agent
+  that works on its own can need minutes for every step. An NVIDIA card passed through to the machine is used when its
+  driver is installed ("nvidia-smi" shows it); the driver is not part of this module. AMD cards are not set up.
+
+  For the app "AI host": switch on "Reachable from the network" here and enter http://ADDRESS:11434/v1 there as the model
+  server, with the address of this machine. On the AI host itself http://127.0.0.1:11434/v1 does, without the network.
+  Hermes needs a model that can use tools and a context of 64000.
+
+  Ollama has no login. "Reachable from the network" lets everybody in your network use the models, load others and delete
+  them. Leave it off when only this machine uses them, or let only single machines in with the module Firewall. Never
+  forward the port from the internet.
+
+  Ollama on another computer, such as a gaming PC, works for the AI host as well and does not need this module.
+
+  Updates come with new versions of this module. For a model that needs a newer Ollama, enter that version and its
+  checksum. An update restarts Ollama and ends what it is answering.
+
+  Disk: up to 6 GB for Ollama while it is installed, and the models. Removing the module ends the service and keeps the
+  models in /var/lib/ollama.
+category: AI
+icon: box
+homepage: https://ollama.com
+version: 1.0.0
+min_proxer: 0.13.0
+order: 40
+ports:
+  - {port: 11434, label: Ollama}
+inputs:
+  models: {type: list, default: [], label: Models, placeholder: "qwen3:8b", help: "One per line. Empty = download them later by hand",
+           pattern: "[A-Za-z0-9][A-Za-z0-9._/-]*(:[A-Za-z0-9._-]+)?"}
+  network: {type: bool, default: false, label: Reachable from the network, help: "There is no login. Off = only this machine"}
+  port: {type: int, default: 11434, min: 1024, max: 65535, label: Port}
+  context_length: {type: int, default: 64000, min: 2048, max: 1048576, label: Context length (tokens),
+                   help: "How much a model keeps in view. Hermes needs 64000. More needs more memory"}
+  keep_alive: {type: string, default: 30m, label: Keep a model loaded, help: "After the last question, such as 30m or 24h. -1 = always",
+               pattern: "-1|[0-9]+[smh]"}
+  version: {type: string, default: "", label: Newer version, placeholder: 0.40.27,
+            help: "Empty = 0.40.26, the version of this module. Counts only while it is newer than that", pattern: "([0-9]+\\.[0-9]+\\.[0-9]+)?"}
+  sha256: {type: string, default: "", label: Checksum of the newer version,
+           help: "SHA-256 of ollama-linux-amd64.tar.zst (or arm64), from sha256sum.txt of the release on GitHub",
+           pattern: "([0-9a-fA-F]{64})?"}
+steps:
+  - name: Ollama has a program for this machine
+    when: facts.arch not in ['amd64', 'arm64']
+    command:
+      cmd: |
+        echo "Ollama runs on amd64 and arm64, this machine is {{ facts.arch }}" >&2
+        exit 1
+      unless: "false"
+  - name: A newer version comes with its checksum
+    when: (inputs.version.split('.') | map('int') | list) > [0, 40, 26] and not inputs.sha256
+    command:
+      cmd: |
+        echo "Enter the checksum of Ollama {{ inputs.version }}, or leave the version empty" >&2
+        exit 1
+      unless: "false"
+  - name: Prerequisites
+    package: {name: [ca-certificates, curl, tar, zstd]}
+  - name: User ollama
+    command:
+      cmd: useradd --system --user-group --no-create-home --home-dir /var/lib/ollama --shell /usr/sbin/nologin ollama
+      unless: getent passwd ollama >/dev/null
+  - name: Access to graphics cards
+    loop: [video, render]
+    command:
+      cmd: "usermod -aG {{ item }} ollama"
+      onlyif: "getent group {{ item }} >/dev/null && ! id -nG ollama | grep -qw {{ item }}"
+    notify: restart
+  - name: Folder of the models
+    directory: {path: /var/lib/ollama, owner: ollama, group: ollama, mode: "0755"}
+  - name: Program folder
+    directory: {path: /opt/ollama}
+  - name: Helper of this module
+    file: {src: proxer-ollama, dest: /usr/local/sbin/proxer-ollama, mode: "0755"}
+  - name: Ollama in the wanted version
+    command:
+      cmd: >-
+        /usr/local/sbin/proxer-ollama install
+        {{ (inputs.version if (inputs.version.split('.') | map('int') | list) > [0, 40, 26] else '0.40.26') | quote }}
+        {{ facts.arch | quote }}
+        {{ (inputs.sha256 | lower if (inputs.version.split('.') | map('int') | list) > [0, 40, 26] else
+        {'amd64': 'af4d3fd9162092b20626fcf1c28903d45fffe4b32a58a10343121467122a802d',
+        'arm64': '9be76f2e6c315b9d60b4a4bdcf6620e91bb742ab238f0daffb71a4c8e110aaaa'}.get(facts.arch, '')) | quote }}
+      unless: >-
+        /usr/local/sbin/proxer-ollama installed
+        {{ (inputs.version if (inputs.version.split('.') | map('int') | list) > [0, 40, 26] else '0.40.26') | quote }}
+  - name: Command ollama
+    file:
+      dest: /usr/local/bin/ollama
+      mode: "0755"
+      content: |
+        #!/bin/sh
+        # Managed by Proxer (module ollama)
+        OLLAMA_HOST="${OLLAMA_HOST:-127.0.0.1:{{ inputs.port }}}" exec /opt/ollama/current/bin/ollama "$@"
+  - name: Service
+    file:
+      dest: /etc/systemd/system/ollama.service
+      content: |
+        # Managed by Proxer (module ollama)
+        [Unit]
+        Description=Ollama, language models
+        Wants=network-online.target
+        After=network-online.target
+        [Service]
+        User=ollama
+        Group=ollama
+        Environment=HOME=/var/lib/ollama OLLAMA_MODELS=/var/lib/ollama/models
+        Environment=OLLAMA_HOST={{ '0.0.0.0' if inputs.network else '127.0.0.1' }}:{{ inputs.port }}
+        Environment=OLLAMA_CONTEXT_LENGTH={{ inputs.context_length }} OLLAMA_KEEP_ALIVE={{ inputs.keep_alive }}
+        # Only models on this machine
+        Environment=OLLAMA_NO_CLOUD=1
+        ExecStart=/opt/ollama/current/bin/ollama serve
+        Restart=always
+        RestartSec=3
+        NoNewPrivileges=true
+        ProtectSystem=full
+        ProtectHome=true
+        PrivateTmp=true
+        [Install]
+        WantedBy=multi-user.target
+  - name: Ollama starts with the machine
+    service: {name: ollama, state: started, enabled: true, daemon_reload: true}
+  - name: Ollama runs with this version and these settings
+    # Here and not in a handler: the models below are asked for on the new port
+    command:
+      cmd: systemctl daemon-reload && systemctl restart ollama
+      unless: /usr/local/sbin/proxer-ollama runs
+  - name: Models
+    when: inputs.models
+    command:
+      cmd: "/usr/local/sbin/proxer-ollama pull {{ inputs.port }} {{ inputs.models | map('quote') | join(' ') }}"
+      unless: "/usr/local/sbin/proxer-ollama has {{ inputs.port }} {{ inputs.models | map('quote') | join(' ') }}"
+handlers:
+  restart:
+    service: {name: ollama, state: restarted, daemon_reload: true}
+  reload:
+    command: {cmd: systemctl daemon-reload}
+checks:
+  - {name: Ollama, service: ollama}
+  - {name: Ollama answers, http: "http://127.0.0.1:{{ inputs.port }}/api/version", wait: 60}
+remove:
+  - name: Services stopped
+    loop: [proxer-ollama-pull, ollama]
+    command:
+      cmd: "systemctl disable --now {{ item }} 2>/dev/null || systemctl stop {{ item }}"
+      onlyif: "systemctl is-active --quiet {{ item }} || systemctl is-enabled --quiet {{ item }} 2>/dev/null"
+  - name: Program, service and commands (the models stay in /var/lib/ollama)
+    loop: [/etc/systemd/system/ollama.service, /usr/local/bin/ollama, /usr/local/sbin/proxer-ollama]
+    file: {dest: "{{ item }}", state: absent}
+    notify: reload
+  - name: Program folder
+    command: {cmd: rm -rf /opt/ollama, onlyif: test -e /opt/ollama}

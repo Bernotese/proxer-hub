@@ -1,0 +1,98 @@
+#!/bin/bash
+# Helper of the Proxer module ollama.
+#   proxer-ollama installed VERSION            is this version in use
+#   proxer-ollama install VERSION ARCH SHA256  download, compare, unpack next to the old one, then switch
+#   proxer-ollama runs                         does the service run with its present program and settings
+#   proxer-ollama has PORT MODEL...            are all models here (asks only)
+#   proxer-ollama pull PORT MODEL...           download them, in a service of their own that outlives a long run
+set -euo pipefail
+
+BASE=/opt/ollama
+UNIT=proxer-ollama-pull
+WAIT=${PROXER_OLLAMA_WAIT:-780}   # Proxer gives a step 15 minutes
+
+fail() { echo "$*" >&2; exit 1; }
+
+installed() { [ "$(readlink "$BASE/current" 2>/dev/null)" = "$1" ] && [ -x "$BASE/current/bin/ollama" ]; }
+
+install_version() {
+  local version=$1 arch=$2 sum=$3 file="$BASE/download.tar.zst" free old
+  [[ $version =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]] || fail "$version is no version of Ollama"
+  free=$(df -Pk "$BASE" | awk 'NR == 2 {print int($4 / 1048576)}')
+  [ "$free" -ge 6 ] || fail "Ollama needs 6 GB on the disk of $BASE while it is installed, $free GB are free"
+  curl -fsSL --retry 3 -o "$file" \
+    "https://github.com/ollama/ollama/releases/download/v$version/ollama-linux-$arch.tar.zst" ||
+    { rm -f "$file"; fail "Ollama $version could not be downloaded from github.com. Run this again"; }
+  if ! echo "$sum  $file" | sha256sum -c --quiet - >/dev/null 2>&1; then
+    rm -f "$file"
+    fail "The download of Ollama $version does not have the checksum $sum. Nothing was changed"
+  fi
+  rm -rf "/opt/ollama/${version:?}.new" "/opt/ollama/${version:?}"
+  mkdir "$BASE/$version.new"
+  tar --zstd -xf "$file" --no-same-owner -C "$BASE/$version.new"
+  rm -f "$file"
+  [ -x "$BASE/$version.new/bin/ollama" ] || fail "The archive of Ollama $version has no program bin/ollama"
+  mv "$BASE/$version.new" "$BASE/$version"
+  ln -sfn "$version" "$BASE/current"
+  # The versions before this one; what runs keeps its files open until its restart
+  for old in /opt/ollama/[0-9]*.[0-9]*.[0-9]*; do
+    [ "$old" = "/opt/ollama/$version" ] || rm -rf "/opt/ollama/${old##*/}"
+  done
+}
+
+runs() {
+  local pid
+  [ "$(systemctl show -p NeedDaemonReload --value ollama)" = no ] && systemctl is-active --quiet ollama &&
+    pid=$(systemctl show -p MainPID --value ollama) &&
+    [ "$(readlink "/proc/$pid/exe")" = "$(readlink -f "$BASE/current/bin/ollama")" ]
+}
+
+missing() {
+  local port=$1 model; shift
+  for model in "$@"; do
+    OLLAMA_HOST=127.0.0.1:$port "$BASE/current/bin/ollama" show "$model" >/dev/null 2>&1 || echo "$model"
+  done
+}
+
+pull() {
+  local port=$1 models waited=0; shift
+  until curl -fsS -o /dev/null "http://127.0.0.1:$port/api/version" 2>/dev/null; do
+    waited=$((waited + 1))
+    [ "$waited" -lt 60 ] || fail "Ollama does not answer on port $port: journalctl -u ollama says why"
+    sleep 1
+  done
+  mapfile -t models < <(missing "$port" "$@")
+  [ "${#models[@]}" -gt 0 ] || return 0
+  if ! systemctl is-active --quiet "$UNIT"; then
+    systemctl reset-failed "$UNIT" 2>/dev/null || true
+    systemd-run --quiet --collect --unit="$UNIT" --description="Download of models for Ollama" --uid=ollama \
+      --setenv=OLLAMA_HOST="127.0.0.1:$port" --setenv=HOME=/var/lib/ollama "$0" fetch "${models[@]}"
+  fi
+  waited=0
+  while systemctl is-active --quiet "$UNIT"; do
+    [ "$waited" -lt "$WAIT" ] ||
+      fail "Still downloading: $(missing "$port" "$@" | paste -sd ' '). It goes on in the background, run this again later"
+    sleep 2; waited=$((waited + 2))
+  done
+  mapfile -t models < <(missing "$port" "$@")
+  [ "${#models[@]}" -eq 0 ] ||
+    fail "Not downloaded: ${models[*]}. $(journalctl -u "$UNIT" -n 40 -o cat --no-pager 2>/dev/null | grep -F "${models[0]}: " | tail -n 1)"
+}
+
+fetch() {  # in the service: every model, and one line on each that did not work
+  local model out bad=0
+  for model in "$@"; do
+    out=$("$BASE/current/bin/ollama" pull "$model" </dev/null 2>&1) ||
+      { bad=1; echo "$model: $(tail -n 1 <<<"$out" | tr -d '\r' | sed 's/\x1b\[[0-9;?]*[a-zA-Z]//g')"; }
+  done
+  return "$bad"
+}
+
+case "${1:-}" in
+  installed) installed "$2" ;;
+  install) install_version "$2" "$3" "$4" ;;
+  runs) runs ;;
+  has) shift; [ -z "$(missing "$@")" ] ;;
+  pull | fetch) "$@" ;;
+  *) sed -n '2,7s/^# \{0,1\}//p' "$0" >&2; exit 2 ;;
+esac

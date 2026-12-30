@@ -31,6 +31,14 @@ notes: |
   Hermes agents get the OpenAI API key with the model provider "openai-api" and the Claude API key with "anthropic". They
   do not get the Claude token: outside Claude Code it only works with bought extra credits.
 
+  Models of your own: enter the address of a model server and the name of a model, and the Hermes agents of the projects
+  and the reviewer use it. The server can be the module Ollama, on this machine (http://127.0.0.1:11434/v1) or another
+  one, or a gaming PC with Ollama or LM Studio, where you allow access from the network and set the context length to 64000.
+  When that computer is off, the agents have no model. The model has to be able to use tools; small ones often fail at longer tasks.
+  Claude Code and Codex in the sandboxes keep their own models: a sandbox does not reach your network. The agent
+  "default" keeps its model too, "hermes model" on the machine changes it. Whatever an agent is asked goes to the server unencrypted
+  when its address begins with http.
+
   The keys are kept outside the sandboxes, in files only the user hermes can read. A sandbox has a placeholder; the proxy
   of Docker Sandboxes puts the key into requests to api.anthropic.com or api.openai.com and nowhere else. Whatever runs
   in a project can use the models with it, but cannot read it. A changed key is used by the next run of this module, an
@@ -66,7 +74,7 @@ notes: |
 category: AI
 icon: layers
 homepage: https://docs.docker.com/ai/sandboxes/
-version: 1.3.0
+version: 1.4.0
 min_proxer: 0.16.0
 os: [ubuntu]
 requires: [docker-sandboxes, hermes-agent]
@@ -90,6 +98,9 @@ inputs:
              help: "As in hermes model; openai-api or anthropic with an API key. Empty = set it yourself for each agent", pattern: "[A-Za-z0-9._:-]*"}
   model: {type: string, default: "", label: Model of the Hermes agents, help: "Empty = set it yourself for each agent",
           pattern: "[A-Za-z0-9._:/@-]*"}
+  model_url: {type: string, default: "", label: Address of your own model server, placeholder: "http://192.0.2.10:11434/v1",
+              help: "For the Hermes agents: Ollama, LM Studio, vLLM and others, with /v1 at the end. Enter the model above; the provider is then custom", pattern: "(https?://[A-Za-z0-9.-]+(:[0-9]+)?(/[A-Za-z0-9._~/-]*)?)?"}
+  model_key: {type: secret, label: Key of your own model server, help: "Only when it asks for one. Ollama does not"}
   claude_token: {type: secret, label: Claude token (subscription), pattern: "sk-ant-oat[0-9]+-[A-Za-z0-9_-]+",
                  help: "From claude setup-token. For Claude Code in the projects. Empty = sign in by hand"}
   claude_api_key: {type: secret, label: Claude API key, pattern: "sk-ant-api[0-9]+-[A-Za-z0-9_-]+",
@@ -107,6 +118,9 @@ steps:
   - name: Every project is on the list once
     when: (inputs.projects | lines | map('words') | map('first') | list | length) != (inputs.projects | lines | map('words') | map('first') | unique | list | length)
     command: {cmd: "echo 'A project is on the list twice' >&2; exit 1", unless: "false"}
+  - name: The model of one's own model server is given
+    when: inputs.model_url and not inputs.model
+    command: {cmd: "echo 'Enter the model the Hermes agents use on your model server, for example qwen3:8b' >&2; exit 1", unless: "false"}
   - name: Prerequisites
     package: {name: [git, openssh-client, python3, python3-yaml]}
   - name: Folder for the update rules
@@ -128,7 +142,7 @@ steps:
     file:
       dest: /etc/proxer-ai-projects.base.json
       content: |
-        {"provider": {{ inputs.provider | to_json }}, "model": {{ inputs.model | to_json }}, "max_projects": {{ inputs.max_projects | int }}, "cpus": {{ inputs.cpus | int }}, "memory_gb": {{ inputs.memory_gb | int }}, "projects": [
+        {"provider": {{ ('custom' if inputs.model_url else inputs.provider) | to_json }}, "model": {{ inputs.model | to_json }}, "model_url": {{ inputs.model_url | to_json }}, "max_projects": {{ inputs.max_projects | int }}, "cpus": {{ inputs.cpus | int }}, "memory_gb": {{ inputs.memory_gb | int }}, "projects": [
         {%- for p in inputs.projects | lines | map('words') %}
           {"name": {{ p[0] | to_json }}, "cpus": {{ (p[1] if p | length > 1 else inputs.cpus) | int }}, "memory_gb": {{ (p[2] if p | length > 2 else inputs.memory_gb) | int }}}{{ '' if loop.last else ',' }}
         {%- endfor %}
@@ -286,8 +300,8 @@ steps:
   - name: Keys for the Hermes agents
     command:
       # On stdin, so that no command line has a key
-      cmd: "printf '%s' {{ {'claude_token': inputs.claude_token, 'claude_api_key': inputs.claude_api_key, 'openai_api_key': inputs.openai_api_key} | to_json | quote }} | proxer-ai-projects set agent-keys"
-      unless: "printf '%s' {{ {'claude_token': inputs.claude_token, 'claude_api_key': inputs.claude_api_key, 'openai_api_key': inputs.openai_api_key} | to_json | quote }} | proxer-ai-projects check agent-keys"
+      cmd: "printf '%s' {{ {'claude_token': inputs.claude_token, 'claude_api_key': inputs.claude_api_key, 'openai_api_key': inputs.openai_api_key, 'model_key': inputs.model_key} | to_json | quote }} | proxer-ai-projects set agent-keys"
+      unless: "printf '%s' {{ {'claude_token': inputs.claude_token, 'claude_api_key': inputs.claude_api_key, 'openai_api_key': inputs.openai_api_key, 'model_key': inputs.model_key} | to_json | quote }} | proxer-ai-projects check agent-keys"
   - name: Projects off the list stopped (sandbox, folder and agent stay)
     command: {cmd: proxer-ai-projects set others, unless: proxer-ai-projects check others}
   - name: Every sandbox can use the keys

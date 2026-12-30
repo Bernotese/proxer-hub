@@ -31,6 +31,14 @@ goes stale. An OpenAI API key works for both, but is billed per use, on top of a
 Hermes agents get the OpenAI API key with the model provider "openai-api" and the Claude API key with "anthropic". They
 do not get the Claude token: outside Claude Code it only works with bought extra credits.
 
+Models of your own: enter the address of a model server and the name of a model, and the Hermes agents of the projects
+and the reviewer use it. The server can be the module Ollama, on this machine (http://127.0.0.1:11434/v1) or another
+one, or a gaming PC with Ollama or LM Studio, where you allow access from the network and set the context length to 64000.
+When that computer is off, the agents have no model. The model has to be able to use tools; small ones often fail at longer tasks.
+Claude Code and Codex in the sandboxes keep their own models: a sandbox does not reach your network. The agent
+"default" keeps its model too, "hermes model" on the machine changes it. Whatever an agent is asked goes to the server unencrypted
+when its address begins with http.
+
 The keys are kept outside the sandboxes, in files only the user hermes can read. A sandbox has a placeholder; the proxy
 of Docker Sandboxes puts the key into requests to api.anthropic.com or api.openai.com and nowhere else. Whatever runs
 in a project can use the models with it, but cannot read it. A changed key is used by the next run of this module, an
@@ -84,6 +92,8 @@ Automatic updates of Ubuntu do not restart Hermes and the sandboxes; they use up
 | Webhook secret | `webhook_secret` | secret |  |  |
 | Model provider of the Hermes agents | `provider` | string |  | As in hermes model; openai-api or anthropic with an API key. Empty = set it yourself for each agent |
 | Model of the Hermes agents | `model` | string |  | Empty = set it yourself for each agent |
+| Address of your own model server | `model_url` | string |  | For the Hermes agents: Ollama, LM Studio, vLLM and others, with /v1 at the end. Enter the model above; the provider is then custom |
+| Key of your own model server | `model_key` | secret |  | Only when it asks for one. Ollama does not |
 | Claude token (subscription) | `claude_token` | secret |  | From claude setup-token. For Claude Code in the projects. Empty = sign in by hand |
 | Claude API key | `claude_api_key` | secret |  | Billed per use. For Claude Code when there is no token, and for Hermes with the provider anthropic |
 | OpenAI API key | `openai_api_key` | secret |  | Billed per use, not part of ChatGPT Plus. For Codex, and for Hermes with the provider openai-api |
@@ -92,37 +102,38 @@ Automatic updates of Ubuntu do not restart Hermes and the sandboxes; they use up
 
 1. Docker Sandboxes and Hermes Agent are here
 2. Every project is on the list once
-3. Prerequisites
-4. Folder for the update rules
-5. Automatic updates do not restart the services
-6. Projects script
-7. Company script
-8. List of projects
-9. Projects made at run time are on the list
-10. Folder for the GitLab access
-11. GitLab access
-12. Folder of the projects
-13. Folder of each project
-14. Service that starts the sandboxes
-15. Signed in to Docker
-16. SSH access of the sandboxes
-17. No access to the home network
-18. Folders of the kits
-19. Kit for the Claude token
-20. Kit for the Claude API key
-21. Kit for the OpenAI key
-22. Keys for the sandboxes
-23. Sandboxes
-24. Sandboxes started at boot
-25. Sandboxes running
-26. Codex in the sandboxes
-27. Claude Code and Codex use the keys
-28. Hermes agents
-29. Company in every Hermes agent
-30. Keys for the Hermes agents
-31. Projects off the list stopped (sandbox, folder and agent stay)
-32. Every sandbox can use the keys
-33. CPUs and memory as in the list
+3. The model of one's own model server is given
+4. Prerequisites
+5. Folder for the update rules
+6. Automatic updates do not restart the services
+7. Projects script
+8. Company script
+9. List of projects
+10. Projects made at run time are on the list
+11. Folder for the GitLab access
+12. GitLab access
+13. Folder of the projects
+14. Folder of each project
+15. Service that starts the sandboxes
+16. Signed in to Docker
+17. SSH access of the sandboxes
+18. No access to the home network
+19. Folders of the kits
+20. Kit for the Claude token
+21. Kit for the Claude API key
+22. Kit for the OpenAI key
+23. Keys for the sandboxes
+24. Sandboxes
+25. Sandboxes started at boot
+26. Sandboxes running
+27. Codex in the sandboxes
+28. Claude Code and Codex use the keys
+29. Hermes agents
+30. Company in every Hermes agent
+31. Keys for the Hermes agents
+32. Projects off the list stopped (sandbox, folder and agent stay)
+33. Every sandbox can use the keys
+34. CPUs and memory as in the list
 
 ## What must answer afterwards
 
