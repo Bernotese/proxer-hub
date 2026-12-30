@@ -19,7 +19,7 @@ Removing the module revokes the token. The group and its projects stay.
 
 | Input | Key | Type | Default | Notes |
 |---|---|---|---|---|
-| Group | `group` | string | `"ai-company"` |  |
+| Group | `group` | string | `"agents"` |  |
 | Access token of the group | `token` | secret |  | Required. |
 | Webhook target | `webhook_target` | string |  | Host and port in the local network GitLab may send webhooks to |
 

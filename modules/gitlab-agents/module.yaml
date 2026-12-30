@@ -12,13 +12,13 @@ notes: |
   Removing the module revokes the token. The group and its projects stay.
 category: AI
 icon: globe
-version: 1.0.0
+version: 1.0.1
 min_proxer: 0.16.0
 os: [ubuntu, debian]
 requires: [gitlab-ce]
 order: 60
 inputs:
-  group: {type: string, default: ai-company, label: Group, pattern: "[a-z][a-z0-9-]{1,30}"}
+  group: {type: string, default: agents, label: Group, pattern: "[a-z][a-z0-9-]{1,30}"}
   token: {type: secret, required: true, label: Access token of the group, pattern: "[A-Za-z0-9_-]{20,}"}
   webhook_target: {type: string, default: "", label: Webhook target, placeholder: "192.0.2.10:8644",
                    help: "Host and port in the local network GitLab may send webhooks to", pattern: "([A-Za-z0-9.-]+(:[0-9]+)?)?"}

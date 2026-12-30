@@ -476,15 +476,14 @@ def set_kits():
 def agent_keys(keys):
     """[(agent, variable, value or "" to remove it)]: what the .env files of the Hermes agents need."""
     out = []
-    # The reviewer of the company (proxer-ai-company) needs the keys of the model provider like the agents of the projects
-    for name in [*made("agents"), "reviewer"]:
+    for name in made("agents"):
         folder = PROFILES / name
         if not folder.is_dir():
             continue
         provider = conf()["provider"] or model_now(name).get("provider")
         text = (folder / ".env").read_text() if (folder / ".env").is_file() else ""
         for its_provider, (variable, key) in HERMES_KEYS.items():
-            want = keys[key] if provider == its_provider and name in [*projects(), "reviewer"] else ""
+            want = keys[key] if provider == its_provider and name in projects() else ""
             have = env_value(text, variable)
             ours = have and fingerprint(have) in key_marks(f"{name}.{variable}")
             # A key somebody entered in Hermes stays
@@ -633,7 +632,7 @@ def main(args):
             globals()["set_" + args[1].replace("-", "_")]()
         elif found := globals()["check_" + args[1].replace("-", "_")]():
             raise Problem("; ".join(found))
-    elif len(args) == 2 and args[0] == "model-settings":  # for proxer-ai-company
+    elif len(args) == 2 and args[0] == "model-settings":  # prints the model settings of an agent
         print(json.dumps(model_settings(model_now(args[1]))))
     elif args == ["list"]:
         show()

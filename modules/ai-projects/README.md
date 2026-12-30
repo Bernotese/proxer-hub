@@ -1,6 +1,6 @@
 # AI projects
 
-A list of projects, each with a sandbox of its own that keeps running, Claude Code and Codex in it, and a Hermes agent tied to it. The default agent manages them.
+A list of projects, each with a sandbox of its own that keeps running, Claude Code and Codex in it, and a Hermes agent tied to it.
 
 Makes an AI host out of the modules Docker Sandboxes and Hermes Agent; both must be on the machine. All three come
 together as the app "AI host". Everything runs as the user hermes, who has no sudo.
@@ -54,16 +54,9 @@ A project you take off the list loses nothing: its sandbox is stopped, and sandb
 delete sandbox and agent run "sudo proxer-ai-projects delete PROJECT" on the machine; the folder always stays.
 "sudo proxer-ai-projects list" shows all.
 
-Company: the default agent is the manager, the agent of each project its keyholder. Both get the MCP server
-"company" and a skill. The manager makes projects at run time, up to "Most projects". Such a project is not in the
-list here: "sudo proxer-ai-company remove NAME" takes it off, then "sudo proxer-ai-projects delete NAME".
-
-Review: the agent "reviewer" reads merge requests and merges them into main; it cannot run or change anything, and
-only it can merge. A merge needs a successful pipeline, if there is one, and a diff it can see in full.
-
-GitLab: enter address, group and a group access token (role Maintainer, scope api). The sandboxes never see the
-token; the manager runs as hermes on this machine and could read it. For issues with the label "agent", enter the
-webhook address and a secret, and allow requests from webhooks to the local network in GitLab (Admin, Network).
+GitLab: enter address, group and a group access token (role Maintainer, scope api). Every project agent then gets the
+tools to create its repository, push, open and merge merge requests and read CI pipelines. The token stays on the
+machine, outside the sandboxes.
 
 CPU and memory of a sandbox are fixed when it is made. If you change them here, the run says how to make it anew.
 
@@ -84,12 +77,9 @@ Automatic updates of Ubuntu do not restart Hermes and the sandboxes; they use up
 | Projects | `projects` | text |  | One per line: name, then CPUs and GB of memory if they differ from below. Lowercase letters, digits and dashes |
 | CPUs per project | `cpus` | int | `2` |  |
 | Memory per project (GB) | `memory_gb` | int | `4` |  |
-| Most projects | `max_projects` | int | `3` | The manager makes no more than this |
 | GitLab address | `gitlab_url` | string |  |  |
 | GitLab group of the projects | `gitlab_group` | string |  |  |
 | GitLab group access token | `gitlab_token` | secret |  | Role Maintainer, scope api |
-| Webhook address for GitLab issues | `webhook_url` | string |  |  |
-| Webhook secret | `webhook_secret` | secret |  |  |
 | Model provider of the Hermes agents | `provider` | string |  | As in hermes model; openai-api or anthropic with an API key. Empty = set it yourself for each agent |
 | Model of the Hermes agents | `model` | string |  | Empty = set it yourself for each agent |
 | Address of your own model server | `model_url` | string |  | For the Hermes agents: Ollama, LM Studio, vLLM and others, with /v1 at the end. Enter the model above; the provider is then custom |
@@ -107,33 +97,32 @@ Automatic updates of Ubuntu do not restart Hermes and the sandboxes; they use up
 5. Folder for the update rules
 6. Automatic updates do not restart the services
 7. Projects script
-8. Company script
+8. GitLab script
 9. List of projects
-10. Projects made at run time are on the list
-11. Folder for the GitLab access
-12. GitLab access
-13. Folder of the projects
-14. Folder of each project
-15. Service that starts the sandboxes
-16. Signed in to Docker
-17. SSH access of the sandboxes
-18. No access to the home network
-19. Folders of the kits
-20. Kit for the Claude token
-21. Kit for the Claude API key
-22. Kit for the OpenAI key
-23. Keys for the sandboxes
-24. Sandboxes
-25. Sandboxes started at boot
-26. Sandboxes running
-27. Codex in the sandboxes
-28. Claude Code and Codex use the keys
-29. Hermes agents
-30. Company in every Hermes agent
-31. Keys for the Hermes agents
-32. Projects off the list stopped (sandbox, folder and agent stay)
-33. Every sandbox can use the keys
-34. CPUs and memory as in the list
+10. Folder of the projects
+11. Folder of each project
+12. Service that starts the sandboxes
+13. Signed in to Docker
+14. SSH access of the sandboxes
+15. No access to the home network
+16. Folders of the kits
+17. Kit for the Claude token
+18. Kit for the Claude API key
+19. Kit for the OpenAI key
+20. Keys for the sandboxes
+21. Sandboxes
+22. Sandboxes started at boot
+23. Sandboxes running
+24. Codex in the sandboxes
+25. Claude Code and Codex use the keys
+26. Hermes agents
+27. Folder for the GitLab access
+28. GitLab access
+29. GitLab tools of the project agents
+30. Keys for the Hermes agents
+31. Projects off the list stopped (sandbox, folder and agent stay)
+32. Every sandbox can use the keys
+33. CPUs and memory as in the list
 
 ## What must answer afterwards
 
@@ -146,7 +135,8 @@ Proxer checks this on the machine after every run and then every few minutes:
 What a run does to take it off a machine:
 
 1. Keys given here taken away (what you set yourself stays)
-2. MCP server of the company switched off
-3. Sandboxes no longer started at boot (sandboxes, folders and Hermes agents stay)
-4. Service, list and update rules
-5. Kits of the sandboxes
+2. Sandboxes no longer started at boot (sandboxes, folders and Hermes agents stay)
+3. GitLab tools switched off
+4. GitLab script and access
+5. Service, list and update rules
+6. Kits of the sandboxes

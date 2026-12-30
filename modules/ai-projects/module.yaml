@@ -1,6 +1,6 @@
 id: ai-projects
 name: AI projects
-description: A list of projects, each with a sandbox of its own that keeps running, Claude Code and Codex in it, and a Hermes agent tied to it. The default agent manages them.
+description: A list of projects, each with a sandbox of its own that keeps running, Claude Code and Codex in it, and a Hermes agent tied to it.
 notes: |
   Makes an AI host out of the modules Docker Sandboxes and Hermes Agent; both must be on the machine. All three come
   together as the app "AI host". Everything runs as the user hermes, who has no sudo.
@@ -54,16 +54,9 @@ notes: |
   delete sandbox and agent run "sudo proxer-ai-projects delete PROJECT" on the machine; the folder always stays.
   "sudo proxer-ai-projects list" shows all.
 
-  Company: the default agent is the manager, the agent of each project its keyholder. Both get the MCP server
-  "company" and a skill. The manager makes projects at run time, up to "Most projects". Such a project is not in the
-  list here: "sudo proxer-ai-company remove NAME" takes it off, then "sudo proxer-ai-projects delete NAME".
-
-  Review: the agent "reviewer" reads merge requests and merges them into main; it cannot run or change anything, and
-  only it can merge. A merge needs a successful pipeline, if there is one, and a diff it can see in full.
-
-  GitLab: enter address, group and a group access token (role Maintainer, scope api). The sandboxes never see the
-  token; the manager runs as hermes on this machine and could read it. For issues with the label "agent", enter the
-  webhook address and a secret, and allow requests from webhooks to the local network in GitLab (Admin, Network).
+  GitLab: enter address, group and a group access token (role Maintainer, scope api). Every project agent then gets the
+  tools to create its repository, push, open and merge merge requests and read CI pipelines. The token stays on the
+  machine, outside the sandboxes.
 
   CPU and memory of a sandbox are fixed when it is made. If you change them here, the run says how to make it anew.
 
@@ -74,7 +67,7 @@ notes: |
 category: AI
 icon: layers
 homepage: https://docs.docker.com/ai/sandboxes/
-version: 1.4.0
+version: 2.0.0
 min_proxer: 0.16.0
 os: [ubuntu]
 requires: [docker-sandboxes, hermes-agent]
@@ -82,18 +75,13 @@ order: 45
 inputs:
   projects: {type: text, default: "", label: Projects, placeholder: "webshop 4 8",
              help: "One per line: name, then CPUs and GB of memory if they differ from below. Lowercase letters, digits and dashes",
-             pattern: "(?!(default|hermes|test|tmp|root|sudo|reviewer)(\\s|$))[a-z][a-z0-9-]{1,30}(\\s+[1-9][0-9]?(\\s+[1-9][0-9]{0,2})?)?\\s*"}
+             pattern: "(?!(default|hermes|test|tmp|root|sudo)(\\s|$))[a-z][a-z0-9-]{1,30}(\\s+[1-9][0-9]?(\\s+[1-9][0-9]{0,2})?)?\\s*"}
   cpus: {type: int, default: 2, min: 1, max: 64, label: CPUs per project}
   memory_gb: {type: int, default: 4, min: 1, max: 512, label: Memory per project (GB)}
-  max_projects: {type: int, default: 3, min: 1, max: 100, label: Most projects, help: "The manager makes no more than this"}
   gitlab_url: {type: string, default: "", label: GitLab address, placeholder: "https://gitlab.example.com",
                pattern: "(https://[A-Za-z0-9.-]+(:[0-9]+)?)?"}
   gitlab_group: {type: string, default: "", label: GitLab group of the projects, pattern: "([A-Za-z0-9._/-]+)?"}
   gitlab_token: {type: secret, label: GitLab group access token, help: "Role Maintainer, scope api"}
-  webhook_url: {type: string, default: "", label: Webhook address for GitLab issues,
-                placeholder: "http://10.0.0.5:8644/webhooks/gitlab-issue",
-                pattern: "(https?://[A-Za-z0-9.-]+(:[0-9]+)?/webhooks/gitlab-issue)?"}
-  webhook_secret: {type: secret, label: Webhook secret}
   provider: {type: string, default: "", label: Model provider of the Hermes agents, placeholder: openai-codex,
              help: "As in hermes model; openai-api or anthropic with an API key. Empty = set it yourself for each agent", pattern: "[A-Za-z0-9._:-]*"}
   model: {type: string, default: "", label: Model of the Hermes agents, help: "Empty = set it yourself for each agent",
@@ -136,28 +124,17 @@ steps:
         $nrconf{override_rc}{qr(^hermes-gateway)} = 0;
   - name: Projects script
     file: {src: proxer-ai-projects, dest: /usr/local/sbin/proxer-ai-projects, mode: "0755"}
-  - name: Company script
-    file: {src: proxer-ai-company, dest: /usr/local/sbin/proxer-ai-company, mode: "0755"}
+  - name: GitLab script
+    file: {src: proxer-ai-gitlab, dest: /usr/local/sbin/proxer-ai-gitlab, mode: "0755"}
   - name: List of projects
     file:
-      dest: /etc/proxer-ai-projects.base.json
+      dest: /etc/proxer-ai-projects.json
       content: |
-        {"provider": {{ ('custom' if inputs.model_url else inputs.provider) | to_json }}, "model": {{ inputs.model | to_json }}, "model_url": {{ inputs.model_url | to_json }}, "max_projects": {{ inputs.max_projects | int }}, "cpus": {{ inputs.cpus | int }}, "memory_gb": {{ inputs.memory_gb | int }}, "projects": [
+        {"provider": {{ ('custom' if inputs.model_url else inputs.provider) | to_json }}, "model": {{ inputs.model | to_json }}, "model_url": {{ inputs.model_url | to_json }}, "projects": [
         {%- for p in inputs.projects | lines | map('words') %}
           {"name": {{ p[0] | to_json }}, "cpus": {{ (p[1] if p | length > 1 else inputs.cpus) | int }}, "memory_gb": {{ (p[2] if p | length > 2 else inputs.memory_gb) | int }}}{{ '' if loop.last else ',' }}
         {%- endfor %}
         ]}
-  - name: Projects made at run time are on the list
-    command: {cmd: proxer-ai-company merge, unless: proxer-ai-company check}
-  - name: Folder for the GitLab access
-    directory: {path: /home/hermes/.config, owner: hermes, group: hermes}
-  - name: GitLab access
-    file:
-      dest: /home/hermes/.config/proxer-ai-company.json
-      owner: hermes
-      group: hermes
-      mode: "0600"
-      content: "{{ {'url': inputs.gitlab_url, 'group': inputs.gitlab_group, 'token': inputs.gitlab_token | default('', true), 'hook_url': inputs.webhook_url, 'hook_secret': inputs.webhook_secret | default('', true)} | to_json }}"
   - name: Folder of the projects
     directory: {path: /home/hermes/projects, owner: hermes, group: hermes, mode: "0750"}
   - name: Folder of each project
@@ -294,8 +271,17 @@ steps:
     command: {cmd: proxer-ai-projects set sandbox-keys, unless: proxer-ai-projects check sandbox-keys}
   - name: Hermes agents
     command: {cmd: proxer-ai-projects set agent, unless: proxer-ai-projects check agent}
-  - name: Company in every Hermes agent
-    command: {cmd: proxer-ai-company setup, unless: proxer-ai-company check-setup}
+  - name: Folder for the GitLab access
+    directory: {path: /home/hermes/.config, owner: hermes, group: hermes}
+  - name: GitLab access
+    file:
+      dest: /home/hermes/.config/proxer-ai-gitlab.json
+      owner: hermes
+      group: hermes
+      mode: "0600"
+      content: "{{ {'url': inputs.gitlab_url, 'group': inputs.gitlab_group, 'token': inputs.gitlab_token | default('', true)} | to_json }}\n"
+  - name: GitLab tools of the project agents
+    command: {cmd: proxer-ai-gitlab setup, unless: proxer-ai-gitlab check}
     notify: gateway
   - name: Keys for the Hermes agents
     command:
@@ -320,17 +306,19 @@ remove:
     command:
       cmd: proxer-ai-projects forget-keys
       onlyif: test -x /usr/local/sbin/proxer-ai-projects && ls /home/hermes/.local/state/proxer-ai-projects/keys/* >/dev/null 2>&1
-  - name: MCP server of the company switched off
-    command:
-      cmd: proxer-ai-company teardown
-      onlyif: test -x /usr/local/sbin/proxer-ai-company && test -f /etc/proxer-ai-projects.base.json
   - name: Sandboxes no longer started at boot (sandboxes, folders and Hermes agents stay)
     command:
       cmd: systemctl disable --now proxer-ai-projects.service
       onlyif: test -f /etc/systemd/system/proxer-ai-projects.service
+  - name: GitLab tools switched off
+    command:
+      cmd: proxer-ai-gitlab teardown
+      onlyif: test -x /usr/local/sbin/proxer-ai-gitlab && test -f /etc/proxer-ai-projects.json
+  - name: GitLab script and access
+    loop: [/usr/local/sbin/proxer-ai-gitlab, /home/hermes/.config/proxer-ai-gitlab.json]
+    file: {dest: "{{ item }}", state: absent}
   - name: Service, list and update rules
     loop: [/etc/systemd/system/proxer-ai-projects.service, /etc/proxer-ai-projects.json,
-           /etc/proxer-ai-projects.base.json, /usr/local/sbin/proxer-ai-company, /home/hermes/.config/proxer-ai-company.json,
            /etc/needrestart/conf.d/50-proxer-ai-projects.conf, /usr/local/sbin/proxer-ai-projects]
     file: {dest: "{{ item }}", state: absent}
     notify: reload

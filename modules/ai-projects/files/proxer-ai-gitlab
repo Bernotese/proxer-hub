@@ -1,0 +1,320 @@
+#!/usr/bin/python3
+# Managed by Proxer (module ai-projects)
+"""GitLab for the agents of the AI projects: an MCP server per project. Only this script, on the host, has the token.
+
+  proxer-ai-gitlab mcp PROJECT      MCP server on stdio, for that project only
+  proxer-ai-gitlab setup | check    register it with the Hermes agent of every project
+  proxer-ai-gitlab teardown         switch it off
+"""
+import base64
+import json
+import os
+import re
+import shlex
+import subprocess
+import sys
+import urllib.parse
+import urllib.request
+from pathlib import Path
+
+USER = "hermes"
+ROOT = Path(os.environ.get("PROXER_AI_ROOT") or "/")
+HOME = ROOT / "home/hermes"
+LIST = ROOT / "etc/proxer-ai-projects.json"
+CONF = HOME / ".config/proxer-ai-gitlab.json"
+MIRRORS = HOME / ".local/state/proxer-ai-projects/mirrors"
+FOLDERS = HOME / "projects"
+SELF = "/usr/local/sbin/proxer-ai-gitlab"
+BRANCH = re.compile(r"[A-Za-z0-9][A-Za-z0-9._/-]{0,100}")
+MAX_DIFF = 60000
+
+
+class Problem(Exception):
+    pass
+
+
+def run(*argv, check=True, env=None):
+    p = subprocess.run([str(a) for a in argv], capture_output=True, text=True, timeout=900,
+                       env={**os.environ, **(env or {})}, stdin=subprocess.DEVNULL)
+    if check and p.returncode:
+        raise Problem((p.stderr.strip() or p.stdout.strip() or f"exit code {p.returncode}")[-1500:])
+    return p
+
+
+def read(path, default=None):
+    try:
+        return json.loads(path.read_text())
+    except FileNotFoundError:
+        return default
+
+
+def projects():
+    return [p["name"] for p in read(LIST, {"projects": []})["projects"]]
+
+
+def conf():
+    c = read(CONF, {})
+    if not (c.get("url") and c.get("token") and c.get("group")):
+        raise Problem("GitLab is not set up: the owner enters address, group and token in Proxer")
+    return c
+
+
+def configured():
+    c = read(CONF, {})
+    return bool(c.get("url") and c.get("token") and c.get("group"))
+
+
+# --- GitLab ---------------------------------------------------------------------------------------------------------
+
+def call(method, path, body=None):
+    c = conf()
+    req = urllib.request.Request(c["url"].rstrip("/") + "/api/v4" + path, method=method,
+                                 data=json.dumps(body).encode() if body is not None else None,
+                                 headers={"PRIVATE-TOKEN": c["token"], "Content-Type": "application/json"})
+    try:
+        with urllib.request.urlopen(req, timeout=60) as r:
+            return r.read().decode(errors="replace")
+    except urllib.error.HTTPError as e:
+        raise Problem(f"GitLab {method} {path}: HTTP {e.code} {e.read().decode(errors='replace')[:400]}")
+    except urllib.error.URLError as e:
+        raise Problem(f"GitLab does not answer: {e.reason}")
+
+
+def api(method, path, body=None):
+    return json.loads(call(method, path, body) or "null")
+
+
+def remote_path(project):
+    return f"{conf()['group'].strip('/')}/{project}"
+
+
+def project_api(project):
+    return f"/projects/{urllib.parse.quote(remote_path(project), safe='')}"
+
+
+def repo_create(project):
+    group = api("GET", "/groups/" + urllib.parse.quote(conf()["group"].strip("/"), safe=""))
+    made = api("POST", "/projects", {"name": project, "path": project, "namespace_id": group["id"],
+                                     "visibility": "private"})
+    return f"Repository created: {made['web_url']}"
+
+
+def git_env():
+    c = conf()
+    basic = base64.b64encode(f"oauth2:{c['token']}".encode()).decode()
+    return {"GIT_CONFIG_COUNT": "1", "GIT_CONFIG_KEY_0": f"http.{c['url'].rstrip('/')}/.extraHeader",
+            "GIT_CONFIG_VALUE_0": f"Authorization: Basic {basic}", "GIT_TERMINAL_PROMPT": "0"}
+
+
+def source_repo(project):
+    """The sandbox can write the folder: nothing in it may point git at files outside of it."""
+    folder, dot = FOLDERS / project, FOLDERS / project / ".git"
+    if folder.is_symlink() or dot.is_symlink() or not dot.is_dir():
+        raise Problem(f"{folder} is not a plain git repository (git init and commit first)")
+    for part in ("commondir", "objects/info/alternates", "objects/info/http-alternates"):
+        if (dot / part).exists():
+            raise Problem(f"{dot / part} is not allowed")
+    for part in ("objects", "refs", "HEAD", "config", "packed-refs"):
+        if (dot / part).is_symlink():
+            raise Problem(f"{dot / part} must not be a link")
+    return folder
+
+
+def repo_push(project, branch):
+    if not BRANCH.fullmatch(branch or "") or ".." in branch:
+        raise Problem("Not a branch name")
+    url = f"{conf()['url'].rstrip('/')}/{remote_path(project)}.git"
+    mirror = MIRRORS / f"{project}.git"
+    if not mirror.is_dir():
+        mirror.parent.mkdir(parents=True, exist_ok=True)
+        run("git", "init", "--bare", "--quiet", mirror)
+    # Git never runs inside the folder: fetching through upload-pack is safe for a repository somebody else controls
+    run("git", "-C", mirror, "fetch", "--quiet", "--no-tags", source_repo(project).as_uri(),
+        f"+refs/heads/{branch}:refs/heads/{branch}")
+    if branch in ("main", "master"):
+        if run("git", "-C", mirror, "ls-remote", "--heads", url, env=git_env()).stdout.strip():
+            raise Problem("main exists already: push a branch and open a merge request")
+    run("git", "-C", mirror, "push", "--quiet", url, f"refs/heads/{branch}:refs/heads/{branch}", env=git_env())
+    return f"Pushed {branch} to {remote_path(project)}."
+
+
+def merge_request_create(project, branch, title, description=""):
+    mr = api("POST", project_api(project) + "/merge_requests",
+             {"source_branch": branch, "target_branch": "main", "title": title, "description": description})
+    return f"Merge request !{mr['iid']}: {mr['web_url']}"
+
+
+def changes(path):
+    """The diff as text, and whether it is all of it: what cannot be seen in full is not merged by an agent."""
+    files = api("GET", path + "/diffs?per_page=100")
+    complete = len(files) < 100 and not any(f.get("too_large") or f.get("collapsed") for f in files)
+    text = "".join(f"--- {f['old_path']}\n+++ {f['new_path']}\n{f.get('diff') or ''}" for f in files)
+    return text[:MAX_DIFF], complete and len(text) <= MAX_DIFF
+
+
+def pipeline_of(mr):
+    return (mr.get("head_pipeline") or {}).get("status")
+
+
+def merge_request_show(project, iid):
+    path = f"{project_api(project)}/merge_requests/{int(iid)}"
+    mr = api("GET", path)
+    text, complete = changes(path)
+    head = {"title": mr["title"], "state": mr["state"], "sha": mr["sha"], "source_branch": mr["source_branch"],
+            "pipeline": pipeline_of(mr), "diff_complete": complete}
+    return f"{json.dumps(head)}\n\n{text}"
+
+
+def merge_request_merge(project, iid, sha):
+    path = f"{project_api(project)}/merge_requests/{int(iid)}"
+    mr = api("GET", path)
+    if mr["state"] != "opened" or mr["target_branch"] != "main":
+        raise Problem("Only an open merge request into main can be merged")
+    if mr["sha"] != sha:
+        raise Problem("The branch changed since you looked at it: look again")
+    if pipeline_of(mr) not in (None, "success", "skipped"):
+        raise Problem(f"The pipeline is {pipeline_of(mr)}: merge only when it succeeded")
+    if not changes(path)[1]:
+        raise Problem("The diff is too big to see in full: the owner merges this one")
+    api("PUT", path + "/merge", {"sha": sha, "should_remove_source_branch": True})
+    return f"Merged: {mr['web_url']}"
+
+
+def pipeline_status(project, branch):
+    base = project_api(project)
+    found = api("GET", f"{base}/pipelines?ref={urllib.parse.quote(branch, safe='')}&per_page=1")
+    if not found:
+        return f"No pipeline for {branch}."
+    out = [f"Pipeline {found[0]['status']}: {found[0]['web_url']}"]
+    for job in api("GET", f"{base}/pipelines/{found[0]['id']}/jobs?per_page=50"):
+        out.append(f"== {job['name']}: {job['status']}")
+        if job["status"] == "failed":
+            out.append(call("GET", f"{base}/jobs/{job['id']}/trace")[-4000:])
+    return "\n".join(out)
+
+
+# --- MCP over stdio -------------------------------------------------------------------------------------------------
+
+S = {"type": "string"}
+I = {"type": "integer"}
+TOOLS = {
+    "repo_create": (repo_create, "Create the GitLab repository of this project.", {}),
+    "repo_push": (repo_push, "Push a committed branch of the project folder to GitLab. The sandbox cannot reach "
+                             "GitLab itself: commit there, then use this. main only while the repository is empty.",
+                  {"branch": S}),
+    "merge_request_create": (merge_request_create, "Open a merge request into main.",
+                             {"branch": S, "title": S, "description": S}),
+    "merge_request_show": (merge_request_show, "A merge request with its diff, sha and pipeline.", {"iid": I}),
+    "merge_request_merge": (merge_request_merge, "Merge into main; sha is the one you looked at.",
+                            {"iid": I, "sha": S}),
+    "pipeline_status": (pipeline_status, "The last CI pipeline of a branch, with the log of failed jobs.",
+                        {"branch": S}),
+}
+OPTIONAL = {"description"}
+
+
+def handle(msg, project):
+    method, params = msg.get("method"), msg.get("params") or {}
+    if method == "initialize":
+        return {"protocolVersion": params.get("protocolVersion", "2025-06-18"), "capabilities": {"tools": {}},
+                "serverInfo": {"name": "gitlab", "version": "2.0.0"}}
+    if method == "ping":
+        return {}
+    if method == "tools/list":
+        return {"tools": [{"name": n, "description": d, "inputSchema": {
+            "type": "object", "properties": p, "required": [k for k in p if k not in OPTIONAL],
+            "additionalProperties": False}} for n, (_, d, p) in TOOLS.items()]}
+    if method == "tools/call":
+        try:
+            name, args = params.get("name"), dict(params.get("arguments") or {})
+            if name not in TOOLS or set(args) - set(TOOLS[name][2]):
+                raise Problem(f"No such tool or argument: {name}")
+            text, failed = TOOLS[name][0](project, **args), False
+        except (Problem, OSError, ValueError, TypeError, KeyError, subprocess.SubprocessError) as e:
+            text, failed = str(e), True
+        return {"content": [{"type": "text", "text": text}], "isError": failed}
+    raise LookupError(method)
+
+
+def serve(project):
+    if project not in projects():
+        raise Problem(f"There is no project {project}")
+    for line in sys.stdin:
+        try:
+            msg = json.loads(line)
+        except ValueError:
+            continue
+        if "id" not in msg or "method" not in msg:
+            continue
+        try:
+            out = {"result": handle(msg, project)}
+        except LookupError:
+            out = {"error": {"code": -32601, "message": "method not found"}}
+        print(json.dumps({"jsonrpc": "2.0", "id": msg["id"], **out}), flush=True)
+
+
+# --- the agents -----------------------------------------------------------------------------------------------------
+
+def agents():
+    return [n for n in projects() if (HOME / ".hermes/profiles" / n).is_dir()]
+
+
+def settings(project):
+    if not configured():
+        return {}
+    return {"mcp_servers.gitlab.enabled": True, "mcp_servers.gitlab.command": SELF,
+            "mcp_servers.gitlab.args": ["mcp", project], "mcp_servers.gitlab.timeout": 900}
+
+
+def config_has(profile, key, value):
+    have = run("hermes", "-p", profile, "config", "get", key, "--json", "--raw", check=False)
+    try:
+        return json.loads(have.stdout) == value
+    except ValueError:
+        return False
+
+
+def config_set(profile, key, value):
+    run("hermes", "-p", profile, "config", "set", key, value if isinstance(value, str) else json.dumps(value))
+
+
+def setup():
+    for name in agents():
+        for key, value in settings(name).items():
+            if not config_has(name, key, value):
+                config_set(name, key, value)
+
+
+def check():
+    for name in agents():
+        for key, value in settings(name).items():
+            if not config_has(name, key, value):
+                raise Problem(f"{name}: {key} differs")
+
+
+def teardown():
+    for name in agents():
+        config_set(name, "mcp_servers.gitlab.enabled", False)
+
+
+def main(args):
+    if len(args) == 2 and args[0] == "mcp":
+        serve(args[1])
+        return 0
+    commands = {"setup": setup, "check": check, "teardown": teardown}
+    if len(args) != 1 or args[0] not in commands:
+        print(__doc__.strip())
+        return 2
+    # these write into the home of hermes: never as root
+    if os.geteuid() == 0 and ROOT == Path("/"):
+        os.execvp("runuser", ["runuser", "-l", USER, "-c", shlex.join([SELF, args[0]])])
+    commands[args[0]]()
+    return 0
+
+
+if __name__ == "__main__":
+    try:
+        sys.exit(main(sys.argv[1:]))
+    except (Problem, OSError, ValueError, KeyError, subprocess.SubprocessError) as error:
+        print(error, file=sys.stderr)
+        sys.exit(1)
