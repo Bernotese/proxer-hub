@@ -32,7 +32,7 @@ Hermes agents get the OpenAI API key with the model provider "openai-api" and th
 do not get the Claude token: outside Claude Code it only works with bought extra credits.
 
 Models of your own: enter the address of a model server and the name of a model, and the Hermes agents of the projects
-and the reviewer use it. The server can be the module Ollama, on this machine (http://127.0.0.1:11434/v1) or another
+use it. The server can be the module Ollama, on this machine (http://127.0.0.1:11434/v1) or another
 one, or a gaming PC with Ollama or LM Studio, where you allow access from the network and set the context length to 64000.
 When that computer is off, the agents have no model. The model has to be able to use tools; small ones often fail at longer tasks.
 Claude Code and Codex in the sandboxes keep their own models: a sandbox does not reach your network. The agent
@@ -57,6 +57,10 @@ delete sandbox and agent run "sudo proxer-ai-projects delete PROJECT" on the mac
 GitLab: enter address, group and a group access token (role Maintainer, scope api). Every project agent then gets the
 tools to create its repository, push, open and merge merge requests and read CI pipelines. The token stays on the
 machine, outside the sandboxes.
+
+From version 1: the run switches the manager's tools and skills off and deletes the script and the GitLab access of
+the "company". The agent "reviewer" stays, without tools for GitLab: "sudo -iu hermes hermes profile delete reviewer"
+deletes it. A webhook for GitLab issues stays in the settings of the default agent and does nothing any more.
 
 CPU and memory of a sandbox are fixed when it is made. If you change them here, the run says how to make it anew.
 
@@ -119,10 +123,11 @@ Automatic updates of Ubuntu do not restart Hermes and the sandboxes; they use up
 27. Folder for the GitLab access
 28. GitLab access
 29. GitLab tools of the project agents
-30. Keys for the Hermes agents
-31. Projects off the list stopped (sandbox, folder and agent stay)
-32. Every sandbox can use the keys
-33. CPUs and memory as in the list
+30. Script, list and GitLab access of version 1 (its "company")
+31. Keys for the Hermes agents
+32. Projects off the list stopped (sandbox, folder and agent stay)
+33. Every sandbox can use the keys
+34. CPUs and memory as in the list
 
 ## What must answer afterwards
 

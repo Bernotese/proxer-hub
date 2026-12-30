@@ -11,6 +11,7 @@ import json
 import os
 import re
 import shlex
+import shutil
 import subprocess
 import sys
 import urllib.parse
@@ -25,6 +26,9 @@ CONF = HOME / ".config/proxer-ai-gitlab.json"
 MIRRORS = HOME / ".local/state/proxer-ai-projects/mirrors"
 FOLDERS = HOME / "projects"
 SELF = "/usr/local/sbin/proxer-ai-gitlab"
+# Version 1 of the module had a manager, a reviewer and these skills. Its script is there until all of it is switched off
+OLD = ROOT / "usr/local/sbin/proxer-ai-company"
+OLD_SKILLS = ("company-ceo", "keyholder")
 BRANCH = re.compile(r"[A-Za-z0-9][A-Za-z0-9._/-]{0,100}")
 MAX_DIFF = 60000
 
@@ -278,23 +282,48 @@ def config_set(profile, key, value):
     run("hermes", "-p", profile, "config", "set", key, value if isinstance(value, str) else json.dumps(value))
 
 
+def switch_off(profile, server):
+    """What to set so that this MCP server is off: nothing when it is not on."""
+    key = f"mcp_servers.{server}.enabled"
+    return {key: False} if config_has(profile, key, True) else {}
+
+
+def differs(name):
+    want = settings(name)
+    return {k: v for k, v in want.items() if not config_has(name, k, v)} if want else switch_off(name, "gitlab")
+
+
+def old_off():
+    folders = {"default": HOME / ".hermes"}
+    if (HOME / ".hermes/profiles").is_dir():
+        folders |= {f.name: f for f in (HOME / ".hermes/profiles").iterdir() if f.is_dir()}
+    for profile, folder in folders.items():
+        for key, value in switch_off(profile, "company").items():
+            config_set(profile, key, value)
+        for skill in OLD_SKILLS:
+            shutil.rmtree(folder / "skills" / skill, ignore_errors=True)
+
+
 def setup():
+    if OLD.exists():
+        old_off()
     for name in agents():
-        for key, value in settings(name).items():
-            if not config_has(name, key, value):
-                config_set(name, key, value)
+        for key, value in differs(name).items():
+            config_set(name, key, value)
 
 
 def check():
+    if OLD.exists():
+        raise Problem("The company of agents of version 1 is still there")
     for name in agents():
-        for key, value in settings(name).items():
-            if not config_has(name, key, value):
-                raise Problem(f"{name}: {key} differs")
+        if found := differs(name):
+            raise Problem(f"{name}: {', '.join(found)} differs")
 
 
 def teardown():
     for name in agents():
-        config_set(name, "mcp_servers.gitlab.enabled", False)
+        for key, value in switch_off(name, "gitlab").items():
+            config_set(name, key, value)
 
 
 def main(args):

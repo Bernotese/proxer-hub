@@ -36,14 +36,14 @@ services:
       USERMAP_GID: "{{ values.gid }}"
 
   broker:
-    image: docker.io/valkey/valkey:9.1-alpine
+    image: docker.io/valkey/valkey:9.2-alpine
     restart: unless-stopped
     volumes:
       - broker:/data
 {% if needs.database.use == 'bundled' %}
 
   database:
-    image: docker.io/library/postgres:18.4
+    image: docker.io/library/postgres:18.7
     restart: unless-stopped
     environment:
       POSTGRES_DB: "{{ needs.database.name }}"

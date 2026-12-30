@@ -68,3 +68,41 @@ def test_merge_only_what_was_seen(gitlab, monkeypatch):
     big[0] = False
     gitlab.merge_request_merge("shop", 1, "a")
     assert sent == ["a"]
+
+
+@pytest.fixture
+def hermes(gitlab, monkeypatch):
+    """The settings of the Hermes agents: {(profile, key): value}."""
+    (gitlab.HOME / ".hermes/profiles/shop").mkdir(parents=True)
+    have = {}
+    monkeypatch.setattr(gitlab, "config_has", lambda p, k, v: have.get((p, k)) == v)
+    monkeypatch.setattr(gitlab, "config_set", lambda p, k, v: have.__setitem__((p, k), v))
+    return have
+
+
+def test_tools_go_when_the_access_is_taken_away(gitlab, hermes):
+    gitlab.setup()
+    gitlab.check()
+    assert hermes["shop", "mcp_servers.gitlab.args"] == ["mcp", "shop"]
+    gitlab.CONF.write_text(json.dumps({"url": "", "group": "", "token": ""}))
+    with pytest.raises(gitlab.Problem, match="differs"):
+        gitlab.check()
+    gitlab.setup()
+    gitlab.check()
+    assert hermes["shop", "mcp_servers.gitlab.enabled"] is False
+
+
+def test_the_company_of_version_1_is_switched_off_once(gitlab, hermes):
+    skills = [gitlab.HOME / ".hermes/skills/company-ceo", gitlab.HOME / ".hermes/profiles/shop/skills/keyholder"]
+    own = gitlab.HOME / ".hermes/skills/mine"
+    for folder in (*skills, own, gitlab.OLD.parent):
+        folder.mkdir(parents=True)
+    gitlab.OLD.touch()
+    hermes["default", "mcp_servers.company.enabled"] = hermes["shop", "mcp_servers.company.enabled"] = True
+    with pytest.raises(gitlab.Problem, match="version 1"):
+        gitlab.check()
+    gitlab.setup()
+    assert not any(f.exists() for f in skills) and own.is_dir()
+    assert hermes["default", "mcp_servers.company.enabled"] is hermes["shop", "mcp_servers.company.enabled"] is False
+    gitlab.OLD.unlink()  # the module's next step
+    gitlab.check()

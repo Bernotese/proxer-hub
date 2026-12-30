@@ -102,13 +102,13 @@ def copy(tmp_path):
 
 
 @pytest.mark.parametrize("file, old, new, error", [
-    ("set.yaml", "version: 1.0.0", "version: one", "version"),
+    ("set.yaml", "\nversion: ", "\nversion: one", "version"),
     ("set.yaml", "category: Documents\n", "", "category is missing"),
     ("set.yaml", "label: Port", "help: Port", "question 'port' has no label"),
     ("set.yaml", "id: docker,", "id: dokker,", "module 'dokker' is not in the hub"),
     ("set.yaml", "check_url:", "chek_url:", "has no input 'chek_url'"),
     ("set.yaml", "values.port }}/", "values.prt }}/", "there is no values.prt"),
-    ("compose.yaml", "valkey:9.1-alpine", "valkey", "no fixed image version"),
+    ("compose.yaml", "valkey:9.2-alpine", "valkey", "no fixed image version"),
     ("compose.yaml", ':8000"]', ':8000"', "not valid YAML"),
 ])
 def test_what_is_refused(copy, tmp_path, file, old, new, error):
@@ -141,4 +141,4 @@ def test_published_like_modules(copy, tmp_path, monkeypatch):
     monkeypatch.setattr(hub, "app_set_dirs", lambda: [copy])
     assert hub.check(site) == []
     (copy / "compose.yaml").write_text((copy / "compose.yaml").read_text() + "# changed\n")
-    assert "app-sets/paperless-ngx: changed, but version 1.0.0" in hub.check(site)[0]
+    assert "app-sets/paperless-ngx: changed, but version " in hub.check(site)[0]

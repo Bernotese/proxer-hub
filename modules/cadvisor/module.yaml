@@ -17,7 +17,7 @@ notes: |
 category: Monitoring
 icon: activity
 homepage: https://github.com/google/cadvisor
-version: 1.1.0
+version: 1.1.1
 min_proxer: 0.13.0
 requires: [docker]
 order: 60
@@ -27,7 +27,7 @@ inputs:
   port: {type: int, default: 9338, min: 1, max: 65535, label: Port, help: "cAdvisor's usual 8080 is often taken"}
   listen_address: {type: string, default: "", label: Listen address, help: "Empty = every address of the machine",
                    pattern: "([0-9]{1,3}(\\.[0-9]{1,3}){3})?"}
-  version: {type: string, default: v0.61.1, label: Version, help: "A tag of ghcr.io/google/cadvisor",
+  version: {type: string, default: v0.62.0, label: Version, help: "A tag of ghcr.io/google/cadvisor",
             pattern: "[A-Za-z0-9][A-Za-z0-9._-]*"}
   interval: {type: int, default: 15, min: 1, max: 300, label: Measure every (seconds),
              help: "Lower is more exact and costs more CPU"}
