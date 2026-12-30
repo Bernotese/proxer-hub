@@ -26,6 +26,9 @@ Models: give keys here, or leave them empty and sign in once by hand.
 - A Claude or OpenAI API key is billed per use. The Hermes agents use it with the model provider "anthropic" or "openai-api".
 - ChatGPT Plus and Pro have no token that could be entered. Sign in on the machine: Codex with
   "sudo -iu hermes sbx exec -it PROJECT codex login --device-auth", Hermes with "hermes model".
+- A model server of your own, such as Ollama on a gaming PC or on another machine (module Ollama): enter its address
+  and the model, and the Hermes agents use it. It needs a context length of 64000 and a model that can use tools.
+  Claude Code and Codex in the sandboxes do not reach your network and keep their own models.
 
 A project you take off the list loses nothing: its sandbox stops, and sandbox, folder and agent stay. "sudo
 proxer-ai-projects delete PROJECT" deletes sandbox and agent, the folder always stays. A sandbox keeps the CPUs, the
@@ -62,6 +65,8 @@ versions cannot set up the app there.
 | OpenAI API key | `openai_api_key` | secret |  | Billed per use, not part of ChatGPT Plus. For Codex, and for Hermes with the provider openai-api |
 | Model provider of the Hermes agents | `provider` | string |  | openai-api or anthropic with an API key. Empty = choose it yourself for each agent |
 | Model of the Hermes agents | `model` | string |  | Empty = choose it yourself for each agent |
+| Address of your own model server | `model_url` | string |  | For the Hermes agents: Ollama, LM Studio, vLLM and others, with /v1 at the end. Enter the model above; the provider stays empty |
+| Key of your own model server | `model_key` | secret |  | Only when it asks for one. Ollama does not |
 | Most projects | `max_projects` | int | `3` |  |
 | GitLab address | `gitlab_url` | string |  |  |
 | GitLab group of the projects | `gitlab_group` | string |  |  |

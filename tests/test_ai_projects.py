@@ -110,7 +110,7 @@ class Host:
         path = self.m.PROFILES / name / "config.yaml"
         data = yaml.safe_load(path.read_text()) if path.is_file() else {}
         a, b = key.split(".")
-        data.setdefault(a, {})[b] = yaml.safe_load(value)
+        data.setdefault(a, {})[b] = yaml.safe_load(value) if value else ""
         path.write_text(yaml.safe_dump(data))
         if key in ("terminal.ssh_host", "terminal.ssh_user"):
             with (self.m.PROFILES / name / ".env").open("a") as f:
@@ -399,6 +399,63 @@ def test_an_agent_only_gets_the_key_of_its_provider(host):
     assert apply(host) == ["agent-keys", "others"] and env(host, "shop") == []
 
 
+SERVER = "http://192.0.2.10:11434/v1"
+
+
+def model_of(host, name):
+    return yaml.safe_load((host.m.PROFILES / name / "config.yaml").read_text())["model"]
+
+
+def test_the_agents_use_a_model_server_of_ones_own(host):
+    listed(host, "shop", provider="anthropic", model="qwen3:8b", model_url=SERVER)
+    host.keys = {"claude_api_key": API, "model_key": "server-key"}
+    apply(host)
+    assert model_of(host, "shop") == {"provider": "custom", "default": "qwen3:8b", "base_url": SERVER,
+                                      "key_env": "PROXER_MODEL_KEY"}
+    text = (host.m.PROFILES / "shop/.env").read_text()
+    assert "PROXER_MODEL_KEY=server-key" in text and API not in text
+    assert "server-key" not in str(host.calls) and apply(host) == []
+    # Off again: nothing of it is left, and the key goes along
+    listed(host, "shop", model="qwen3:8b")
+    host.keys = {}
+    apply(host)
+    assert model_of(host, "shop") == {"provider": "auto", "default": "qwen3:8b", "base_url": "", "key_env": ""}
+    assert "PROXER_MODEL_KEY" not in (host.m.PROFILES / "shop/.env").read_text() and apply(host) == []
+
+
+def test_a_server_that_asks_for_no_key(host):
+    """Hermes sends nothing while the variable it is told to read is empty."""
+    listed(host, "shop\nblog", model="qwen3:8b", model_url=SERVER)
+    apply(host)
+    assert "PROXER_MODEL_KEY=none" in (host.m.PROFILES / "shop/.env").read_text() and apply(host) == []
+    listed(host, "blog", model="qwen3:8b", model_url=SERVER)
+    apply(host)
+    assert "PROXER_MODEL_KEY" not in (host.m.PROFILES / "shop/.env").read_text()
+    host.m.main(["forget-keys"])
+    assert "PROXER_MODEL_KEY" not in (host.m.PROFILES / "blog/.env").read_text() and host.m.made("keys") == []
+
+
+def test_a_model_server_somebody_set_in_hermes_stays(host):
+    listed(host, "shop")
+    apply(host)
+    host.set("shop", "model.provider", "custom")
+    host.set("shop", "model.base_url", SERVER)
+    assert apply(host) == [] and model_of(host, "shop") == {"provider": "custom", "base_url": SERVER}
+
+
+def test_the_company_asks_for_the_model_of_its_reviewer(host, capsys):
+    listed(host, "", model="qwen3:8b", model_url=SERVER)
+    host.m.main(["model-settings", "reviewer"])
+    assert json.loads(capsys.readouterr().out) == {"model.provider": "custom", "model.default": "qwen3:8b",
+                                                   "model.base_url": SERVER, "model.key_env": "PROXER_MODEL_KEY"}
+
+
+@pytest.mark.parametrize("url, ok", [("http://127.0.0.1:11434/v1", True), ("https://llm.example.org/v1", True),
+                                     ("", True), ("192.0.2.10:11434", False), ("http://x/v1; reboot", False)])
+def test_address_of_a_model_server(url, ok):
+    assert (not check_inputs(hub_modules()["ai-projects"], {"model_url": url})) is ok
+
+
 def test_a_sandbox_without_the_right_kit_is_said_not_ignored(host, monkeypatch):
     listed(host, "shop")
     apply(host)
@@ -577,6 +634,7 @@ def test_the_app_with_answers_and_an_address():
     assert errors == [] and hermes["public_url"] == "https://ai.example.com"
     assert hermes["port"] == 9200 and hermes["trusted_proxies"] == ["10.0.0.2"]
     assert projects["projects"] == "webshop 4 8\nblog" and projects["provider"] == "anthropic"
+    assert projects["model_url"] == projects["model_key"] == ""
     assert projects["claude_token"] == "${secret:inputs/_app.ai-host/claude_token}" and projects["openai_api_key"] == ""
 
 

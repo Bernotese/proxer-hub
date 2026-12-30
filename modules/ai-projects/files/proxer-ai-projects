@@ -210,19 +210,41 @@ def set_codex():
         run("sbx", "exec", name, "--", "bash", "-lc", install)
 
 
+# The variable with the key of one's own model server. The setting that names it also says that the server was set here
+SERVER_KEY = "PROXER_MODEL_KEY"
+
+
+def model_settings(model):
+    """Provider, model and server for an agent that has the settings `model` now."""
+    c, out = conf(), {}
+    if c["provider"]:
+        out["model.provider"] = c["provider"]
+    if c["model"]:
+        out["model.default"] = c["model"]
+    if c.get("model_url"):
+        out["model.base_url"], out["model.key_env"] = c["model_url"], SERVER_KEY
+    elif model.get("key_env") == SERVER_KEY:  # the server was taken off; what a person set later stays
+        out["model.base_url"] = out["model.key_env"] = ""
+        if not c["provider"] and model.get("provider") == "custom":
+            out["model.provider"] = "auto"
+    return out
+
+
+def model_now(name):
+    import yaml
+    path = PROFILES / name / "config.yaml"
+    model = (yaml.safe_load(path.read_text()) or {}).get("model") if path.is_file() else {}
+    return model if isinstance(model, dict) else {}
+
+
 def wanted(name):
-    c = conf()
     values = {"terminal.backend": "ssh", "terminal.cwd": str(FOLDERS / name), "terminal.ssh_host": f"{name}.sbx",
               "terminal.ssh_user": "agent",
               # Neither files nor keys of this machine go into the sandbox
               "terminal.ssh_sync_files": False, "terminal.ssh_passthrough_env": False,
               # Agents of different projects do not talk to each other
               "agent.bot_mode_protocol": False}
-    if c["provider"]:
-        values["model.provider"] = c["provider"]
-    if c["model"]:
-        values["model.default"] = c["model"]
-    return values
+    return {**values, **model_settings(model_now(name))}
 
 
 def differs(name):
@@ -240,7 +262,8 @@ def differs(name):
             value = value.get(part) if isinstance(value, dict) else None
         return value
 
-    out = {k: v for k, v in wanted(name).items() if get(k) != v}
+    # "" takes a setting away
+    out = {k: v for k, v in wanted(name).items() if get(k) != v and not (v == "" and get(k) is None)}
     # Hermes connects to what stands in .env; "config set" writes both
     for key, line in (("terminal.ssh_host", f"TERMINAL_SSH_HOST={name}.sbx"),
                       ("terminal.ssh_user", "TERMINAL_SSH_USER=agent")):
@@ -282,17 +305,21 @@ def set_agent():
 # placeholder. They have names of their own in sbx, so that a login by hand ("anthropic") is never touched. MARKS/keys
 # has the SHA-256 of what this module set, to see a change and to leave alone what a person set.
 
-KEYS = ("claude_token", "claude_api_key", "openai_api_key")
+KEYS = ("claude_token", "claude_api_key", "openai_api_key", "model_key")
 # The provider of a Hermes agent: the variable it reads and the key for it. A Claude subscription is not among them:
 # Hermes would only use bought extra credits with it
-HERMES_KEYS = {"openai-api": ("OPENAI_API_KEY", "openai_api_key"), "anthropic": ("ANTHROPIC_API_KEY", "claude_api_key")}
+HERMES_KEYS = {"openai-api": ("OPENAI_API_KEY", "openai_api_key"), "anthropic": ("ANTHROPIC_API_KEY", "claude_api_key"),
+               "custom": (SERVER_KEY, "model_key")}
 
 
 def given_keys():
     if sys.stdin.isatty():
         raise Problem("The keys are expected as JSON on stdin")
     given = json.loads(sys.stdin.read() or "{}")
-    return {k: str(given.get(k) or "").strip() for k in KEYS}
+    keys = {k: str(given.get(k) or "").strip() for k in KEYS}
+    if conf().get("model_url") and not keys["model_key"]:
+        keys["model_key"] = "none"  # Hermes sends nothing while the variable is empty, also when the server asks for no key
+    return keys
 
 
 def fingerprint(value):
@@ -448,16 +475,13 @@ def set_kits():
 
 def agent_keys(keys):
     """[(agent, variable, value or "" to remove it)]: what the .env files of the Hermes agents need."""
-    import yaml
     out = []
     # The reviewer of the company (proxer-ai-company) needs the keys of the model provider like the agents of the projects
     for name in [*made("agents"), "reviewer"]:
         folder = PROFILES / name
         if not folder.is_dir():
             continue
-        config = yaml.safe_load((folder / "config.yaml").read_text()) if (folder / "config.yaml").is_file() else {}
-        model = (config or {}).get("model")
-        provider = conf()["provider"] or (model.get("provider") if isinstance(model, dict) else "")
+        provider = conf()["provider"] or model_now(name).get("provider")
         text = (folder / ".env").read_text() if (folder / ".env").is_file() else ""
         for its_provider, (variable, key) in HERMES_KEYS.items():
             want = keys[key] if provider == its_provider and name in [*projects(), "reviewer"] else ""
@@ -609,6 +633,8 @@ def main(args):
             globals()["set_" + args[1].replace("-", "_")]()
         elif found := globals()["check_" + args[1].replace("-", "_")]():
             raise Problem("; ".join(found))
+    elif len(args) == 2 and args[0] == "model-settings":  # for proxer-ai-company
+        print(json.dumps(model_settings(model_now(args[1]))))
     elif args == ["list"]:
         show()
     elif args == ["forget-keys"]:

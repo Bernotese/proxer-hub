@@ -207,11 +207,10 @@ def settings(profile):
     out = {"mcp_servers.company.enabled": True, "mcp_servers.company.command": SELF, "mcp_servers.company.args": args,
            "mcp_servers.company.timeout": 1200}
     if profile == REVIEWER:
-        data = merged()
         out["agent.disabled_toolsets"] = REVIEWER_OFF
         out["agent.bot_mode_protocol"] = False
-        out.update({key: data[name] for key, name in (("model.provider", "provider"), ("model.default", "model"))
-                    if data.get(name)})
+        # Provider, model and server as for the agents of the projects
+        out.update(json.loads(run(PROJECTS, "model-settings", REVIEWER).stdout))
     gitlab = read(GITLAB, {})
     if profile == "default" and gitlab.get("token") and gitlab.get("hook_secret"):
         out.update({
