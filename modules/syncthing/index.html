@@ -1,0 +1,209 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self'; script-src 'self'; font-src 'self'; img-src 'self'; base-uri 'none'; form-action 'self'">
+<title>Syncthing - Proxer Hub</title>
+<meta name="description" content="Keeps folders in step between this machine and your other devices, without a cloud.">
+<meta property="og:title" content="Syncthing - Proxer Hub">
+<meta property="og:description" content="Keeps folders in step between this machine and your other devices, without a cloud.">
+<meta property="og:type" content="website">
+<link rel="canonical" href="https://bernotese.github.io/proxer-hub/modules/syncthing/">
+<meta property="og:url" content="https://bernotese.github.io/proxer-hub/modules/syncthing/">
+<link rel="icon" href="../../assets/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../../assets/site.css?v=b977264fcb">
+<script src="../../assets/site.js?v=b977264fcb"></script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<div class="shell">
+  <header class="phone-bar">
+    <a class="brand" href="../../">Proxer Hub</a>
+    <a class="icon-btn" href="../../search/" aria-label="Search the hub"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M11 4a7 7 0 1 0 0 14 7 7 0 0 0 0-14z"/><path d="m20 20-4-4"/></svg></a>
+    <a class="icon-btn" href="https://github.com/Bernotese/proxer-hub" aria-label="GitHub"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m8 7-5 5 5 5"/><path d="m16 7 5 5-5 5"/></svg></a>
+    <button class="icon-btn" type="button" data-theme-switch aria-label="Switch between light and dark" title="Light or dark"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z"/></svg></button>
+  </header>
+  <aside class="side">
+    <a class="brand" href="../../">Proxer Hub</a>
+    <form class="side-search" action="../../search/" role="search">
+      <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M11 4a7 7 0 1 0 0 14 7 7 0 0 0 0-14z"/><path d="m20 20-4-4"/></svg><input name="q" type="search" placeholder="Search" aria-label="Search the hub" autocomplete="off"><kbd>/</kbd>
+    </form>
+    <nav aria-label="Main">
+      <a class="nav-link" href="../../"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h7v9H4z"/><path d="M13 4h7v5h-7z"/><path d="M13 11h7v9h-7z"/><path d="M4 15h7v5H4z"/></svg><span>Overview</span></a>
+      <a class="nav-link" href="../../app-sets/"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h7v7H4z"/><path d="M13 4h7v7h-7z"/><path d="M4 13h7v7H4z"/><path d="M13 13h7v7h-7z"/></svg><span>Apps</span></a>
+      <a class="nav-link" href="../../modules/" aria-current="true"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h7v7H4z"/><path d="M13 13h7v7h-7z"/><path d="M17.5 4v6"/><path d="M14.5 7h6"/><path d="M4 13h7v7H4z"/></svg><span>Modules</span></a>
+      <a class="nav-link" href="../../images/"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18z"/><path d="M12 10a2 2 0 1 0 0 4 2 2 0 0 0 0-4z"/></svg><span>Images</span></a>
+    </nav>
+    <div class="side-foot">
+      <a class="nav-link" href="https://bernotese.github.io/proxer-docs/"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M14 3H6v18h12V7z"/><path d="M14 3v4h4"/><path d="M9 13h6"/><path d="M9 17h6"/></svg><span>Documentation</span></a>
+      <a class="nav-link" href="https://github.com/Bernotese/proxer-hub"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m8 7-5 5 5 5"/><path d="m16 7 5 5-5 5"/></svg><span>GitHub</span></a>
+      <a class="nav-link" href="https://github.com/Bernotese/proxer"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11"/><path d="m7 10 5 5 5-5"/><path d="M5 20h14"/></svg><span>Get Proxer</span></a>
+      <div class="side-line"><button class="icon-btn" type="button" data-theme-switch aria-label="Switch between light and dark" title="Light or dark"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z"/></svg></button></div>
+    </div>
+  </aside>
+  <div class="page">
+    <main id="main">
+<a class="back" href="../"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg>Modules</a>
+<div class="head">
+  <span class="tile c-gray"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h6l2 2h10v11H3z"/></svg></span>
+  <div>
+    <div class="title-row"><h1>Syncthing</h1><span>1.0.0</span><span><a href="../?group=Storage">Storage</a></span></div>
+    <p>Keeps folders in step between this machine and your other devices, without a cloud.</p>
+  </div>
+</div>
+<div class="detail">
+  <article>
+    <section>
+      <h2>Good to know</h2>
+      <div class="notes sheet"><div class="text"><p>Syncthing runs as the account you name here, reads and writes the folders as that account, and starts with the machine. A folder that does not exist yet is made the first time. A folder that is there has to belong to the account.</p>
+<p>Connect a device in two steps. First install Syncthing on it (https://syncthing.net/downloads), copy its device ID (Actions, Show ID) and enter it here. After the run, add this machine on the device: its ID is in the output of the step &#34;Folders, devices and settings&#34;, or run &#34;sudo -u ACCOUNT syncthing device-id&#34; on the machine. Then the device offers you the folders. A device you enter here can read, change and delete everything in them.</p>
+<p>Two machines with this module: enter the folder on one of them only. Leave it empty on the other, and accept there what the first one offers, on the page of Syncthing.</p>
+<p>Synchronising is not a backup: what is deleted on one device goes on all of them.</p>
+<p>For the notes of Proxer in Obsidian: enter the owner of the vault as the account and the folder of the vault, and open the folder on your devices as a vault. The window layout of Obsidian stays out of it, because every device changes that all the time.</p>
+<p>Only what you enter here is set. What else you set on the page of Syncthing stays, further devices and folders too. A device or folder you take off a list here is taken out of Syncthing when this module had added it. The files stay everywhere. Statistics and crash reports to its makers are answered with no, unless you have answered already.</p>
+<p>The page of Syncthing is on port 8384 and answers only on the machine itself: &#34;ssh -L 9090:127.0.0.1:8384 HOST&#34;, then http://localhost:9090. Without a password every account of this machine can use it there. In your network it is open only with a password.</p>
+<p>With the firewall module, allow 22000/tcp, 22000/udp and 21027/udp, and 8384/tcp for the page in your network. &#34;Find devices over the internet&#34; needs no open port on the router: servers of the Syncthing project tell the devices where they are and pass on encrypted data when nothing else works. Off, devices find each other in the same network only.</p>
+<p>One Syncthing on each machine. For another account remove the module first, then add it again.</p>
+<p>Updates come with the package updates of the machine, from the repository of Syncthing.</p>
+<p>Removing the module ends the service. The folders, the settings and the key in the home of the account, and the package stay; installed again, everything is as before.</p></div></div>
+    </section>
+    <section>
+      <h2>Settings</h2>
+      <div class="sheet">
+        <div class="input">
+          <div class="line"><h3>Account</h3><code>user</code><span>string, required</span></div>
+<p>Owner of the folders. It has to exist, and root is refused.</p>        </div>
+        <div class="input">
+          <div class="line"><h3>Folders</h3><code>folders</code><span>list</span></div>
+<p>Full paths, one per line. Every device below gets all of them. Empty = take what a device offers, on the page of Syncthing</p>        </div>
+        <div class="input">
+          <div class="line"><h3>Devices</h3><code>devices</code><span>list</span></div>
+<p>One per line: phone=ABCDEFG-... with the device ID Syncthing shows there. Empty = add them later</p>        </div>
+        <div class="input">
+          <div class="line"><h3>Find devices over the internet</h3><code>internet</code><span>bool</span></div>
+<p>Off = only in the same network</p><p>Default: <code>true</code></p>        </div>
+        <div class="input">
+          <div class="line"><h3>Stays out</h3><code>ignore</code><span>list</span></div>
+<p>Patterns of .stignore. They are added to it on this machine only; taken off here, a pattern stays in the file</p><p>Default: <code>[&#34;(?d).DS_Store&#34;, &#34;.obsidian/workspace.json&#34;, &#34;.obsidian/workspace-mobile.json&#34;]</code></p>        </div>
+        <div class="input">
+          <div class="line"><h3>Web page in the network</h3><code>web_on_network</code><span>bool</span></div>
+<p>Off = only on the machine itself. On needs a password</p><p>Default: <code>false</code></p>        </div>
+        <div class="input">
+          <div class="line"><h3>Port of the web page</h3><code>web_port</code><span>int</span></div>
+<p>Default: <code>8384</code></p>        </div>
+        <div class="input">
+          <div class="line"><h3>User name of the web page</h3><code>web_user</code><span>string</span></div>
+<p>Default: <code>admin</code></p>        </div>
+        <div class="input">
+          <div class="line"><h3>Password of the web page</h3><code>web_password</code><span>secret</span></div>
+<p>Up to 72 bytes. A new value is set with the next run</p>        </div>
+      </div>
+    </section>
+    <section>
+      <h2>What it does on the machine</h2>
+      <p class="hint">The steps run in this order. Open one to see exactly what it does.</p>
+      <ol class="steps sheet">
+<li><details><summary>The web page has a password before the network reaches it<span>command</span></summary><pre tabindex="0">when: inputs.web_on_network and not inputs.web_password
+command:
+  cmd: |
+    echo &#34;Enter a password for the web page, or leave it on the machine itself&#34; &gt;&amp;2
+    exit 1
+  unless: &#39;false&#39;</pre></details></li>
+<li><details><summary>The account exists<span>command</span></summary><pre tabindex="0">command:
+  cmd: |
+    echo {{ (&#39;There is no account &#39; ~ inputs.user ~ &#39; on this machine. Add it on the tab Users first&#39;) | quote }} &gt;&amp;2
+    exit 1
+  unless: getent passwd {{ inputs.user | quote }} &gt;/dev/null</pre></details></li>
+<li><details><summary>Repository of Syncthing<span>apt_repo</span></summary><pre tabindex="0">apt_repo:
+  name: syncthing
+  key_url: https://syncthing.net/release-key.txt
+  uri: https://apt.syncthing.net/
+  suites: syncthing
+  components:
+  - stable-v2</pre></details></li>
+<li><details><summary>Syncthing<span>package</span></summary><pre tabindex="0">package:
+  name:
+  - syncthing
+  - python3
+  - iproute2</pre></details></li>
+<li><details><summary>Helper of this module<span>file</span></summary><pre tabindex="0">file:
+  src: proxer-syncthing
+  dest: /usr/local/sbin/proxer-syncthing
+  mode: &#39;0755&#39;</pre></details></li>
+<li><details><summary>No other Syncthing runs here<span>command</span></summary><pre tabindex="0">command:
+  cmd: /usr/local/sbin/proxer-syncthing alone {{ inputs.user | quote }}
+  unless: /usr/local/sbin/proxer-syncthing alone {{ inputs.user | quote }} 2&gt;/dev/null</pre></details></li>
+<li><details><summary>Key of this machine<span>command</span></summary><pre tabindex="0">command:
+  cmd: /usr/local/sbin/proxer-syncthing prepare {{ inputs.user | quote }}
+  unless: /usr/local/sbin/proxer-syncthing prepared {{ inputs.user | quote }}</pre></details></li>
+<li><details><summary>Syncthing running<span>service</span></summary><pre tabindex="0">service:
+  name: syncthing@{{ inputs.user }}
+  state: started
+  enabled: true</pre></details></li>
+<li><details><summary>Folders, devices and settings<span>command</span></summary><pre tabindex="0">command:
+  cmd: printf &#39;%s&#39; {{ inputs | to_json | quote }} | /usr/local/sbin/proxer-syncthing apply
+  unless: printf &#39;%s&#39; {{ inputs | to_json | quote }} | /usr/local/sbin/proxer-syncthing check</pre></details></li>
+      </ol>
+    </section>
+    <section>
+      <h2>What must answer afterwards</h2>
+      <p class="hint">Proxer checks this on the machine after every run and then every few minutes.</p>
+      <ol class="steps sheet">
+<li><details><summary>Syncthing<span>service</span></summary><pre tabindex="0">service: syncthing@{{ inputs.user }}</pre></details></li>
+<li><details><summary>Syncthing answers<span>http</span></summary><pre tabindex="0">http: http://127.0.0.1:{{ inputs.web_port }}/rest/noauth/health
+expect:
+- 2xx
+- 3xx</pre></details></li>
+<li><details><summary>Devices can connect<span>command</span></summary><pre tabindex="0">command: ss -Hltn &#39;sport = :22000&#39; | grep -q . || { echo &#34;Syncthing does not listen on port 22000&#34;; exit
+  1; }</pre></details></li>
+      </ol>
+    </section>
+    <section>
+      <h2>Removal</h2>
+      <p class="hint">What a run does to take it off a machine again.</p>
+      <ol class="steps sheet">
+<li><details><summary>Service ended<span>command</span></summary><pre tabindex="0">command:
+  cmd: systemctl disable --now {{ (&#39;syncthing@&#39; ~ inputs.user) | quote }}
+  onlyif: systemctl is-active --quiet {{ (&#39;syncthing@&#39; ~ inputs.user) | quote }} || systemctl is-enabled
+    --quiet {{ (&#39;syncthing@&#39; ~ inputs.user) | quote }}</pre></details></li>
+<li><details><summary>Helper of this module<span>file</span></summary><pre tabindex="0">file:
+  dest: /usr/local/sbin/proxer-syncthing
+  state: absent</pre></details></li>
+      </ol>
+    </section>
+  </article>
+  <aside class="aside sheet">
+    <h3>Install</h3>
+    <div class="cmd"><code>proxer hub install syncthing</code><button class="btn" type="button" data-copy="proxer hub install syncthing">Copy</button></div>
+    <p>Or in Proxer under Modules, Hub.</p>
+    <dl class="facts">
+<dt>Ports</dt><dd><div>22000/tcp Synchronisation</div><div>22000/udp Synchronisation</div><div>21027/udp Finding devices in the network</div><div>8384/tcp Web page</div></dd>      <dt>Runs on</dt><dd>Ubuntu, Debian</dd>
+      <dt>Needs</dt><dd>Proxer 0.13.0 or newer</dd>
+      <dt>Versions</dt>
+      <dd><div><a href="../../modules/syncthing/syncthing-1.0.0.tar.gz">1.0.0</a><small>SHA-256 7c4d4b3f76d234b03dbe7d82ae01715fdd473eca5d5975932a626e3eab7152dc</small></div></dd>
+      <dt>More</dt>
+      <dd><a href="https://github.com/Bernotese/proxer-hub/tree/main/modules/syncthing">Source on GitHub</a><br><a href="https://syncthing.net">Documentation of the software</a></dd>
+    </dl>
+  </aside>
+</div>
+    </main>
+    <footer class="foot">
+      Everything here is open source under the Apache License 2.0.
+      <a href="https://github.com/Bernotese/proxer-hub#contributing-a-module">Contribute a module</a> or
+      <a href="https://github.com/Bernotese/proxer">get Proxer</a>. How to use the hub is in the
+      <a href="https://bernotese.github.io/proxer-docs/software/hub/">documentation</a>.
+      Product names and logos belong to their owners, who do not endorse this site.
+      <a href="../../logos/">About the logos</a>
+    </footer>
+  </div>
+  <nav class="bottom-bar" aria-label="Main, short">
+    <a class="nav-link" href="../../"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h7v9H4z"/><path d="M13 4h7v5h-7z"/><path d="M13 11h7v9h-7z"/><path d="M4 15h7v5H4z"/></svg><span>Overview</span></a>
+    <a class="nav-link" href="../../app-sets/"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h7v7H4z"/><path d="M13 4h7v7h-7z"/><path d="M4 13h7v7H4z"/><path d="M13 13h7v7h-7z"/></svg><span>Apps</span></a>
+    <a class="nav-link" href="../../modules/" aria-current="true"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h7v7H4z"/><path d="M13 13h7v7h-7z"/><path d="M17.5 4v6"/><path d="M14.5 7h6"/><path d="M4 13h7v7H4z"/></svg><span>Modules</span></a>
+    <a class="nav-link" href="../../images/"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18z"/><path d="M12 10a2 2 0 1 0 0 4 2 2 0 0 0 0-4z"/></svg><span>Images</span></a>
+  </nav>
+</div>
+</body>
+</html>
