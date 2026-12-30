@@ -1,0 +1,19 @@
+{
+  "archive": "modules/ollama/ollama-1.0.0.tar.gz",
+  "category": "AI",
+  "conflicts": [],
+  "description": "Runs language models on this machine, for the AI host and other programs in your network.",
+  "homepage": "https://ollama.com",
+  "icon": "box",
+  "min_proxer": "0.13.0",
+  "name": "Ollama",
+  "os": [
+    "ubuntu",
+    "debian"
+  ],
+  "requires": [],
+  "sha256": "f38b4e16e7c5e55501102a4bcfa82323b62420f0505bbc23712dda6fe77a3fdb",
+  "size": 5547,
+  "tree": "0e8161ce7a70dca2148994fdbe5d57594ea8ee4c9f4d3fb5e9e0ffb4c06da7bb",
+  "version": "1.0.0"
+}

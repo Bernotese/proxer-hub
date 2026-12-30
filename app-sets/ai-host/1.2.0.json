@@ -1,0 +1,25 @@
+{
+  "archive": "app-sets/ai-host/ai-host-1.2.0.tar.gz",
+  "category": "AI",
+  "database": null,
+  "description": "One machine for AI coding projects - each with its own sandbox (Claude Code and Codex in it) and its own Hermes agent, all in one web app.",
+  "homepage": "https://docs.docker.com/ai/sandboxes/",
+  "icon": "layers",
+  "images": [],
+  "machine": {
+    "cores": 8,
+    "memory_mb": 16384,
+    "root_gb": 100
+  },
+  "min_proxer": "0.16.0",
+  "modules": [
+    "docker-sandboxes",
+    "hermes-agent",
+    "ai-projects"
+  ],
+  "name": "AI host",
+  "sha256": "4b046550f3dcd9e6a9a933dedacc01ec24ff5be7712d4512ced413b14093c695",
+  "size": 3889,
+  "tree": "673e584e4fd1e53f8750e88bc0b27a47b168c95f69d750e380a18e1824ad38d0",
+  "version": "1.2.0"
+}

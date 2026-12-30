@@ -1,8 +1,32 @@
 {
  "app_sets": {
   "ai-host": {
-   "latest": "1.1.0",
+   "latest": "1.2.0",
    "versions": [
+    {
+     "archive": "app-sets/ai-host/ai-host-1.2.0.tar.gz",
+     "category": "AI",
+     "database": null,
+     "description": "One machine for AI coding projects - each with its own sandbox (Claude Code and Codex in it) and its own Hermes agent, all in one web app.",
+     "homepage": "https://docs.docker.com/ai/sandboxes/",
+     "icon": "layers",
+     "images": [],
+     "machine": {
+      "cores": 8,
+      "memory_mb": 16384,
+      "root_gb": 100
+     },
+     "min_proxer": "0.16.0",
+     "modules": [
+      "docker-sandboxes",
+      "hermes-agent",
+      "ai-projects"
+     ],
+     "name": "AI host",
+     "sha256": "4b046550f3dcd9e6a9a933dedacc01ec24ff5be7712d4512ced413b14093c695",
+     "size": 3889,
+     "version": "1.2.0"
+    },
     {
      "archive": "app-sets/ai-host/ai-host-1.1.0.tar.gz",
      "category": "AI",
@@ -509,8 +533,28 @@
    ]
   },
   "ai-projects": {
-   "latest": "1.3.0",
+   "latest": "1.4.0",
    "versions": [
+    {
+     "archive": "modules/ai-projects/ai-projects-1.4.0.tar.gz",
+     "category": "AI",
+     "conflicts": [],
+     "description": "A list of projects, each with a sandbox of its own that keeps running, Claude Code and Codex in it, and a Hermes agent tied to it. The default agent manages them.",
+     "homepage": "https://docs.docker.com/ai/sandboxes/",
+     "icon": "layers",
+     "min_proxer": "0.16.0",
+     "name": "AI projects",
+     "os": [
+      "ubuntu"
+     ],
+     "requires": [
+      "docker-sandboxes",
+      "hermes-agent"
+     ],
+     "sha256": "4ab027a95c4f265f59adcc53b16c99e56922f7eb7a3e1fa79b7aa931c1dc3381",
+     "size": 24267,
+     "version": "1.4.0"
+    },
     {
      "archive": "modules/ai-projects/ai-projects-1.3.0.tar.gz",
      "category": "AI",
@@ -2188,6 +2232,29 @@
      "requires": [],
      "sha256": "0fa2d39f288d8d5fc86e9bc5e62ee4e68ba3dde1311d2820df7c31b9fdd7c721",
      "size": 1481,
+     "version": "1.0.0"
+    }
+   ]
+  },
+  "ollama": {
+   "latest": "1.0.0",
+   "versions": [
+    {
+     "archive": "modules/ollama/ollama-1.0.0.tar.gz",
+     "category": "AI",
+     "conflicts": [],
+     "description": "Runs language models on this machine, for the AI host and other programs in your network.",
+     "homepage": "https://ollama.com",
+     "icon": "box",
+     "min_proxer": "0.13.0",
+     "name": "Ollama",
+     "os": [
+      "ubuntu",
+      "debian"
+     ],
+     "requires": [],
+     "sha256": "f38b4e16e7c5e55501102a4bcfa82323b62420f0505bbc23712dda6fe77a3fdb",
+     "size": 5547,
      "version": "1.0.0"
     }
    ]

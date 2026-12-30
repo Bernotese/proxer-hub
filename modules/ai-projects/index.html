@@ -49,7 +49,7 @@
 <div class="head">
   <span class="tile c-purple"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m12 3 9 5-9 5-9-5z"/><path d="m3 13 9 5 9-5"/><path d="m3 17.5 9 5 9-5"/></svg></span>
   <div>
-    <div class="title-row"><h1>AI projects</h1><span>1.3.0</span><span><a href="../?group=AI">AI</a></span></div>
+    <div class="title-row"><h1>AI projects</h1><span>1.4.0</span><span><a href="../?group=AI">AI</a></span></div>
     <p>A list of projects, each with a sandbox of its own that keeps running, Claude Code and Codex in it, and a Hermes agent tied to it. The default agent manages them.</p>
   </div>
 </div>
@@ -65,6 +65,7 @@
 <p>Claude with a subscription (Pro, Max): run &#34;claude setup-token&#34; on any computer with Claude Code and a browser, and enter what it prints (sk-ant-oat01-..., valid for one year) under &#34;Claude token&#34;. Without a subscription enter an API key, which is billed per use. By hand, once for all projects: &#34;sudo -iu hermes sbx exec -it PROJECT claude&#34;, then &#34;/login&#34;.</p>
 <p>OpenAI: a ChatGPT Plus or Pro subscription has no token that could be entered here. Sign in by hand, which stays valid: Codex in each project with &#34;sudo -iu hermes sbx exec -it PROJECT codex login --device-auth&#34;, Hermes with &#34;hermes model&#34; on the machine, once for all projects. Do not copy Codex&#39;s auth.json into the secret store: Codex renews it, the copy goes stale. An OpenAI API key works for both, but is billed per use, on top of a subscription.</p>
 <p>Hermes agents get the OpenAI API key with the model provider &#34;openai-api&#34; and the Claude API key with &#34;anthropic&#34;. They do not get the Claude token: outside Claude Code it only works with bought extra credits.</p>
+<p>Models of your own: enter the address of a model server and the name of a model, and the Hermes agents of the projects and the reviewer use it. The server can be the module Ollama, on this machine (http://127.0.0.1:11434/v1) or another one, or a gaming PC with Ollama or LM Studio, where you allow access from the network and set the context length to 64000. When that computer is off, the agents have no model. The model has to be able to use tools; small ones often fail at longer tasks. Claude Code and Codex in the sandboxes keep their own models: a sandbox does not reach your network. The agent &#34;default&#34; keeps its model too, &#34;hermes model&#34; on the machine changes it. Whatever an agent is asked goes to the server unencrypted when its address begins with http.</p>
 <p>The keys are kept outside the sandboxes, in files only the user hermes can read. A sandbox has a placeholder; the proxy of Docker Sandboxes puts the key into requests to api.anthropic.com or api.openai.com and nowhere else. Whatever runs in a project can use the models with it, but cannot read it. A changed key is used by the next run of this module, an emptied one is taken away. What you set yourself stays: Codex keeps a sign-in with ChatGPT and Hermes its own key, while Claude Code prefers the token given here. With a wrong Claude API key Claude Code retries for minutes before it gives up.</p>
 <p>A sandbox can only use the kind of key it was made with. When you enter the first Claude token or API key later, or change from one to the other, the run says which sandboxes have to be made anew: &#34;sudo proxer-ai-projects rebuild PROJECT&#34; deletes the old one. The same goes for a sandbox with a Claude key in which you want to use &#34;/login&#34; again.</p>
 <p>A project you take off the list loses nothing: its sandbox is stopped, and sandbox, folder and Hermes agent stay. To delete sandbox and agent run &#34;sudo proxer-ai-projects delete PROJECT&#34; on the machine; the folder always stays. &#34;sudo proxer-ai-projects list&#34; shows all.</p>
@@ -112,6 +113,12 @@
           <div class="line"><h3>Model of the Hermes agents</h3><code>model</code><span>string</span></div>
 <p>Empty = set it yourself for each agent</p>        </div>
         <div class="input">
+          <div class="line"><h3>Address of your own model server</h3><code>model_url</code><span>string</span></div>
+<p>For the Hermes agents: Ollama, LM Studio, vLLM and others, with /v1 at the end. Enter the model above; the provider is then custom</p>        </div>
+        <div class="input">
+          <div class="line"><h3>Key of your own model server</h3><code>model_key</code><span>secret</span></div>
+<p>Only when it asks for one. Ollama does not</p>        </div>
+        <div class="input">
           <div class="line"><h3>Claude token (subscription)</h3><code>claude_token</code><span>secret</span></div>
 <p>From claude setup-token. For Claude Code in the projects. Empty = sign in by hand</p>        </div>
         <div class="input">
@@ -135,6 +142,11 @@
   | map(&#39;words&#39;) | map(&#39;first&#39;) | unique | list | length)
 command:
   cmd: echo &#39;A project is on the list twice&#39; &gt;&amp;2; exit 1
+  unless: &#39;false&#39;</pre></details></li>
+<li><details><summary>The model of one&#39;s own model server is given<span>command</span></summary><pre tabindex="0">when: inputs.model_url and not inputs.model
+command:
+  cmd: echo &#39;Enter the model the Hermes agents use on your model server, for example qwen3:8b&#39; &gt;&amp;2; exit
+    1
   unless: &#39;false&#39;</pre></details></li>
 <li><details><summary>Prerequisites<span>package</span></summary><pre tabindex="0">package:
   name:
@@ -162,7 +174,7 @@ command:
 <li><details><summary>List of projects<span>file</span></summary><pre tabindex="0">file:
   dest: /etc/proxer-ai-projects.base.json
   content: |
-    {&#34;provider&#34;: {{ inputs.provider | to_json }}, &#34;model&#34;: {{ inputs.model | to_json }}, &#34;max_projects&#34;: {{ inputs.max_projects | int }}, &#34;cpus&#34;: {{ inputs.cpus | int }}, &#34;memory_gb&#34;: {{ inputs.memory_gb | int }}, &#34;projects&#34;: [
+    {&#34;provider&#34;: {{ (&#39;custom&#39; if inputs.model_url else inputs.provider) | to_json }}, &#34;model&#34;: {{ inputs.model | to_json }}, &#34;model_url&#34;: {{ inputs.model_url | to_json }}, &#34;max_projects&#34;: {{ inputs.max_projects | int }}, &#34;cpus&#34;: {{ inputs.cpus | int }}, &#34;memory_gb&#34;: {{ inputs.memory_gb | int }}, &#34;projects&#34;: [
     {%- for p in inputs.projects | lines | map(&#39;words&#39;) %}
       {&#34;name&#34;: {{ p[0] | to_json }}, &#34;cpus&#34;: {{ (p[1] if p | length &gt; 1 else inputs.cpus) | int }}, &#34;memory_gb&#34;: {{ (p[2] if p | length &gt; 2 else inputs.memory_gb) | int }}}{{ &#39;&#39; if loop.last else &#39;,&#39; }}
     {%- endfor %}
@@ -339,9 +351,11 @@ directory:
 notify: gateway</pre></details></li>
 <li><details><summary>Keys for the Hermes agents<span>command</span></summary><pre tabindex="0">command:
   cmd: &#39;printf &#39;&#39;%s&#39;&#39; {{ {&#39;&#39;claude_token&#39;&#39;: inputs.claude_token, &#39;&#39;claude_api_key&#39;&#39;: inputs.claude_api_key,
-    &#39;&#39;openai_api_key&#39;&#39;: inputs.openai_api_key} | to_json | quote }} | proxer-ai-projects set agent-keys&#39;
+    &#39;&#39;openai_api_key&#39;&#39;: inputs.openai_api_key, &#39;&#39;model_key&#39;&#39;: inputs.model_key} | to_json | quote }} |
+    proxer-ai-projects set agent-keys&#39;
   unless: &#39;printf &#39;&#39;%s&#39;&#39; {{ {&#39;&#39;claude_token&#39;&#39;: inputs.claude_token, &#39;&#39;claude_api_key&#39;&#39;: inputs.claude_api_key,
-    &#39;&#39;openai_api_key&#39;&#39;: inputs.openai_api_key} | to_json | quote }} | proxer-ai-projects check agent-keys&#39;</pre></details></li>
+    &#39;&#39;openai_api_key&#39;&#39;: inputs.openai_api_key, &#39;&#39;model_key&#39;&#39;: inputs.model_key} | to_json | quote }} |
+    proxer-ai-projects check agent-keys&#39;</pre></details></li>
 <li><details><summary>Projects off the list stopped (sandbox, folder and agent stay)<span>command</span></summary><pre tabindex="0">command:
   cmd: proxer-ai-projects set others
   unless: proxer-ai-projects check others</pre></details></li>
@@ -403,7 +417,7 @@ notify: reload</pre></details></li>
 <dt>Installs with it</dt><dd><a href="../../modules/docker-sandboxes/">Docker Sandboxes</a>, <a href="../../modules/hermes-agent/">Hermes Agent</a></dd><dt>Used by the app</dt><dd><a href="../../app-sets/ai-host/">AI host</a></dd>      <dt>Runs on</dt><dd>Ubuntu</dd>
       <dt>Needs</dt><dd>Proxer 0.16.0 or newer</dd>
       <dt>Versions</dt>
-      <dd><div><a href="../../modules/ai-projects/ai-projects-1.3.0.tar.gz">1.3.0</a><small>SHA-256 a9638e6afb740f89910774b4abb9855b00bd7db321019c1e3dbd5ad1446ea992</small></div><div><a href="../../modules/ai-projects/ai-projects-1.2.0.tar.gz">1.2.0</a></div><div><a href="../../modules/ai-projects/ai-projects-1.1.1.tar.gz">1.1.1</a></div><div><a href="../../modules/ai-projects/ai-projects-1.1.0.tar.gz">1.1.0</a></div><div><a href="../../modules/ai-projects/ai-projects-1.0.0.tar.gz">1.0.0</a></div></dd>
+      <dd><div><a href="../../modules/ai-projects/ai-projects-1.4.0.tar.gz">1.4.0</a><small>SHA-256 4ab027a95c4f265f59adcc53b16c99e56922f7eb7a3e1fa79b7aa931c1dc3381</small></div><div><a href="../../modules/ai-projects/ai-projects-1.3.0.tar.gz">1.3.0</a></div><div><a href="../../modules/ai-projects/ai-projects-1.2.0.tar.gz">1.2.0</a></div><div><a href="../../modules/ai-projects/ai-projects-1.1.1.tar.gz">1.1.1</a></div><div><a href="../../modules/ai-projects/ai-projects-1.1.0.tar.gz">1.1.0</a></div><div><a href="../../modules/ai-projects/ai-projects-1.0.0.tar.gz">1.0.0</a></div></dd>
       <dt>More</dt>
       <dd><a href="https://github.com/Bernotese/proxer-hub/tree/main/modules/ai-projects">Source on GitHub</a><br><a href="https://docs.docker.com/ai/sandboxes/">Documentation of the software</a></dd>
     </dl>

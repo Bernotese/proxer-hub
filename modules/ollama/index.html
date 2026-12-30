@@ -1,0 +1,260 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self'; script-src 'self'; font-src 'self'; img-src 'self'; base-uri 'none'; form-action 'self'">
+<title>Ollama - Proxer Hub</title>
+<meta name="description" content="Runs language models on this machine, for the AI host and other programs in your network.">
+<meta property="og:title" content="Ollama - Proxer Hub">
+<meta property="og:description" content="Runs language models on this machine, for the AI host and other programs in your network.">
+<meta property="og:type" content="website">
+<link rel="canonical" href="https://bernotese.github.io/proxer-hub/modules/ollama/">
+<meta property="og:url" content="https://bernotese.github.io/proxer-hub/modules/ollama/">
+<link rel="icon" href="../../assets/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../../assets/site.css?v=b977264fcb">
+<script src="../../assets/site.js?v=b977264fcb"></script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<div class="shell">
+  <header class="phone-bar">
+    <a class="brand" href="../../">Proxer Hub</a>
+    <a class="icon-btn" href="../../search/" aria-label="Search the hub"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M11 4a7 7 0 1 0 0 14 7 7 0 0 0 0-14z"/><path d="m20 20-4-4"/></svg></a>
+    <a class="icon-btn" href="https://github.com/Bernotese/proxer-hub" aria-label="GitHub"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m8 7-5 5 5 5"/><path d="m16 7 5 5-5 5"/></svg></a>
+    <button class="icon-btn" type="button" data-theme-switch aria-label="Switch between light and dark" title="Light or dark"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z"/></svg></button>
+  </header>
+  <aside class="side">
+    <a class="brand" href="../../">Proxer Hub</a>
+    <form class="side-search" action="../../search/" role="search">
+      <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M11 4a7 7 0 1 0 0 14 7 7 0 0 0 0-14z"/><path d="m20 20-4-4"/></svg><input name="q" type="search" placeholder="Search" aria-label="Search the hub" autocomplete="off"><kbd>/</kbd>
+    </form>
+    <nav aria-label="Main">
+      <a class="nav-link" href="../../"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h7v9H4z"/><path d="M13 4h7v5h-7z"/><path d="M13 11h7v9h-7z"/><path d="M4 15h7v5H4z"/></svg><span>Overview</span></a>
+      <a class="nav-link" href="../../app-sets/"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h7v7H4z"/><path d="M13 4h7v7h-7z"/><path d="M4 13h7v7H4z"/><path d="M13 13h7v7h-7z"/></svg><span>Apps</span></a>
+      <a class="nav-link" href="../../modules/" aria-current="true"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h7v7H4z"/><path d="M13 13h7v7h-7z"/><path d="M17.5 4v6"/><path d="M14.5 7h6"/><path d="M4 13h7v7H4z"/></svg><span>Modules</span></a>
+      <a class="nav-link" href="../../images/"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18z"/><path d="M12 10a2 2 0 1 0 0 4 2 2 0 0 0 0-4z"/></svg><span>Images</span></a>
+    </nav>
+    <div class="side-foot">
+      <a class="nav-link" href="https://bernotese.github.io/proxer-docs/"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M14 3H6v18h12V7z"/><path d="M14 3v4h4"/><path d="M9 13h6"/><path d="M9 17h6"/></svg><span>Documentation</span></a>
+      <a class="nav-link" href="https://github.com/Bernotese/proxer-hub"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m8 7-5 5 5 5"/><path d="m16 7 5 5-5 5"/></svg><span>GitHub</span></a>
+      <a class="nav-link" href="https://github.com/Bernotese/proxer"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11"/><path d="m7 10 5 5 5-5"/><path d="M5 20h14"/></svg><span>Get Proxer</span></a>
+      <div class="side-line"><button class="icon-btn" type="button" data-theme-switch aria-label="Switch between light and dark" title="Light or dark"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z"/></svg></button></div>
+    </div>
+  </aside>
+  <div class="page">
+    <main id="main">
+<a class="back" href="../"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg>Modules</a>
+<div class="head">
+  <span class="tile c-purple"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 3 7.5v9L12 21l9-4.5v-9z"/><path d="M3 7.5 12 12l9-4.5"/><path d="M12 12v9"/></svg></span>
+  <div>
+    <div class="title-row"><h1>Ollama</h1><span>1.0.0</span><span><a href="../?group=AI">AI</a></span></div>
+    <p>Runs language models on this machine, for the AI host and other programs in your network.</p>
+  </div>
+</div>
+<div class="detail">
+  <article>
+    <section>
+      <h2>Good to know</h2>
+      <div class="notes sheet"><div class="text"><p>Ollama answers on port 11434 with an interface most programs know (the one of OpenAI, under /v1). Nothing you ask leaves the machine: the models of Ollama&#39;s own cloud are off.</p>
+<p>Models: names from https://ollama.com/library, for example qwen3:8b. They are 1 to 50 GB each. A long download goes on in the background when the run ends before it, and the next run says whether it is done. A model you take off the list stays, &#34;ollama rm NAME&#34; deletes it. &#34;ollama pull NAME&#34; renews one.</p>
+<p>What it needs: a model has to fit into the memory of the graphics card, or into that of the machine: the size of its download, and several GB more for a long context. Without a graphics card even small models answer slowly, and an agent that works on its own can need minutes for every step. An NVIDIA card passed through to the machine is used when its driver is installed (&#34;nvidia-smi&#34; shows it); the driver is not part of this module. AMD cards are not set up.</p>
+<p>For the app &#34;AI host&#34;: switch on &#34;Reachable from the network&#34; here and enter http://ADDRESS:11434/v1 there as the model server, with the address of this machine. On the AI host itself http://127.0.0.1:11434/v1 does, without the network. Hermes needs a model that can use tools and a context of 64000.</p>
+<p>Ollama has no login. &#34;Reachable from the network&#34; lets everybody in your network use the models, load others and delete them. Leave it off when only this machine uses them, or let only single machines in with the module Firewall. Never forward the port from the internet.</p>
+<p>Ollama on another computer, such as a gaming PC, works for the AI host as well and does not need this module.</p>
+<p>Updates come with new versions of this module. For a model that needs a newer Ollama, enter that version and its checksum. An update restarts Ollama and ends what it is answering.</p>
+<p>Disk: up to 6 GB for Ollama while it is installed, and the models. Removing the module ends the service and keeps the models in /var/lib/ollama.</p></div></div>
+    </section>
+    <section>
+      <h2>Settings</h2>
+      <div class="sheet">
+        <div class="input">
+          <div class="line"><h3>Models</h3><code>models</code><span>list</span></div>
+<p>One per line. Empty = download them later by hand</p>        </div>
+        <div class="input">
+          <div class="line"><h3>Reachable from the network</h3><code>network</code><span>bool</span></div>
+<p>There is no login. Off = only this machine</p><p>Default: <code>false</code></p>        </div>
+        <div class="input">
+          <div class="line"><h3>Port</h3><code>port</code><span>int</span></div>
+<p>Default: <code>11434</code></p>        </div>
+        <div class="input">
+          <div class="line"><h3>Context length (tokens)</h3><code>context_length</code><span>int</span></div>
+<p>How much a model keeps in view. Hermes needs 64000. More needs more memory</p><p>Default: <code>64000</code></p>        </div>
+        <div class="input">
+          <div class="line"><h3>Keep a model loaded</h3><code>keep_alive</code><span>string</span></div>
+<p>After the last question, such as 30m or 24h. -1 = always</p><p>Default: <code>30m</code></p>        </div>
+        <div class="input">
+          <div class="line"><h3>Newer version</h3><code>version</code><span>string</span></div>
+<p>Empty = 0.40.26, the version of this module. Counts only while it is newer than that</p>        </div>
+        <div class="input">
+          <div class="line"><h3>Checksum of the newer version</h3><code>sha256</code><span>string</span></div>
+<p>SHA-256 of ollama-linux-amd64.tar.zst (or arm64), from sha256sum.txt of the release on GitHub</p>        </div>
+      </div>
+    </section>
+    <section>
+      <h2>What it does on the machine</h2>
+      <p class="hint">The steps run in this order. Open one to see exactly what it does.</p>
+      <ol class="steps sheet">
+<li><details><summary>Ollama has a program for this machine<span>command</span></summary><pre tabindex="0">when: facts.arch not in [&#39;amd64&#39;, &#39;arm64&#39;]
+command:
+  cmd: |
+    echo &#34;Ollama runs on amd64 and arm64, this machine is {{ facts.arch }}&#34; &gt;&amp;2
+    exit 1
+  unless: &#39;false&#39;</pre></details></li>
+<li><details><summary>A newer version comes with its checksum<span>command</span></summary><pre tabindex="0">when: (inputs.version.split(&#39;.&#39;) | map(&#39;int&#39;) | list) &gt; [0, 40, 26] and not inputs.sha256
+command:
+  cmd: |
+    echo &#34;Enter the checksum of Ollama {{ inputs.version }}, or leave the version empty&#34; &gt;&amp;2
+    exit 1
+  unless: &#39;false&#39;</pre></details></li>
+<li><details><summary>Prerequisites<span>package</span></summary><pre tabindex="0">package:
+  name:
+  - ca-certificates
+  - curl
+  - tar
+  - zstd</pre></details></li>
+<li><details><summary>User ollama<span>command</span></summary><pre tabindex="0">command:
+  cmd: useradd --system --user-group --no-create-home --home-dir /var/lib/ollama --shell /usr/sbin/nologin
+    ollama
+  unless: getent passwd ollama &gt;/dev/null</pre></details></li>
+<li><details><summary>Access to graphics cards<span>command</span></summary><pre tabindex="0">loop:
+- video
+- render
+command:
+  cmd: usermod -aG {{ item }} ollama
+  onlyif: getent group {{ item }} &gt;/dev/null &amp;&amp; ! id -nG ollama | grep -qw {{ item }}
+notify: restart</pre></details></li>
+<li><details><summary>Folder of the models<span>directory</span></summary><pre tabindex="0">directory:
+  path: /var/lib/ollama
+  owner: ollama
+  group: ollama
+  mode: &#39;0755&#39;</pre></details></li>
+<li><details><summary>Program folder<span>directory</span></summary><pre tabindex="0">directory:
+  path: /opt/ollama</pre></details></li>
+<li><details><summary>Helper of this module<span>file</span></summary><pre tabindex="0">file:
+  src: proxer-ollama
+  dest: /usr/local/sbin/proxer-ollama
+  mode: &#39;0755&#39;</pre></details></li>
+<li><details><summary>Ollama in the wanted version<span>command</span></summary><pre tabindex="0">command:
+  cmd: &#39;/usr/local/sbin/proxer-ollama install {{ (inputs.version if (inputs.version.split(&#39;&#39;.&#39;&#39;) | map(&#39;&#39;int&#39;&#39;)
+    | list) &gt; [0, 40, 26] else &#39;&#39;0.40.26&#39;&#39;) | quote }} {{ facts.arch | quote }} {{ (inputs.sha256 | lower
+    if (inputs.version.split(&#39;&#39;.&#39;&#39;) | map(&#39;&#39;int&#39;&#39;) | list) &gt; [0, 40, 26] else {&#39;&#39;amd64&#39;&#39;: &#39;&#39;af4d3fd9162092b20626fcf1c28903d45fffe4b32a58a10343121467122a802d&#39;&#39;,
+    &#39;&#39;arm64&#39;&#39;: &#39;&#39;9be76f2e6c315b9d60b4a4bdcf6620e91bb742ab238f0daffb71a4c8e110aaaa&#39;&#39;}.get(facts.arch, &#39;&#39;&#39;&#39;))
+    | quote }}&#39;
+  unless: /usr/local/sbin/proxer-ollama installed {{ (inputs.version if (inputs.version.split(&#39;.&#39;) | map(&#39;int&#39;)
+    | list) &gt; [0, 40, 26] else &#39;0.40.26&#39;) | quote }}</pre></details></li>
+<li><details><summary>Command ollama<span>file</span></summary><pre tabindex="0">file:
+  dest: /usr/local/bin/ollama
+  mode: &#39;0755&#39;
+  content: |
+    #!/bin/sh
+    # Managed by Proxer (module ollama)
+    OLLAMA_HOST=&#34;${OLLAMA_HOST:-127.0.0.1:{{ inputs.port }}}&#34; exec /opt/ollama/current/bin/ollama &#34;$@&#34;</pre></details></li>
+<li><details><summary>Service<span>file</span></summary><pre tabindex="0">file:
+  dest: /etc/systemd/system/ollama.service
+  content: |
+    # Managed by Proxer (module ollama)
+    [Unit]
+    Description=Ollama, language models
+    Wants=network-online.target
+    After=network-online.target
+    [Service]
+    User=ollama
+    Group=ollama
+    Environment=HOME=/var/lib/ollama OLLAMA_MODELS=/var/lib/ollama/models
+    Environment=OLLAMA_HOST={{ &#39;0.0.0.0&#39; if inputs.network else &#39;127.0.0.1&#39; }}:{{ inputs.port }}
+    Environment=OLLAMA_CONTEXT_LENGTH={{ inputs.context_length }} OLLAMA_KEEP_ALIVE={{ inputs.keep_alive }}
+    # Only models on this machine
+    Environment=OLLAMA_NO_CLOUD=1
+    ExecStart=/opt/ollama/current/bin/ollama serve
+    Restart=always
+    RestartSec=3
+    NoNewPrivileges=true
+    ProtectSystem=full
+    ProtectHome=true
+    PrivateTmp=true
+    [Install]
+    WantedBy=multi-user.target</pre></details></li>
+<li><details><summary>Ollama starts with the machine<span>service</span></summary><pre tabindex="0">service:
+  name: ollama
+  state: started
+  enabled: true
+  daemon_reload: true</pre></details></li>
+<li><details><summary>Ollama runs with this version and these settings<span>command</span></summary><pre tabindex="0">command:
+  cmd: systemctl daemon-reload &amp;&amp; systemctl restart ollama
+  unless: /usr/local/sbin/proxer-ollama runs</pre></details></li>
+<li><details><summary>Models<span>command</span></summary><pre tabindex="0">when: inputs.models
+command:
+  cmd: /usr/local/sbin/proxer-ollama pull {{ inputs.port }} {{ inputs.models | map(&#39;quote&#39;) | join(&#39; &#39;)
+    }}
+  unless: /usr/local/sbin/proxer-ollama has {{ inputs.port }} {{ inputs.models | map(&#39;quote&#39;) | join(&#39;
+    &#39;) }}</pre></details></li>
+      </ol>
+    </section>
+    <section>
+      <h2>What must answer afterwards</h2>
+      <p class="hint">Proxer checks this on the machine after every run and then every few minutes.</p>
+      <ol class="steps sheet">
+<li><details><summary>Ollama<span>service</span></summary><pre tabindex="0">service: ollama</pre></details></li>
+<li><details><summary>Ollama answers<span>http</span></summary><pre tabindex="0">http: http://127.0.0.1:{{ inputs.port }}/api/version
+wait: 60</pre></details></li>
+      </ol>
+    </section>
+    <section>
+      <h2>Removal</h2>
+      <p class="hint">What a run does to take it off a machine again.</p>
+      <ol class="steps sheet">
+<li><details><summary>Services stopped<span>command</span></summary><pre tabindex="0">loop:
+- proxer-ollama-pull
+- ollama
+command:
+  cmd: systemctl disable --now {{ item }} 2&gt;/dev/null || systemctl stop {{ item }}
+  onlyif: systemctl is-active --quiet {{ item }} || systemctl is-enabled --quiet {{ item }} 2&gt;/dev/null</pre></details></li>
+<li><details><summary>Program, service and commands (the models stay in /var/lib/ollama)<span>file</span></summary><pre tabindex="0">loop:
+- /etc/systemd/system/ollama.service
+- /usr/local/bin/ollama
+- /usr/local/sbin/proxer-ollama
+file:
+  dest: &#39;{{ item }}&#39;
+  state: absent
+notify: reload</pre></details></li>
+<li><details><summary>Program folder<span>command</span></summary><pre tabindex="0">command:
+  cmd: rm -rf /opt/ollama
+  onlyif: test -e /opt/ollama</pre></details></li>
+      </ol>
+    </section>
+  </article>
+  <aside class="aside sheet">
+    <h3>Install</h3>
+    <div class="cmd"><code>proxer hub install ollama</code><button class="btn" type="button" data-copy="proxer hub install ollama">Copy</button></div>
+    <p>Or in Proxer under Modules, Hub.</p>
+    <dl class="facts">
+<dt>Ports</dt><dd><div>11434/tcp Ollama</div></dd>      <dt>Runs on</dt><dd>Ubuntu, Debian</dd>
+      <dt>Needs</dt><dd>Proxer 0.13.0 or newer</dd>
+      <dt>Versions</dt>
+      <dd><div><a href="../../modules/ollama/ollama-1.0.0.tar.gz">1.0.0</a><small>SHA-256 f38b4e16e7c5e55501102a4bcfa82323b62420f0505bbc23712dda6fe77a3fdb</small></div></dd>
+      <dt>More</dt>
+      <dd><a href="https://github.com/Bernotese/proxer-hub/tree/main/modules/ollama">Source on GitHub</a><br><a href="https://ollama.com">Documentation of the software</a></dd>
+    </dl>
+  </aside>
+</div>
+    </main>
+    <footer class="foot">
+      Everything here is open source under the Apache License 2.0.
+      <a href="https://github.com/Bernotese/proxer-hub#contributing-a-module">Contribute a module</a> or
+      <a href="https://github.com/Bernotese/proxer">get Proxer</a>. How to use the hub is in the
+      <a href="https://bernotese.github.io/proxer-docs/software/hub/">documentation</a>.
+      Product names and logos belong to their owners, who do not endorse this site.
+      <a href="../../logos/">About the logos</a>
+    </footer>
+  </div>
+  <nav class="bottom-bar" aria-label="Main, short">
+    <a class="nav-link" href="../../"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h7v9H4z"/><path d="M13 4h7v5h-7z"/><path d="M13 11h7v9h-7z"/><path d="M4 15h7v5H4z"/></svg><span>Overview</span></a>
+    <a class="nav-link" href="../../app-sets/"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h7v7H4z"/><path d="M13 4h7v7h-7z"/><path d="M4 13h7v7H4z"/><path d="M13 13h7v7h-7z"/></svg><span>Apps</span></a>
+    <a class="nav-link" href="../../modules/" aria-current="true"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h7v7H4z"/><path d="M13 13h7v7h-7z"/><path d="M17.5 4v6"/><path d="M14.5 7h6"/><path d="M4 13h7v7H4z"/></svg><span>Modules</span></a>
+    <a class="nav-link" href="../../images/"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18z"/><path d="M12 10a2 2 0 1 0 0 4 2 2 0 0 0 0-4z"/></svg><span>Images</span></a>
+  </nav>
+</div>
+</body>
+</html>
