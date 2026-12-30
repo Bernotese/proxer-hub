@@ -49,7 +49,7 @@
 <div class="head">
   <span class="tile c-blue"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M14 3H6v18h12V7z"/><path d="M14 3v4h4"/><path d="M9 13h6"/><path d="M9 17h6"/></svg></span>
   <div>
-    <div class="title-row"><h1>Paperless-ngx</h1><span>1.0.0</span><span><a href="../?group=Documents">Documents</a></span></div>
+    <div class="title-row"><h1>Paperless-ngx</h1><span>1.0.1</span><span><a href="../?group=Documents">Documents</a></span></div>
     <p>Document archive with full-text search. Scans and PDFs are read, sorted and found again.</p>
   </div>
 </div>
@@ -103,8 +103,8 @@
       <p class="hint">With the default answers.</p>
       <ul class="files sheet">
 <li><code>ghcr.io/paperless-ngx/paperless-ngx:3.6.3</code></li>
-<li><code>docker.io/valkey/valkey:9.1-alpine</code></li>
-<li><code>docker.io/library/postgres:18.4</code></li>
+<li><code>docker.io/valkey/valkey:9.2-alpine</code></li>
+<li><code>docker.io/library/postgres:18.7</code></li>
       </ul>
     </section>
 <section>
@@ -113,7 +113,7 @@
       <ol class="steps sheet">
 <li><details><summary>set.yaml</summary><pre tabindex="0">id: paperless-ngx
 name: Paperless-ngx
-version: 1.0.0
+version: 1.0.1
 min_proxer: 0.14.0
 description: Document archive with full-text search. Scans and PDFs are read, sorted and found again.
 category: Documents
@@ -197,14 +197,14 @@ services:
       USERMAP_GID: &#34;{{ values.gid }}&#34;
 
   broker:
-    image: docker.io/valkey/valkey:9.1-alpine
+    image: docker.io/valkey/valkey:9.2-alpine
     restart: unless-stopped
     volumes:
       - broker:/data
 {% if needs.database.use == &#39;bundled&#39; %}
 
   database:
-    image: docker.io/library/postgres:18.4
+    image: docker.io/library/postgres:18.7
     restart: unless-stopped
     environment:
       POSTGRES_DB: &#34;{{ needs.database.name }}&#34;
@@ -236,7 +236,7 @@ volumes:
       <dt>Modules</dt><dd><a href="../../modules/docker/">Docker</a>, <a href="../../modules/compose-app/">Docker Compose app</a></dd>
 <dt>A machine with</dt><dd>2 cores, 4 GB of memory, 32 GB disk</dd>      <dt>Needs</dt><dd>Proxer 0.14.0 or newer</dd>
       <dt>Versions</dt>
-      <dd><div><a href="../../app-sets/paperless-ngx/paperless-ngx-1.0.0.tar.gz">1.0.0</a><small>SHA-256 657dd0851618988509134170ed1e8305808ccca793c8398243752b3916316297</small></div></dd>
+      <dd><div><a href="../../app-sets/paperless-ngx/paperless-ngx-1.0.1.tar.gz">1.0.1</a><small>SHA-256 0cf25f7848624677cb280c761dc98cb167a6e3ce70c86b26d119817c215b0690</small></div><div><a href="../../app-sets/paperless-ngx/paperless-ngx-1.0.0.tar.gz">1.0.0</a></div></dd>
       <dt>More</dt>
       <dd><a href="https://github.com/Bernotese/proxer-hub/tree/main/app-sets/paperless-ngx">Source on GitHub</a><br><a href="https://docs.paperless-ngx.com">Documentation of the software</a></dd>
     </dl>

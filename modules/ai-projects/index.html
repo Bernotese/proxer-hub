@@ -49,7 +49,7 @@
 <div class="head">
   <span class="tile c-purple"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m12 3 9 5-9 5-9-5z"/><path d="m3 13 9 5 9-5"/><path d="m3 17.5 9 5 9-5"/></svg></span>
   <div>
-    <div class="title-row"><h1>AI projects</h1><span>2.0.0</span><span><a href="../?group=AI">AI</a></span></div>
+    <div class="title-row"><h1>AI projects</h1><span>2.0.1</span><span><a href="../?group=AI">AI</a></span></div>
     <p>A list of projects, each with a sandbox of its own that keeps running, Claude Code and Codex in it, and a Hermes agent tied to it.</p>
   </div>
 </div>
@@ -65,11 +65,12 @@
 <p>Claude with a subscription (Pro, Max): run &#34;claude setup-token&#34; on any computer with Claude Code and a browser, and enter what it prints (sk-ant-oat01-..., valid for one year) under &#34;Claude token&#34;. Without a subscription enter an API key, which is billed per use. By hand, once for all projects: &#34;sudo -iu hermes sbx exec -it PROJECT claude&#34;, then &#34;/login&#34;.</p>
 <p>OpenAI: a ChatGPT Plus or Pro subscription has no token that could be entered here. Sign in by hand, which stays valid: Codex in each project with &#34;sudo -iu hermes sbx exec -it PROJECT codex login --device-auth&#34;, Hermes with &#34;hermes model&#34; on the machine, once for all projects. Do not copy Codex&#39;s auth.json into the secret store: Codex renews it, the copy goes stale. An OpenAI API key works for both, but is billed per use, on top of a subscription.</p>
 <p>Hermes agents get the OpenAI API key with the model provider &#34;openai-api&#34; and the Claude API key with &#34;anthropic&#34;. They do not get the Claude token: outside Claude Code it only works with bought extra credits.</p>
-<p>Models of your own: enter the address of a model server and the name of a model, and the Hermes agents of the projects and the reviewer use it. The server can be the module Ollama, on this machine (http://127.0.0.1:11434/v1) or another one, or a gaming PC with Ollama or LM Studio, where you allow access from the network and set the context length to 64000. When that computer is off, the agents have no model. The model has to be able to use tools; small ones often fail at longer tasks. Claude Code and Codex in the sandboxes keep their own models: a sandbox does not reach your network. The agent &#34;default&#34; keeps its model too, &#34;hermes model&#34; on the machine changes it. Whatever an agent is asked goes to the server unencrypted when its address begins with http.</p>
+<p>Models of your own: enter the address of a model server and the name of a model, and the Hermes agents of the projects use it. The server can be the module Ollama, on this machine (http://127.0.0.1:11434/v1) or another one, or a gaming PC with Ollama or LM Studio, where you allow access from the network and set the context length to 64000. When that computer is off, the agents have no model. The model has to be able to use tools; small ones often fail at longer tasks. Claude Code and Codex in the sandboxes keep their own models: a sandbox does not reach your network. The agent &#34;default&#34; keeps its model too, &#34;hermes model&#34; on the machine changes it. Whatever an agent is asked goes to the server unencrypted when its address begins with http.</p>
 <p>The keys are kept outside the sandboxes, in files only the user hermes can read. A sandbox has a placeholder; the proxy of Docker Sandboxes puts the key into requests to api.anthropic.com or api.openai.com and nowhere else. Whatever runs in a project can use the models with it, but cannot read it. A changed key is used by the next run of this module, an emptied one is taken away. What you set yourself stays: Codex keeps a sign-in with ChatGPT and Hermes its own key, while Claude Code prefers the token given here. With a wrong Claude API key Claude Code retries for minutes before it gives up.</p>
 <p>A sandbox can only use the kind of key it was made with. When you enter the first Claude token or API key later, or change from one to the other, the run says which sandboxes have to be made anew: &#34;sudo proxer-ai-projects rebuild PROJECT&#34; deletes the old one. The same goes for a sandbox with a Claude key in which you want to use &#34;/login&#34; again.</p>
 <p>A project you take off the list loses nothing: its sandbox is stopped, and sandbox, folder and Hermes agent stay. To delete sandbox and agent run &#34;sudo proxer-ai-projects delete PROJECT&#34; on the machine; the folder always stays. &#34;sudo proxer-ai-projects list&#34; shows all.</p>
 <p>GitLab: enter address, group and a group access token (role Maintainer, scope api). Every project agent then gets the tools to create its repository, push, open and merge merge requests and read CI pipelines. The token stays on the machine, outside the sandboxes.</p>
+<p>From version 1: the run switches the manager&#39;s tools and skills off and deletes the script and the GitLab access of the &#34;company&#34;. The agent &#34;reviewer&#34; stays, without tools for GitLab: &#34;sudo -iu hermes hermes profile delete reviewer&#34; deletes it. A webhook for GitLab issues stays in the settings of the default agent and does nothing any more.</p>
 <p>CPU and memory of a sandbox are fixed when it is made. If you change them here, the run says how to make it anew.</p>
 <p>The agent &#34;default&#34; of Hermes, and agents you add in its web app, work on this machine itself and reach all project folders. Use the agents of the projects for work.</p>
 <p>Automatic updates of Ubuntu do not restart Hermes and the sandboxes; they use updated libraries after the next reboot.</p></div></div>
@@ -334,6 +335,13 @@ directory:
   cmd: proxer-ai-gitlab setup
   unless: proxer-ai-gitlab check
 notify: gateway</pre></details></li>
+<li><details><summary>Script, list and GitLab access of version 1 (its &#34;company&#34;)<span>file</span></summary><pre tabindex="0">loop:
+- /usr/local/sbin/proxer-ai-company
+- /etc/proxer-ai-projects.base.json
+- /home/hermes/.config/proxer-ai-company.json
+file:
+  dest: &#39;{{ item }}&#39;
+  state: absent</pre></details></li>
 <li><details><summary>Keys for the Hermes agents<span>command</span></summary><pre tabindex="0">command:
   cmd: &#39;printf &#39;&#39;%s&#39;&#39; {{ {&#39;&#39;claude_token&#39;&#39;: inputs.claude_token, &#39;&#39;claude_api_key&#39;&#39;: inputs.claude_api_key,
     &#39;&#39;openai_api_key&#39;&#39;: inputs.openai_api_key, &#39;&#39;model_key&#39;&#39;: inputs.model_key} | to_json | quote }} |
@@ -405,7 +413,7 @@ notify: reload</pre></details></li>
 <dt>Installs with it</dt><dd><a href="../../modules/docker-sandboxes/">Docker Sandboxes</a>, <a href="../../modules/hermes-agent/">Hermes Agent</a></dd><dt>Used by the app</dt><dd><a href="../../app-sets/ai-host/">AI host</a></dd>      <dt>Runs on</dt><dd>Ubuntu</dd>
       <dt>Needs</dt><dd>Proxer 0.16.0 or newer</dd>
       <dt>Versions</dt>
-      <dd><div><a href="../../modules/ai-projects/ai-projects-2.0.0.tar.gz">2.0.0</a><small>SHA-256 a41376cc7474cc80375de85410f15b9d8cb97a1639a36d9c7a5db87555822b73</small></div><div><a href="../../modules/ai-projects/ai-projects-1.4.0.tar.gz">1.4.0</a></div><div><a href="../../modules/ai-projects/ai-projects-1.3.0.tar.gz">1.3.0</a></div><div><a href="../../modules/ai-projects/ai-projects-1.2.0.tar.gz">1.2.0</a></div><div><a href="../../modules/ai-projects/ai-projects-1.1.1.tar.gz">1.1.1</a></div><div><a href="../../modules/ai-projects/ai-projects-1.1.0.tar.gz">1.1.0</a></div><div><a href="../../modules/ai-projects/ai-projects-1.0.0.tar.gz">1.0.0</a></div></dd>
+      <dd><div><a href="../../modules/ai-projects/ai-projects-2.0.1.tar.gz">2.0.1</a><small>SHA-256 d2c7aa09183316f9d661d90a0beab3ba6c785c90956460b064eca52546755e04</small></div><div><a href="../../modules/ai-projects/ai-projects-2.0.0.tar.gz">2.0.0</a></div><div><a href="../../modules/ai-projects/ai-projects-1.4.0.tar.gz">1.4.0</a></div><div><a href="../../modules/ai-projects/ai-projects-1.3.0.tar.gz">1.3.0</a></div><div><a href="../../modules/ai-projects/ai-projects-1.2.0.tar.gz">1.2.0</a></div><div><a href="../../modules/ai-projects/ai-projects-1.1.1.tar.gz">1.1.1</a></div><div><a href="../../modules/ai-projects/ai-projects-1.1.0.tar.gz">1.1.0</a></div><div><a href="../../modules/ai-projects/ai-projects-1.0.0.tar.gz">1.0.0</a></div></dd>
       <dt>More</dt>
       <dd><a href="https://github.com/Bernotese/proxer-hub/tree/main/modules/ai-projects">Source on GitHub</a><br><a href="https://docs.docker.com/ai/sandboxes/">Documentation of the software</a></dd>
     </dl>

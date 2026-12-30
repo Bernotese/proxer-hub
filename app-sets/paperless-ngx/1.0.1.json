@@ -1,0 +1,41 @@
+{
+  "archive": "app-sets/paperless-ngx/paperless-ngx-1.0.1.tar.gz",
+  "category": "Documents",
+  "database": {
+    "default": "bundled",
+    "engine": [
+      "postgresql"
+    ],
+    "min_version": {
+      "postgresql": "14"
+    },
+    "options": [
+      "bundled",
+      "existing",
+      "new"
+    ]
+  },
+  "description": "Document archive with full-text search. Scans and PDFs are read, sorted and found again.",
+  "homepage": "https://docs.paperless-ngx.com",
+  "icon": "file",
+  "images": [
+    "ghcr.io/paperless-ngx/paperless-ngx:3.6.3",
+    "docker.io/valkey/valkey:9.2-alpine",
+    "docker.io/library/postgres:18.7"
+  ],
+  "machine": {
+    "cores": 2,
+    "memory_mb": 4096,
+    "root_gb": 32
+  },
+  "min_proxer": "0.14.0",
+  "modules": [
+    "docker",
+    "compose-app"
+  ],
+  "name": "Paperless-ngx",
+  "sha256": "0cf25f7848624677cb280c761dc98cb167a6e3ce70c86b26d119817c215b0690",
+  "size": 2430,
+  "tree": "a5c99b0b6af502f84ae1196d1b804d77a5890d758318909e347d191501b5f302",
+  "version": "1.0.1"
+}
