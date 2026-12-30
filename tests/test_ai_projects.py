@@ -443,13 +443,6 @@ def test_a_model_server_somebody_set_in_hermes_stays(host):
     assert apply(host) == [] and model_of(host, "shop") == {"provider": "custom", "base_url": SERVER}
 
 
-def test_the_company_asks_for_the_model_of_its_reviewer(host, capsys):
-    listed(host, "", model="qwen3:8b", model_url=SERVER)
-    host.m.main(["model-settings", "reviewer"])
-    assert json.loads(capsys.readouterr().out) == {"model.provider": "custom", "model.default": "qwen3:8b",
-                                                   "model.base_url": SERVER, "model.key_env": "PROXER_MODEL_KEY"}
-
-
 @pytest.mark.parametrize("url, ok", [("http://127.0.0.1:11434/v1", True), ("https://llm.example.org/v1", True),
                                      ("", True), ("192.0.2.10:11434", False), ("http://x/v1; reboot", False)])
 def test_address_of_a_model_server(url, ok):

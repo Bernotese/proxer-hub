@@ -27,7 +27,7 @@ Proxer pulls the image and recreates the container.
 |---|---|---|---|---|
 | Port | `port` | int | `9338` | cAdvisor's usual 8080 is often taken |
 | Listen address | `listen_address` | string |  | Empty = every address of the machine |
-| Version | `version` | string | `"v0.61.1"` | A tag of ghcr.io/google/cadvisor |
+| Version | `version` | string | `"v0.62.0"` | A tag of ghcr.io/google/cadvisor |
 | Measure every (seconds) | `interval` | int | `15` | Lower is more exact and costs more CPU |
 
 ## What it does on the machine

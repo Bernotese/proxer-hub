@@ -1,6 +1,6 @@
 id: paperless-ngx
 name: Paperless-ngx
-version: 1.0.0
+version: 1.0.1
 min_proxer: 0.14.0
 description: Document archive with full-text search. Scans and PDFs are read, sorted and found again.
 category: Documents

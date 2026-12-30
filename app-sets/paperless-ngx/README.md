@@ -15,7 +15,7 @@ Removing the app keeps the documents, the search index and the database.
 
 - **Category:** Documents
 - **Modules:** [docker](../../modules/docker), [compose-app](../../modules/compose-app)
-- **Containers:** `ghcr.io/paperless-ngx/paperless-ngx:3.6.3`, `docker.io/valkey/valkey:9.1-alpine`, `docker.io/library/postgres:18.4`
+- **Containers:** `ghcr.io/paperless-ngx/paperless-ngx:3.6.3`, `docker.io/valkey/valkey:9.2-alpine`, `docker.io/library/postgres:18.7`
 - **Database:** PostgreSQL 14 or newer: in a container of its own, or on a server you have already, or on a new server that other apps can use too
 - **Machine:** 2 cores, 4 GB of memory, 32 GB disk
 - **More:** https://docs.paperless-ngx.com

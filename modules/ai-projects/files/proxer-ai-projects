@@ -632,8 +632,6 @@ def main(args):
             globals()["set_" + args[1].replace("-", "_")]()
         elif found := globals()["check_" + args[1].replace("-", "_")]():
             raise Problem("; ".join(found))
-    elif len(args) == 2 and args[0] == "model-settings":  # prints the model settings of an agent
-        print(json.dumps(model_settings(model_now(args[1]))))
     elif args == ["list"]:
         show()
     elif args == ["forget-keys"]:
