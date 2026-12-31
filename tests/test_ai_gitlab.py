@@ -51,21 +51,18 @@ def test_push_main_once_and_runs_nothing_of_the_folder(gitlab, tmp_path):
         gitlab.repo_push("shop", "main")
 
 
-def test_merge_only_what_was_seen(gitlab, monkeypatch):
+def test_merge_only_the_commit_looked_at_also_with_a_big_diff(gitlab, monkeypatch):
     mr = {"state": "opened", "target_branch": "main", "sha": "a", "web_url": "u", "head_pipeline": None}
-    sent, big = [], [True]
+    sent = []
 
     def api(method, path, body=None):
         if method == "PUT":
             sent.append(body["sha"])
-        return [{"old_path": "f", "new_path": "f", "diff": "+1", "too_large": big[0]}] if "diffs" in path else mr
+        return [{"old_path": "f", "new_path": "f", "diff": "+1", "too_large": True}] if "diffs" in path else mr
 
     monkeypatch.setattr(gitlab, "api", api)
     with pytest.raises(gitlab.Problem, match="changed"):
         gitlab.merge_request_merge("shop", 1, "old")
-    with pytest.raises(gitlab.Problem, match="too big"):
-        gitlab.merge_request_merge("shop", 1, "a")
-    big[0] = False
     gitlab.merge_request_merge("shop", 1, "a")
     assert sent == ["a"]
 

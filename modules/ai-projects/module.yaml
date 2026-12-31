@@ -71,7 +71,7 @@ notes: |
 category: AI
 icon: layers
 homepage: https://docs.docker.com/ai/sandboxes/
-version: 2.0.1
+version: 2.0.2
 min_proxer: 0.16.0
 os: [ubuntu]
 requires: [docker-sandboxes, hermes-agent]

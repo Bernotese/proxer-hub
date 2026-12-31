@@ -149,7 +149,7 @@ def merge_request_create(project, branch, title, description=""):
 
 
 def changes(path):
-    """The diff as text, and whether it is all of it: what cannot be seen in full is not merged by an agent."""
+    """The diff as text, and whether it is all of it."""
     files = api("GET", path + "/diffs?per_page=100")
     complete = len(files) < 100 and not any(f.get("too_large") or f.get("collapsed") for f in files)
     text = "".join(f"--- {f['old_path']}\n+++ {f['new_path']}\n{f.get('diff') or ''}" for f in files)
@@ -178,8 +178,6 @@ def merge_request_merge(project, iid, sha):
         raise Problem("The branch changed since you looked at it: look again")
     if pipeline_of(mr) not in (None, "success", "skipped"):
         raise Problem(f"The pipeline is {pipeline_of(mr)}: merge only when it succeeded")
-    if not changes(path)[1]:
-        raise Problem("The diff is too big to see in full: the owner merges this one")
     api("PUT", path + "/merge", {"sha": sha, "should_remove_source_branch": True})
     return f"Merged: {mr['web_url']}"
 
@@ -209,7 +207,8 @@ TOOLS = {
     "merge_request_create": (merge_request_create, "Open a merge request into main.",
                              {"branch": S, "title": S, "description": S}),
     "merge_request_show": (merge_request_show, "A merge request with its diff, sha and pipeline.", {"iid": I}),
-    "merge_request_merge": (merge_request_merge, "Merge into main; sha is the one you looked at.",
+    "merge_request_merge": (merge_request_merge, "Merge into main; sha is the one you looked at. A large merge request whose diff is cut off "
+                            "(diff_complete false) can be merged too.",
                             {"iid": I, "sha": S}),
     "pipeline_status": (pipeline_status, "The last CI pipeline of a branch, with the log of failed jobs.",
                         {"branch": S}),
