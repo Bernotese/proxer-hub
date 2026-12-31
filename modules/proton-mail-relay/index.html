@@ -1,0 +1,318 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self'; script-src 'self'; font-src 'self'; img-src 'self'; base-uri 'none'; form-action 'self'">
+<title>Proton Mail relay - Proxer Hub</title>
+<meta name="description" content="Takes mail from the servers and services of your network and sends it through your Proton Mail account.">
+<meta property="og:title" content="Proton Mail relay - Proxer Hub">
+<meta property="og:description" content="Takes mail from the servers and services of your network and sends it through your Proton Mail account.">
+<meta property="og:type" content="website">
+<link rel="canonical" href="https://bernotese.github.io/proxer-hub/modules/proton-mail-relay/">
+<meta property="og:url" content="https://bernotese.github.io/proxer-hub/modules/proton-mail-relay/">
+<link rel="icon" href="../../assets/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../../assets/site.css?v=b977264fcb">
+<script src="../../assets/site.js?v=b977264fcb"></script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<div class="shell">
+  <header class="phone-bar">
+    <a class="brand" href="../../">Proxer Hub</a>
+    <a class="icon-btn" href="../../search/" aria-label="Search the hub"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M11 4a7 7 0 1 0 0 14 7 7 0 0 0 0-14z"/><path d="m20 20-4-4"/></svg></a>
+    <a class="icon-btn" href="https://github.com/Bernotese/proxer-hub" aria-label="GitHub"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m8 7-5 5 5 5"/><path d="m16 7 5 5-5 5"/></svg></a>
+    <button class="icon-btn" type="button" data-theme-switch aria-label="Switch between light and dark" title="Light or dark"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z"/></svg></button>
+  </header>
+  <aside class="side">
+    <a class="brand" href="../../">Proxer Hub</a>
+    <form class="side-search" action="../../search/" role="search">
+      <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M11 4a7 7 0 1 0 0 14 7 7 0 0 0 0-14z"/><path d="m20 20-4-4"/></svg><input name="q" type="search" placeholder="Search" aria-label="Search the hub" autocomplete="off"><kbd>/</kbd>
+    </form>
+    <nav aria-label="Main">
+      <a class="nav-link" href="../../"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h7v9H4z"/><path d="M13 4h7v5h-7z"/><path d="M13 11h7v9h-7z"/><path d="M4 15h7v5H4z"/></svg><span>Overview</span></a>
+      <a class="nav-link" href="../../app-sets/"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h7v7H4z"/><path d="M13 4h7v7h-7z"/><path d="M4 13h7v7H4z"/><path d="M13 13h7v7h-7z"/></svg><span>Apps</span></a>
+      <a class="nav-link" href="../../modules/" aria-current="true"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h7v7H4z"/><path d="M13 13h7v7h-7z"/><path d="M17.5 4v6"/><path d="M14.5 7h6"/><path d="M4 13h7v7H4z"/></svg><span>Modules</span></a>
+      <a class="nav-link" href="../../images/"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18z"/><path d="M12 10a2 2 0 1 0 0 4 2 2 0 0 0 0-4z"/></svg><span>Images</span></a>
+    </nav>
+    <div class="side-foot">
+      <a class="nav-link" href="https://bernotese.github.io/proxer-docs/"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M14 3H6v18h12V7z"/><path d="M14 3v4h4"/><path d="M9 13h6"/><path d="M9 17h6"/></svg><span>Documentation</span></a>
+      <a class="nav-link" href="https://github.com/Bernotese/proxer-hub"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m8 7-5 5 5 5"/><path d="m16 7 5 5-5 5"/></svg><span>GitHub</span></a>
+      <a class="nav-link" href="https://github.com/Bernotese/proxer"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11"/><path d="m7 10 5 5 5-5"/><path d="M5 20h14"/></svg><span>Get Proxer</span></a>
+      <div class="side-line"><button class="icon-btn" type="button" data-theme-switch aria-label="Switch between light and dark" title="Light or dark"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z"/></svg></button></div>
+    </div>
+  </aside>
+  <div class="page">
+    <main id="main">
+<a class="back" href="../"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg>Modules</a>
+<div class="head">
+  <span class="tile c-teal"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5h18v14H3z"/><path d="m3 6 9 7 9-7"/></svg></span>
+  <div>
+    <div class="title-row"><h1>Proton Mail relay</h1><span>1.0.0</span><span><a href="../?group=Network">Network</a></span></div>
+    <p>Takes mail from the servers and services of your network and sends it through your Proton Mail account.</p>
+  </div>
+</div>
+<div class="detail">
+  <article>
+    <section>
+      <h2>Good to know</h2>
+      <div class="notes sheet"><div class="text"><p>Your servers, the NAS, Proxmox and your apps hand their mail to this machine, and it goes out through Proton Mail with your address. Only this machine knows the access to Proton. When Proton or the internet is away, mail waits here for up to five days. It only sends; it does not receive mail for you.</p>
+<p>You need a paid Proton Mail plan and an address with your own domain: Proton gives SMTP tokens for those only, not for addresses at proton.me, protonmail.com or pm.me. Make the token on the web page of Proton Mail: Settings, All settings, IMAP/SMTP, SMTP tokens, Generate token. Choose the address you enter here. The token is shown once; the password of your account does not work. Mail sent this way is in your folder Sent, and it is not end-to-end encrypted.</p>
+<p>In your services enter the address of this machine as the mail server (SMTP), with port 587 or 25. Without &#34;Services have to log in&#34; they need no user name and no password, and every device in the allowed networks can send mail in your name. With it they enter the user name and password from here and STARTTLS. The certificate is the machine&#39;s own, which many services refuse until you tell them to accept it. To avoid that, put a real one on the machine with the module TLS certificate, enter its two files here, let that module restart postfix, and use the name in the certificate as the mail server.</p>
+<p>A token is good for one address, so all mail is sent from it, and a message that a mail could not be delivered comes there too. The name a service gives itself stays, and one without a name gets one from its old address: &#34;root at web01.lab&#34;. Lines about the way through your network are taken out. Mail to an account of a server, such as root@web01.lab, goes to &#34;Mail for root and other local accounts&#34;.</p>
+<p>Never open port 25 or 587 of this machine to the internet. With the firewall module, allow 25/tcp and 587/tcp.</p>
+<p>To try it, run this on the machine: printf &#39;Subject: Test\n\nIt works\n&#39; | sendmail you@example.org &#34;mailq&#34; shows what waits and why, &#34;journalctl -t postfix/smtp&#34; what Proton answered. The check &#34;Proton accepts the login&#34; can only speak after the first mail. &#34;Mails per hour&#34; keeps a service that runs wild from sending thousands of mails in your name.</p>
+<p>The module installs Postfix and writes its configuration, on a machine that already sends mail too. The old main.cf is kept as /etc/postfix/main.cf.before-proxer. Do not use it on a mail server or on a Proxmox host; a small container of its own is the best place.</p>
+<p>Removing the module stops Postfix and deletes the token and the login. The package and mail that still waits stay.</p></div></div>
+    </section>
+    <section>
+      <h2>Settings</h2>
+      <div class="sheet">
+        <div class="input">
+          <div class="line"><h3>Your address at Proton Mail</h3><code>address</code><span>string, required</span></div>
+<p>With your own domain, the one the token was made for. All mail is sent from it</p>        </div>
+        <div class="input">
+          <div class="line"><h3>SMTP token</h3><code>token</code><span>secret, required</span></div>
+<p>From the settings of Proton Mail, not the password of your account</p>        </div>
+        <div class="input">
+          <div class="line"><h3>Networks that may send</h3><code>networks</code><span>list, required</span></div>
+<p>CIDR, e.g. 192.168.1.0/24. Everybody else is refused, also with a login</p><p>Default: <code>[&#34;10.0.0.0/8&#34;, &#34;172.16.0.0/12&#34;, &#34;192.168.0.0/16&#34;, &#34;fc00::/7&#34;, &#34;fe80::/10&#34;]</code></p>        </div>
+        <div class="input">
+          <div class="line"><h3>Services have to log in</h3><code>login</code><span>bool</span></div>
+<p>Off = every device in these networks can send</p><p>Default: <code>false</code></p>        </div>
+        <div class="input">
+          <div class="line"><h3>User name</h3><code>login_user</code><span>string</span></div>
+<p>Only with the login</p><p>Default: <code>homelab</code></p>        </div>
+        <div class="input">
+          <div class="line"><h3>Password</h3><code>login_password</code><span>secret</span></div>
+<p>Only with the login; not the token</p>        </div>
+        <div class="input">
+          <div class="line"><h3>May send without the login</h3><code>login_exempt</code><span>list</span></div>
+<p>Addresses or networks of devices that cannot log in, e.g. 192.168.1.20</p>        </div>
+        <div class="input">
+          <div class="line"><h3>Allow the login without encryption</h3><code>login_unencrypted</code><span>bool</span></div>
+<p>For devices without STARTTLS. The password can then be read in the network</p><p>Default: <code>false</code></p>        </div>
+        <div class="input">
+          <div class="line"><h3>Certificate file (optional)</h3><code>cert_file</code><span>string</span></div>
+<p>With its chain. Empty = the machine&#39;s own certificate</p>        </div>
+        <div class="input">
+          <div class="line"><h3>Private key file (optional)</h3><code>key_file</code><span>string</span></div>
+        </div>
+        <div class="input">
+          <div class="line"><h3>Mail for root and other local accounts</h3><code>local_mail_to</code><span>string</span></div>
+<p>Empty = your address at Proton Mail</p>        </div>
+        <div class="input">
+          <div class="line"><h3>Domains of your network</h3><code>local_domains</code><span>list</span></div>
+<p>Mail to an address that ends in one of them is mail for a local account. So is one without a dot, such as root@web01</p><p>Default: <code>[&#34;lab&#34;, &#34;lan&#34;, &#34;local&#34;, &#34;home&#34;, &#34;internal&#34;, &#34;localdomain&#34;, &#34;home.arpa&#34;]</code></p>        </div>
+        <div class="input">
+          <div class="line"><h3>Mails per hour</h3><code>hourly_limit</code><span>int</span></div>
+<p>For each device; more is refused for the time being. 0 = no limit</p><p>Default: <code>100</code></p>        </div>
+        <div class="input">
+          <div class="line"><h3>Mail server of Proton</h3><code>server</code><span>string</span></div>
+<p>Leave it, unless Proton names another one</p><p>Default: <code>smtp.protonmail.ch</code></p>        </div>
+        <div class="input">
+          <div class="line"><h3>Port of the mail server</h3><code>server_port</code><span>int</span></div>
+<p>Default: <code>587</code></p>        </div>
+      </div>
+    </section>
+    <section>
+      <h2>What it does on the machine</h2>
+      <p class="hint">The steps run in this order. Open one to see exactly what it does.</p>
+      <ol class="steps sheet">
+<li><details><summary>The address has a domain of its own<span>command</span></summary><pre tabindex="0">when: inputs.address | lower | replace(&#39;@&#39;, &#39; &#39;) | words | last in [&#39;proton.me&#39;, &#39;protonmail.com&#39;, &#39;protonmail.ch&#39;,
+  &#39;pm.me&#39;]
+command:
+  cmd: |
+    echo &#34;Proton gives SMTP tokens only for addresses with your own domain, not for proton.me, protonmail.com or pm.me&#34; &gt;&amp;2
+    exit 1
+  unless: &#39;false&#39;</pre></details></li>
+<li><details><summary>The login has a password<span>command</span></summary><pre tabindex="0">when: inputs.login and not inputs.login_password
+command:
+  cmd: |
+    echo &#34;Enter a password for the login, or switch the login off&#34; &gt;&amp;2
+    exit 1
+  unless: &#39;false&#39;</pre></details></li>
+<li><details><summary>Certificate and key are both there<span>command</span></summary><pre tabindex="0">when: inputs.cert_file or inputs.key_file
+command:
+  cmd: |
+    echo &#34;The certificate or its key is missing on this machine. Enter both files, or none&#34; &gt;&amp;2
+    exit 1
+  unless: test -s {{ inputs.cert_file | quote }} &amp;&amp; test -s {{ inputs.key_file | quote }}</pre></details></li>
+<li><details><summary>Postfix<span>package</span></summary><pre tabindex="0">package:
+  name:
+  - postfix
+  - sasl2-bin
+  - libsasl2-modules
+  - libsasl2-modules-db
+  - ca-certificates
+  - ssl-cert</pre></details></li>
+<li><details><summary>Old configuration kept<span>command</span></summary><pre tabindex="0">command:
+  cmd: cp -p /etc/postfix/main.cf /etc/postfix/main.cf.before-proxer
+  unless: test ! -e /etc/postfix/main.cf || test -e /etc/postfix/main.cf.before-proxer || grep -q &#39;^#
+    Written by Proxer&#39; /etc/postfix/main.cf</pre></details></li>
+<li><details><summary>Folder for the settings<span>directory</span></summary><pre tabindex="0">directory:
+  path: /etc/postfix/proxer
+  mode: &#39;0755&#39;</pre></details></li>
+<li><details><summary>Access to Proton Mail<span>file</span></summary><pre tabindex="0">file:
+  dest: /etc/postfix/proxer/upstream
+  content: |
+    [{{ inputs.server }}]:{{ inputs.server_port }} {{ inputs.address }}:{{ inputs.token }}
+  mode: &#39;0600&#39;
+  sensitive: true
+notify: restart</pre></details></li>
+<li><details><summary>Who may send<span>template</span></summary><pre tabindex="0">template:
+  src: networks.j2
+  dest: /etc/postfix/proxer/networks
+notify: restart</pre></details></li>
+<li><details><summary>Who may send without a login<span>template</span></summary><pre tabindex="0">template:
+  src: no-login.j2
+  dest: /etc/postfix/proxer/no-login
+notify: restart</pre></details></li>
+<li><details><summary>Sender of every mail<span>template</span></summary><pre tabindex="0">template:
+  src: sender.j2
+  dest: /etc/postfix/proxer/sender
+notify: restart</pre></details></li>
+<li><details><summary>Folder for helpers<span>directory</span></summary><pre tabindex="0">directory:
+  path: /usr/local/lib/proxer
+  mode: &#39;0755&#39;</pre></details></li>
+<li><details><summary>Sender of messages about failed mail<span>template</span></summary><pre tabindex="0">template:
+  src: notice.sh.j2
+  dest: /usr/local/lib/proxer/mail-notice
+  mode: &#39;0755&#39;</pre></details></li>
+<li><details><summary>Headers of every mail<span>template</span></summary><pre tabindex="0">template:
+  src: headers.j2
+  dest: /etc/postfix/proxer/headers
+notify: restart</pre></details></li>
+<li><details><summary>Mail for local accounts<span>template</span></summary><pre tabindex="0">template:
+  src: local.j2
+  dest: /etc/postfix/proxer/local
+notify: restart</pre></details></li>
+<li><details><summary>How a login is checked<span>file</span></summary><pre tabindex="0">file:
+  dest: /etc/postfix/sasl/smtpd.conf
+  content: |
+    # Written by Proxer (module proton-mail-relay)
+    pwcheck_method: auxprop
+    auxprop_plugin: sasldb
+    mech_list: PLAIN LOGIN
+    sasldb_path: /etc/postfix/proxer/logins.db
+notify: restart</pre></details></li>
+<li><details><summary>Login of your services<span>file</span></summary><pre tabindex="0">when: inputs.login
+file:
+  dest: /etc/postfix/proxer/login
+  content: |
+    {{ inputs.login_user }}
+    {{ inputs.login_password }}
+  mode: &#39;0600&#39;
+  sensitive: true</pre></details></li>
+<li><details><summary>Login stored for Postfix<span>command</span></summary><pre tabindex="0">when: inputs.login
+command:
+  cmd: |
+    set -e
+    cd /etc/postfix/proxer
+    rm -f logins.new
+    sed -n 2p login | tr -d &#39;\n&#39; | saslpasswd2 -p -c -u relay -f logins.new &#34;$(sed -n 1p login)&#34;
+    chown root:postfix logins.new
+    chmod 0640 logins.new
+    mv logins.new logins.db
+  unless: test /etc/postfix/proxer/logins.db -nt /etc/postfix/proxer/login
+notify: restart</pre></details></li>
+<li><details><summary>No login left behind<span>file</span></summary><pre tabindex="0">when: not inputs.login
+loop:
+- login
+- logins.db
+file:
+  dest: /etc/postfix/proxer/{{ item }}
+  state: absent</pre></details></li>
+<li><details><summary>Configuration of Postfix<span>template</span></summary><pre tabindex="0">template:
+  src: main.cf.j2
+  dest: /etc/postfix/main.cf
+notify: restart</pre></details></li>
+<li><details><summary>Port 587 open too<span>command</span></summary><pre tabindex="0">command:
+  cmd: postconf -M submission/inet=&#39;submission inet n - n - - smtpd&#39;
+  unless: postconf -M submission/inet | tr -s &#39; &#39; | grep -qx &#39;submission inet n - n - - smtpd&#39;
+notify: restart</pre></details></li>
+<li><details><summary>Messages about failed mail go through the helper<span>command</span></summary><pre tabindex="0">command:
+  cmd: postconf -M notice/unix=&#39;notice unix - n n - 1 pipe user=nobody argv=/usr/local/lib/proxer/mail-notice
+    ${recipient}&#39;
+  unless: postconf -M notice/unix | tr -s &#39; &#39; | grep -qxF &#39;notice unix - n n - 1 pipe user=nobody argv=/usr/local/lib/proxer/mail-notice
+    ${recipient}&#39;
+notify: restart</pre></details></li>
+<li><details><summary>Services of Postfix see the machine&#39;s own files<span>command</span></summary><pre tabindex="0">command:
+  cmd: postconf -F &#39;*/*/chroot = n&#39;
+  unless: &#39;! postconf -F &#39;&#39;*/*/chroot&#39;&#39; | grep -qv &#39;&#39;= n$&#39;&#39;&#39;
+notify: restart</pre></details></li>
+<li><details><summary>Postfix running<span>service</span></summary><pre tabindex="0">service:
+  name: postfix
+  state: started
+  enabled: true</pre></details></li>
+      </ol>
+    </section>
+    <section>
+      <h2>What must answer afterwards</h2>
+      <p class="hint">Proxer checks this on the machine after every run and then every few minutes.</p>
+      <ol class="steps sheet">
+<li><details><summary>Takes mail on port 25<span>tcp</span></summary><pre tabindex="0">tcp: 25</pre></details></li>
+<li><details><summary>Takes mail on port 587<span>tcp</span></summary><pre tabindex="0">tcp: 587</pre></details></li>
+<li><details><summary>Proton accepts the login<span>command</span></summary><pre tabindex="0">isolated: false
+command: |
+  if postqueue -p | grep -q &#39;SASL authentication failed&#39;; then
+    echo &#34;Proton refuses the address or the token, mail is waiting. Make a new token and enter it here&#34;; exit 1
+  fi</pre></details></li>
+<li><details><summary>Mail gets out<span>command</span></summary><pre tabindex="0">isolated: false
+command: |
+  n=$(postqueue -j | grep -o &#39;&#34;arrival_time&#34;: *[0-9]*&#39; | awk -v now=&#34;$(date +%s)&#34; -F: &#39;now - $2 &gt; 3600 {n++} END {print n + 0}&#39;)
+  [ &#34;$n&#34; -eq 0 ] || { echo &#34;Mail has been waiting for over an hour ($n in the queue); mailq on the machine says why&#34;; exit 1; }</pre></details></li>
+      </ol>
+    </section>
+    <section>
+      <h2>Removal</h2>
+      <p class="hint">What a run does to take it off a machine again.</p>
+      <ol class="steps sheet">
+<li><details><summary>Postfix stopped<span>service</span></summary><pre tabindex="0">service:
+  name: postfix
+  state: stopped
+  enabled: false</pre></details></li>
+<li><details><summary>Token and login deleted<span>file</span></summary><pre tabindex="0">loop:
+- upstream
+- login
+- logins.db
+file:
+  dest: /etc/postfix/proxer/{{ item }}
+  state: absent</pre></details></li>
+      </ol>
+    </section>
+  </article>
+  <aside class="aside sheet">
+    <h3>Install</h3>
+    <div class="cmd"><code>proxer hub install proton-mail-relay</code><button class="btn" type="button" data-copy="proxer hub install proton-mail-relay">Copy</button></div>
+    <p>Or in Proxer under Modules, Hub.</p>
+    <dl class="facts">
+<dt>Ports</dt><dd><div>25/tcp Mail from your services</div><div>587/tcp Mail from your services</div></dd>      <dt>Runs on</dt><dd>Debian, Ubuntu</dd>
+      <dt>Needs</dt><dd>Proxer 0.16.0 or newer</dd>
+      <dt>Versions</dt>
+      <dd><div><a href="../../modules/proton-mail-relay/proton-mail-relay-1.0.0.tar.gz">1.0.0</a><small>SHA-256 be66b42452f9cc72779ed3a5acbbec155a7ffe62ba5e6721d41fea72278fc5c8</small></div></dd>
+      <dt>More</dt>
+      <dd><a href="https://github.com/Bernotese/proxer-hub/tree/main/modules/proton-mail-relay">Source on GitHub</a><br><a href="https://proton.me/support/smtp-submission">Documentation of the software</a></dd>
+    </dl>
+  </aside>
+</div>
+    </main>
+    <footer class="foot">
+      Everything here is open source under the Apache License 2.0.
+      <a href="https://github.com/Bernotese/proxer-hub#contributing-a-module">Contribute a module</a> or
+      <a href="https://github.com/Bernotese/proxer">get Proxer</a>. How to use the hub is in the
+      <a href="https://bernotese.github.io/proxer-docs/software/hub/">documentation</a>.
+      Product names and logos belong to their owners, who do not endorse this site.
+      <a href="../../logos/">About the logos</a>
+    </footer>
+  </div>
+  <nav class="bottom-bar" aria-label="Main, short">
+    <a class="nav-link" href="../../"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h7v9H4z"/><path d="M13 4h7v5h-7z"/><path d="M13 11h7v9h-7z"/><path d="M4 15h7v5H4z"/></svg><span>Overview</span></a>
+    <a class="nav-link" href="../../app-sets/"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h7v7H4z"/><path d="M13 4h7v7h-7z"/><path d="M4 13h7v7H4z"/><path d="M13 13h7v7h-7z"/></svg><span>Apps</span></a>
+    <a class="nav-link" href="../../modules/" aria-current="true"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h7v7H4z"/><path d="M13 13h7v7h-7z"/><path d="M17.5 4v6"/><path d="M14.5 7h6"/><path d="M4 13h7v7H4z"/></svg><span>Modules</span></a>
+    <a class="nav-link" href="../../images/"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18z"/><path d="M12 10a2 2 0 1 0 0 4 2 2 0 0 0 0-4z"/></svg><span>Images</span></a>
+  </nav>
+</div>
+</body>
+</html>

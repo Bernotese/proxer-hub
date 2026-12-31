@@ -1,0 +1,19 @@
+{
+  "archive": "modules/proton-mail-relay/proton-mail-relay-1.0.0.tar.gz",
+  "category": "Network",
+  "conflicts": [],
+  "description": "Takes mail from the servers and services of your network and sends it through your Proton Mail account.",
+  "homepage": "https://proton.me/support/smtp-submission",
+  "icon": "mail",
+  "min_proxer": "0.16.0",
+  "name": "Proton Mail relay",
+  "os": [
+    "debian",
+    "ubuntu"
+  ],
+  "requires": [],
+  "sha256": "be66b42452f9cc72779ed3a5acbbec155a7ffe62ba5e6721d41fea72278fc5c8",
+  "size": 6669,
+  "tree": "31f2ae42631c74d069fb9c5ef6769e275d4fcd715d8f7405d11449d531d34a5c",
+  "version": "1.0.0"
+}
