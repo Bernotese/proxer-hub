@@ -1,5 +1,7 @@
 """proton-mail-relay: what Postfix is told for each choice, and how the sender of a mail is rewritten. Sending was
 tried in containers against a mail server that wants what Proton wants: the login, encryption and one sender."""
+import importlib.machinery
+import importlib.util
 import re
 import shutil
 import subprocess
@@ -7,10 +9,11 @@ import subprocess
 import pytest
 from proxer.engine import NullReporter
 from proxer.engine.modules import check_inputs, make_env, plan_lines, resolve_inputs, run_modules, vm_context
+from proxer.engine.ssh import LocalConnection
 from proxer.engine.steps import Command
 from proxer.models import VM
 
-from helpers import Guest, ctx, hub_modules, render, step
+from helpers import ROOT, Guest, ctx, hub_modules, render, step
 
 MOD = "proton-mail-relay"
 OWN = "home.lab+x@example.org"
@@ -35,7 +38,7 @@ def rewrite(tpl: str, text: str) -> str | None:
         pattern, action = line[1:].rsplit("/ ", 1)
         pattern = pattern.replace("[^][:space:]", r"[^\]\[\s").replace("[:space:]", r"\s")
         if m := re.search(pattern, text, re.I | re.S):
-            return re.sub(r"\$(\d)", lambda n: m[int(n[1])], action)
+            return re.sub(r"\$\{?(\d)\}?", lambda n: m[int(n[1])], action)
     return None
 
 
@@ -43,9 +46,10 @@ def test_lints_and_previews():
     mod = hub_modules()[MOD]
     assert mod.errors == [] and mod.notes and mod.checks
     assert check_inputs(mod, {"address": OWN}) == []
-    lines = plan_lines(mod, resolve_inputs(mod, {"address": OWN}, {"token": "abcdef"}),
-                       vm_context(VM(name="web01"), None, {}, [MOD]))
-    assert lines and not any("!" in x for x in lines), lines
+    for via in ("token", "bridge"):
+        lines = plan_lines(mod, resolve_inputs(mod, {"address": OWN, "via": via}, {"token": "abcdef"}),
+                           vm_context(VM(name="web01"), None, {}, [MOD]))
+        assert lines and not any("!" in x for x in lines), lines
 
 
 @pytest.mark.parametrize("login", [False, True])
@@ -121,16 +125,107 @@ def test_mail_for_local_accounts(address, local):
     assert rewrite("local.j2", address) == (OWN if local else None)
 
 
-@pytest.mark.parametrize("address, stops", [("me@Proton.me", True), ("me@pm.me", True), ("me@example.org", False)])
-def test_an_address_without_a_domain_of_its_own_is_refused(address, stops):
-    mod, c = ctx(MOD, {"address": address})
-    raw = next(s for s in mod.steps if s["name"] == "The address has a domain of its own")
-    assert make_env(None).compile_expression(raw["when"])(**c) is stops
+def stops(name, **given):
+    mod, c = ctx(MOD, {"address": OWN, **given}, secrets=SECRETS)
+    raw = next(s for s in mod.steps if s["name"] == name)
     assert raw["command"]["unless"] == "false" and "exit 1" in raw["command"]["cmd"]
+    return make_env(None).compile_expression(raw["when"])(**c)
 
 
-def test_shell_lines_are_valid():
-    given = {"address": OWN, "login": True, "cert_file": "/etc/x.pem", "key_file": "/etc/x.key"}
+@pytest.mark.parametrize("address, bad", [("me@Proton.me", True), ("me@pm.me", True), ("me@example.org", False)])
+def test_a_token_needs_an_address_with_a_domain_of_its_own(address, bad):
+    assert bool(stops("The address has a domain of its own", address=address)) is bad
+    assert not stops("The address has a domain of its own", address=address, via="bridge")
+
+
+def test_the_token_is_only_needed_without_bridge():
+    mod, c = ctx(MOD, {"address": OWN})
+    when = make_env(None).compile_expression(next(s for s in mod.steps if s["name"] == "The token is there")["when"])
+    assert when(**c) and not when(**{**c, "inputs": {**c["inputs"], "via": "bridge"}})
+    assert not stops("The token is there")
+
+
+def test_bridge_only_where_it_exists():
+    mod, c = ctx(MOD, {"address": OWN, "via": "bridge"})
+    when = make_env(None).compile_expression(next(s for s in mod.steps if s["name"] == "Bridge can run here")["when"])
+    assert not when(**c) and when(**{**c, "facts": {**c["facts"], "arch": "arm64"}})
+
+
+# --- Bridge ------------------------------------------------------------------------------------------
+def test_mail_goes_to_bridge_on_this_machine():
+    c = conf(via="bridge")
+    assert c["relayhost"] == "[127.0.0.1]:1025" and c["smtp_tls_security_level"] == "encrypt"
+    assert "smtp_reply_filter" in c and "smtp_reply_filter" not in conf()
+
+
+@pytest.mark.parametrize("before, after", [
+    ("554 5.0.0 Error: Too many failed send attempts. Try again later",
+     "450 4.0.0 Error: Too many failed send attempts. Try again later"),
+    ("502 5.7.0 Please authenticate first", "450 4.7.0 Please authenticate first"),
+    ("554 5.0.0 Error: failed to create draft: no internet", "450 4.0.0 Error: failed to create draft: no internet"),
+    ("500 what", "450 what"),
+    ("554 5.0.0 Error: The sender or recipient address is not valid. Review",
+     "450 4.0.0 Error: The sender or recipient address is not valid. Review"),
+    ("554 5.0.0 Error: No email was sent. The address x@y.org does not exist. Correct",
+     "554 5.0.0 Error: No email was sent. The address x@y.org does not exist. Correct"),
+    ("250 2.0.0 OK: queued", None), ("250-5000 x", None)])
+def test_trouble_of_bridge_does_not_lose_mail(before, after):
+    assert rewrite("replies.j2", before) == after
+
+
+def test_a_change_of_the_way_forgets_the_old_access(tmp_path):
+    s = step(MOD, "No token left behind", {"address": OWN, "via": "bridge"})
+    here = Command({k: v.replace("/etc/postfix/proxer", str(tmp_path)) for k, v in s.params.items()})
+    file = tmp_path / "upstream"
+    for text in (None, "[smtp.protonmail.ch]:587 a@b.org:token\n"):
+        if text:
+            file.write_text(text)
+        assert here.check(LocalConnection())
+        here.fix(LocalConnection())
+        assert file.read_text() == "" and here.check(LocalConnection()) is None
+    file.write_text("[127.0.0.1]:1025 a@b.org:pw\n")  # what proton-bridge-login wrote stays
+    assert here.check(LocalConnection()) is None
+
+
+@pytest.fixture
+def helper():
+    file = ROOT / f"modules/{MOD}/files/proton-bridge-login"
+    loader = importlib.machinery.SourceFileLoader("bridge_login", str(file))
+    mod = importlib.util.module_from_spec(importlib.util.spec_from_loader("bridge_login", loader))
+    loader.exec_module(mod)
+    return mod
+
+
+INFO = ("\x1b[1mConfiguration for me@proton.me\x1b[22m\nIMAP Settings\nAddress:   127.0.0.1\nIMAP port: 1143\n"
+        "Username:  me@proton.me\nPassword:  imap\nSecurity:  STARTTLS\n\nSMTP Settings\nAddress:   127.0.0.1\n"
+        "SMTP port: 1025\nUsername:  me@proton.me\nPassword:  a-b_c:1\nSecurity:  STARTTLS\n\n")
+
+
+def test_the_login_program_reads_what_bridge_says(helper):
+    assert helper.smtp_settings(INFO) == ("127.0.0.1", "1025", "me@proton.me", "a-b_c:1")
+    assert helper.smtp_settings("User me is currently locked. Please wait and try again.\n") is None
+    assert helper.smtp_settings(INFO[:INFO.rindex("Password")]) is None
+
+
+def test_the_login_program_asks_until_the_account_is_there(helper, tmp_path):
+    (tmp_path / "info").write_text(INFO)
+    script = f'n=0; while read -r x; do [ "$x" = exit ] && exit; n=$((n+1)); [ $n -gt 1 ] && cat {tmp_path}/info; done'
+    helper.HOME, helper.BRIDGE = str(tmp_path), ["bash", "-c", script]
+    assert helper.ask_bridge(20) == ("127.0.0.1", "1025", "me@proton.me", "a-b_c:1")
+    helper.BRIDGE = ["bash", "-c", "read -r x; echo No active accounts. Please add account.; cat >/dev/null"]
+    assert helper.ask_bridge(20) is None
+
+
+def test_the_access_is_readable_by_root_only(helper, tmp_path):
+    helper.UPSTREAM = str(tmp_path / "upstream")
+    helper.store("me@proton.me", "a-b_c:1")
+    assert (tmp_path / "upstream").read_text() == "[127.0.0.1]:1025 me@proton.me:a-b_c:1\n"
+    assert (tmp_path / "upstream").stat().st_mode & 0o777 == 0o600
+
+
+@pytest.mark.parametrize("via", ["token", "bridge"])
+def test_shell_lines_are_valid(via):
+    given = {"address": OWN, "via": via, "login": True, "cert_file": "/etc/x.pem", "key_file": "/etc/x.key"}
     mod, _ = ctx(MOD, given, secrets=SECRETS)
     for raw in mod.steps:
         s = step(MOD, raw["name"], given, secrets=SECRETS) if "loop" not in raw else None

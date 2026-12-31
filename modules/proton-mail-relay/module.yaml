@@ -6,10 +6,20 @@ notes: |
   address. Only this machine knows the access to Proton. When Proton or the internet is away, mail waits here for up to five
   days. It only sends; it does not receive mail for you.
 
-  You need a paid Proton Mail plan and an address with your own domain: Proton gives SMTP tokens for those only, not for
-  addresses at proton.me, protonmail.com or pm.me. Make the token on the web page of Proton Mail: Settings, All settings,
-  IMAP/SMTP, SMTP tokens, Generate token. Choose the address you enter here. The token is shown once; the password
-  of your account does not work. Mail sent this way is in your folder Sent, and it is not end-to-end encrypted.
+  There are two ways to Proton Mail, and both need a paid plan.
+
+  "token" is the simple one, for an address with your own domain: Proton gives SMTP tokens for those only. Make the token
+  on the web page of Proton Mail: Settings, All settings, IMAP/SMTP, SMTP tokens, Generate token. Choose the address you
+  enter here. The token is shown once; the password of your account does not work. Mail sent this way is not end-to-end
+  encrypted.
+
+  "bridge" works with every address, also at proton.me, protonmail.com and pm.me. It installs Proton Mail Bridge on this
+  machine. The first run ends with the message that nobody is logged in yet. Then log in once: open a terminal on the
+  machine as root, run proton-bridge-login and follow it. Until then mail waits here. Proxer never sees the password of
+  your account. Whoever is root on this machine, or has a backup of it, can read your mailbox, though, because Bridge is made for mail programs: it also fetches a copy of all your mail, encrypted, into
+  /var/lib/proton-bridge. So give the machine disk space for your mailbox and about 2 GB of memory. Bridge runs on
+  amd64 only and updates itself; it starts anew once a week for that. Leave its SMTP port at 1025. With several accounts
+  in Bridge the first one is used.
 
   In your services enter the address of this machine as the mail server (SMTP), with port 587 or 25. Without "Services have to
   log in" they need no user name and no password, and every device in the allowed networks can send mail in your name. With it
@@ -17,7 +27,7 @@ notes: |
   services refuse until you tell them to accept it. To avoid that, put a real one on the machine with the module
   TLS certificate, enter its two files here, let that module restart postfix, and use the name in the certificate as the mail server.
 
-  A token is good for one address, so all mail is sent from it, and a message that a mail could not be delivered comes
+  All mail is sent from your address, because Proton takes no other, and a message that a mail could not be delivered comes
   there too. The name a service gives itself stays, and one without a name gets one from its old address: "root at
   web01.lab". Lines about the way through your network are taken out.
   Mail to an account of a server, such as root@web01.lab, goes to "Mail for root and other local accounts".
@@ -33,11 +43,12 @@ notes: |
   main.cf is kept as /etc/postfix/main.cf.before-proxer. Do not use it on a mail server or on a Proxmox host; a small container of
   its own is the best place.
 
-  Removing the module stops Postfix and deletes the token and the login. The package and mail that still waits stay.
+  Removing the module stops Postfix and Bridge and deletes the token, the login and Bridge's copy of the mailbox; the mailbox at
+  Proton is not touched. The packages and mail that still waits stay.
 category: Network
 icon: mail
 homepage: https://proton.me/support/smtp-submission
-version: 1.0.0
+version: 1.1.0
 min_proxer: 0.16.0
 os: [debian, ubuntu]
 order: 45
@@ -45,10 +56,12 @@ ports:
   - {port: 25, label: Mail from your services}
   - {port: 587, label: Mail from your services}
 inputs:
+  via: {type: choice, options: [token, bridge], default: token, label: Way to Proton Mail,
+        help: "token = with an SMTP token, only for addresses with your own domain. bridge = with Proton Mail Bridge on this machine, for every address"}
   address: {type: string, required: true, label: Your address at Proton Mail, placeholder: homelab@example.org,
-            help: "With your own domain, the one the token was made for. All mail is sent from it",
+            help: "The one the token was made for, or with Bridge any address of your account. All mail is sent from it",
             pattern: "[A-Za-z0-9._+-]+@[A-Za-z0-9-]+(\\.[A-Za-z0-9-]+)+", max: 200}
-  token: {type: secret, required: true, label: SMTP token, help: "From the settings of Proton Mail, not the password of your account"}
+  token: {type: secret, label: SMTP token, help: "Only for the way with a token. From the settings of Proton Mail, not the password of your account"}
   networks: {type: list, default: [10.0.0.0/8, 172.16.0.0/12, 192.168.0.0/16, "fc00::/7", "fe80::/10"], label: Networks that may send,
              required: true, help: "CIDR, e.g. 192.168.1.0/24. Everybody else is refused, also with a login",
              pattern: "[0-9]{1,3}(\\.[0-9]{1,3}){3}(/([89]|[12][0-9]|3[0-2]))?|(?=[0-9A-Fa-f:]*:)[0-9A-Fa-f:]+(/([789]|[1-9][0-9]|1[01][0-9]|12[0-8]))?"}
@@ -77,10 +90,24 @@ inputs:
   server_port: {type: int, default: 587, min: 1, max: 65535, label: Port of the mail server}
 steps:
   - name: The address has a domain of its own
-    when: inputs.address | lower | replace('@', ' ') | words | last in ['proton.me', 'protonmail.com', 'protonmail.ch', 'pm.me']
+    when: inputs.via == 'token' and inputs.address | lower | replace('@', ' ') | words | last in ['proton.me', 'protonmail.com', 'protonmail.ch', 'pm.me']
     command:
       cmd: |
-        echo "Proton gives SMTP tokens only for addresses with your own domain, not for proton.me, protonmail.com or pm.me" >&2
+        echo "Proton gives SMTP tokens only for addresses with your own domain, not for proton.me, protonmail.com or pm.me. Choose the way over Bridge" >&2
+        exit 1
+      unless: "false"
+  - name: The token is there
+    when: inputs.via == 'token' and not inputs.token
+    command:
+      cmd: |
+        echo "Enter the SMTP token, or choose the way over Bridge" >&2
+        exit 1
+      unless: "false"
+  - name: Bridge can run here
+    when: inputs.via == 'bridge' and facts.arch != 'amd64'
+    command:
+      cmd: |
+        echo "Proton makes Bridge only for amd64 (x86-64) machines" >&2
         exit 1
       unless: "false"
   - name: The login has a password
@@ -106,12 +133,99 @@ steps:
   - name: Folder for the settings
     directory: {path: /etc/postfix/proxer, mode: "0755"}
   - name: Access to Proton Mail
+    when: inputs.via == 'token'
     file:
       dest: /etc/postfix/proxer/upstream
       content: "[{{ inputs.server }}]:{{ inputs.server_port }} {{ inputs.address }}:{{ inputs.token }}\n"
       mode: "0600"
       sensitive: true
     notify: restart
+  - name: No token left behind
+    when: inputs.via == 'bridge'
+    command:
+      cmd: install -m 0600 /dev/null /etc/postfix/proxer/upstream
+      unless: test -f /etc/postfix/proxer/upstream && ! grep -qv '^\[127\.0\.0\.1\]:1025 ' /etc/postfix/proxer/upstream
+    notify: restart
+  - name: Which answers of Bridge are final
+    when: inputs.via == 'bridge'
+    template: {src: replies.j2, dest: /etc/postfix/proxer/replies}
+    notify: restart
+  - name: What Bridge needs
+    when: inputs.via == 'bridge'
+    package: {name: [pass, gnupg, python3, curl]}
+  - name: Proton Mail Bridge
+    when: inputs.via == 'bridge'
+    command:
+      cmd: |
+        set -e
+        dir=$(mktemp -d)
+        trap 'rm -rf "$dir"' EXIT
+        chmod 0755 "$dir"
+        curl -fsSL --retry 3 -o "$dir/bridge.deb" https://github.com/ProtonMail/proton-bridge/releases/download/v3.27.3/protonmail-bridge_3.27.3-1_amd64.deb
+        echo "ebdb6a5a7fbe0671e474f9be313c973efef13087fab8441ad89021fa90d8e789  $dir/bridge.deb" | sha256sum -c --quiet
+        apt-get update -qq
+        DEBIAN_FRONTEND=noninteractive apt-get install -y -q --no-install-recommends "$dir/bridge.deb"
+      unless: v=$(dpkg-query -W -f '${db:Status-Abbrev} ${Version}' protonmail-bridge 2>/dev/null) && [ "${v%% *}" = ii ] && dpkg --compare-versions "${v##* }" ge 3.27.3-1
+    notify: bridge
+  - name: Account Bridge runs as
+    when: inputs.via == 'bridge'
+    user: {name: proton-bridge, system: true, home: /var/lib/proton-bridge, shell: /usr/sbin/nologin}
+  - name: Folder of Bridge
+    when: inputs.via == 'bridge'
+    directory: {path: /var/lib/proton-bridge, owner: proton-bridge, group: proton-bridge, mode: "0700"}
+  # Bridge encrypts what it stores with a key it keeps in pass; without a place for it, it would store everything in the open
+  - name: Bridge has a place for its key
+    when: inputs.via == 'bridge'
+    command:
+      cmd: |
+        set -e
+        cd /var/lib/proton-bridge
+        as() { runuser -u proton-bridge -- env HOME=/var/lib/proton-bridge "$@"; }
+        as gpg --batch --list-secret-keys proton-bridge@localhost >/dev/null 2>&1 ||
+          as gpg --batch --quiet --passphrase '' --quick-generate-key proton-bridge@localhost default default never
+        as pass init proton-bridge@localhost
+      creates: /var/lib/proton-bridge/.password-store/.gpg-id
+  - name: Program for the login at Proton
+    when: inputs.via == 'bridge'
+    file: {src: proton-bridge-login, dest: /usr/local/sbin/proton-bridge-login, mode: "0755"}
+  - name: Service of Bridge
+    when: inputs.via == 'bridge'
+    file:
+      dest: /etc/systemd/system/proton-bridge.service
+      content: |
+        # Written by Proxer (module proton-mail-relay)
+        [Unit]
+        Description=Proton Mail Bridge
+        After=network-online.target
+        Wants=network-online.target
+
+        [Service]
+        User=proton-bridge
+        Environment=HOME=/var/lib/proton-bridge
+        WorkingDirectory=/var/lib/proton-bridge
+        ExecStart=/usr/bin/protonmail-bridge --noninteractive
+        Restart=always
+        RestartSec=15
+        # Bridge fetches its updates by itself, a new start puts them to use
+        RuntimeMaxSec=7d
+        NoNewPrivileges=yes
+        ProtectSystem=strict
+        ReadWritePaths=/var/lib/proton-bridge
+        ProtectHome=yes
+        PrivateTmp=yes
+        PrivateDevices=yes
+
+        [Install]
+        WantedBy=multi-user.target
+    notify: bridge
+  - name: Bridge running
+    when: inputs.via == 'bridge'
+    service: {name: proton-bridge, state: started, enabled: true, daemon_reload: true}
+  - name: Bridge stopped
+    when: inputs.via == 'token'
+    command:
+      cmd: systemctl disable --now proton-bridge
+      onlyif: systemctl is-enabled --quiet proton-bridge 2>/dev/null || systemctl is-active --quiet proton-bridge
   - name: Who may send
     template: {src: networks.j2, dest: /etc/postfix/proxer/networks}
     notify: restart
@@ -120,7 +234,7 @@ steps:
     notify: restart
   - name: Sender of every mail
     template: {src: sender.j2, dest: /etc/postfix/proxer/sender}
-    notify: restart
+    notify: [sender, restart]
   - name: Folder for helpers
     directory: {path: /usr/local/lib/proxer, mode: "0755"}
   - name: Sender of messages about failed mail
@@ -187,17 +301,35 @@ steps:
   - name: Postfix running
     service: {name: postfix, state: started, enabled: true}
 handlers:
+  # mail that waits still has the old sender; put into the queue anew it gets the one of today
+  sender:
+    command: {cmd: postsuper -r ALL}
+  bridge:
+    command: {cmd: systemctl daemon-reload && systemctl restart proton-bridge}
   restart:
     # and what waits is tried again at once, it may have waited for this change
     command: {cmd: "postfix check && systemctl restart postfix && { postqueue -f || true; }"}
 checks:
   - {name: Takes mail on port 25, tcp: 25}
   - {name: Takes mail on port 587, tcp: 587}
+  - {name: Proton Mail Bridge, service: proton-bridge, when: inputs.via == 'bridge'}
+  - name: Bridge is logged in
+    when: inputs.via == 'bridge'
+    wait: 0
+    command: |
+      [ -s /etc/postfix/proxer/upstream ] || { echo "Nobody is logged in to Proton yet, mail is waiting. Run proton-bridge-login on the machine, in a terminal as root"; exit 1; }
   - name: Proton accepts the login
     isolated: false
     command: |
       if postqueue -p | grep -q 'SASL authentication failed'; then
-        echo "Proton refuses the address or the token, mail is waiting. Make a new token and enter it here"; exit 1
+        echo "{{ 'Bridge is not connected to your account, mail is waiting. If this stays, run proton-bridge-login on the machine again' if inputs.via == 'bridge' else 'Proton refuses the address or the token, mail is waiting. Make a new token and enter it here' }}"; exit 1
+      fi
+  - name: The address belongs to the account
+    when: inputs.via == 'bridge'
+    isolated: false
+    command: |
+      if postqueue -p | grep -qE 'cannot send from this address|sender (or recipient )?address is not valid'; then
+        echo "Mail is waiting: your account cannot send from the address entered here, or a mail goes to an address that is none. mailq on the machine shows it"; exit 1
       fi
   - name: Mail gets out
     isolated: false
@@ -210,3 +342,14 @@ remove:
   - name: Token and login deleted
     loop: [upstream, login, logins.db]
     file: {dest: "/etc/postfix/proxer/{{ item }}", state: absent}
+  - name: Bridge stopped
+    command:
+      cmd: systemctl disable --now proton-bridge
+      onlyif: systemctl is-enabled --quiet proton-bridge 2>/dev/null || systemctl is-active --quiet proton-bridge
+  - name: Service and login program of Bridge
+    loop: [/etc/systemd/system/proton-bridge.service, /usr/local/sbin/proton-bridge-login]
+    file: {dest: "{{ item }}", state: absent}
+  - name: Login of Bridge and its copy of the mailbox deleted
+    command:
+      cmd: rm -rf /var/lib/proton-bridge
+      onlyif: test -d /var/lib/proton-bridge

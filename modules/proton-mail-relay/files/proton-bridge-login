@@ -1,0 +1,95 @@
+#!/usr/bin/env python3
+# Written by Proxer (module proton-mail-relay): log in to Proton Mail Bridge, and hand its SMTP password to Postfix.
+import os
+import queue
+import re
+import subprocess
+import sys
+import threading
+import time
+
+HOME = "/var/lib/proton-bridge"
+UPSTREAM = "/etc/postfix/proxer/upstream"
+SERVER = ("127.0.0.1", "1025")
+BRIDGE = ["runuser", "-u", "proton-bridge", "--", "env", f"HOME={HOME}", "protonmail-bridge", "--cli"]
+
+
+def smtp_settings(text):
+    """(server, port, address, password) from what Bridge says to "info"; None = it does not know them yet."""
+    part = re.sub(r"\x1b\[[0-9;]*m", "", text).split("SMTP Settings")
+    if len(part) < 2:
+        return None
+    found = dict(re.findall(r"^(Address|SMTP port|Username|Password): +(\S+)$", part[-1], re.M))
+    keys = ("Address", "SMTP port", "Username", "Password")
+    return tuple(found[k] for k in keys) if all(k in found for k in keys) else None
+
+
+def ask_bridge(seconds=90):
+    """Start Bridge once more and ask until the account is connected; its answer holds a password and is not shown."""
+    run = subprocess.Popen(BRIDGE, stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, text=True,
+                           cwd=HOME)
+    lines, text, asked = queue.Queue(), "", 0.0
+    threading.Thread(target=lambda: [lines.put(x) for x in run.stdout], daemon=True).start()
+    end = time.monotonic() + seconds
+    try:
+        while time.monotonic() < end and run.poll() is None:
+            if time.monotonic() - asked > 3:
+                asked = time.monotonic()
+                run.stdin.write("info 0\n")
+                run.stdin.flush()
+            try:
+                text += lines.get(timeout=0.5)
+            except queue.Empty:
+                if found := smtp_settings(text):
+                    return found
+                if "No active accounts" in text:
+                    return None
+        return smtp_settings(text)
+    finally:
+        try:
+            run.stdin.write("exit\n")
+            run.stdin.close()
+            run.wait(20)
+        except (OSError, subprocess.TimeoutExpired):
+            run.kill()
+
+
+def store(address, password):
+    fd = os.open(UPSTREAM + ".new", os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
+    with os.fdopen(fd, "w") as f:
+        f.write(f"[{SERVER[0]}]:{SERVER[1]} {address}:{password}\n")
+    os.replace(UPSTREAM + ".new", UPSTREAM)
+
+
+def main():
+    if os.geteuid():
+        sys.exit("Run this as root: sudo proton-bridge-login")
+    if not sys.stdin.isatty():
+        sys.exit("Run this in a terminal, it asks for your password")
+    print("\nThis starts Proton Mail Bridge. When you see >>>\n"
+          "  1. type  login  and enter the user name, password and code of your Proton account,\n"
+          "  2. wait for \"was added successfully\",\n"
+          "  3. type  exit\n"
+          "Bridge keeps the password to itself, this program does not see it.\n")
+    subprocess.run(["systemctl", "stop", "proton-bridge"], check=True)
+    try:
+        subprocess.run(BRIDGE, cwd=HOME)
+        print("\nAsking Bridge for its SMTP password, this can take a minute ...")
+        found = ask_bridge()
+        if not found:
+            sys.exit("No account is connected. Run proton-bridge-login again and type  login")
+        if found[:2] != SERVER:
+            sys.exit(f"Bridge answers on {found[0]}:{found[1]}, the relay expects {SERVER[0]}:{SERVER[1]}. Run "
+                     "proton-bridge-login again and type  change smtp-port  first")
+        store(*found[2:])
+    finally:
+        subprocess.run(["systemctl", "start", "proton-bridge"])
+    subprocess.run(["systemctl", "restart", "postfix"], check=True)
+    # Bridge needs a moment before it takes mail; what waits is tried again then
+    time.sleep(15)
+    subprocess.run(["postqueue", "-f"])
+    print(f"\nDone. Mail now goes out through the account of {found[2]}.")
+
+
+if __name__ == "__main__":
+    main()

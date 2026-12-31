@@ -14,16 +14,26 @@ mydestination =
 local_recipient_maps =
 alias_maps =
 alias_database =
+{% if inputs.via == 'bridge' %}
+relayhost = [127.0.0.1]:1025
+{% else %}
 relayhost = [{{ inputs.server }}]:{{ inputs.server_port }}
+{% endif %}
 virtual_alias_maps = regexp:/etc/postfix/proxer/local
 message_size_limit = 36480000
 mailbox_size_limit = 0
 maximal_queue_lifetime = 5d
 bounce_queue_lifetime = 1d
 
+{% if inputs.via == 'bridge' %}
+# To Bridge on this machine: encrypted, with the certificate Bridge made for itself
+smtp_tls_security_level = encrypt
+smtp_reply_filter = regexp:/etc/postfix/proxer/replies
+{% else %}
 # To Proton Mail: always encrypted, its certificate is checked
-smtp_helo_name = {{ inputs.address.split('@')[1] }}
 smtp_tls_security_level = secure
+{% endif %}
+smtp_helo_name = {{ inputs.address.split('@')[1] }}
 smtp_tls_CAfile = /etc/ssl/certs/ca-certificates.crt
 smtp_tls_session_cache_database = btree:${data_directory}/smtp_scache
 smtp_sasl_auth_enable = yes
@@ -31,7 +41,7 @@ smtp_sasl_password_maps = texthash:/etc/postfix/proxer/upstream
 smtp_sasl_security_options = noanonymous
 smtp_sasl_mechanism_filter = plain, login
 
-# A token is good for one sender address
+# Proton takes mail from this address only
 sender_canonical_maps = regexp:/etc/postfix/proxer/sender
 sender_canonical_classes = envelope_sender
 # Messages about failed mail have no sender
