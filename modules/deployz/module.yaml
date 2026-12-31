@@ -1,0 +1,58 @@
+id: deployz
+name: deployz
+description: deploys Docker apps with DEV and PROD, tests them with an agent and watches them. Installed from its Git repository.
+notes: |
+  Clones deployz into /opt/deployz, starts it with Docker Compose and runs its setup. The machine should be for deployz
+  only: its core container controls Docker.
+
+  Without a domain the dashboard is at http://MACHINE:8080 and apps get fixed ports. With domain, e-mail and a
+  Cloudflare token (Zone DNS Edit + Zone Read) deployz gets a wildcard certificate and serves https://deployz.DOMAIN.
+
+  Sign in to Claude once on the machine, for the test agent:
+  "cd /opt/deployz && sudo docker compose exec -it runner claude auth login".
+  A new commit of the branch is installed by the next run. Removing the module stops the containers; data stays.
+category: Containers
+icon: box
+version: 1.0.0
+min_proxer: 0.16.0
+os: [ubuntu, debian]
+requires: [docker]
+order: 60
+inputs:
+  repo: {type: string, required: true, label: Git repository, placeholder: "https://gitlab.example.com/group/deployz.git",
+         pattern: "https://[A-Za-z0-9./_:-]+"}
+  ref: {type: string, default: main, label: Branch or tag, pattern: "[A-Za-z0-9._/-]+"}
+  gitlab_url: {type: string, required: true, label: GitLab address, pattern: "https://[A-Za-z0-9.-]+(:[0-9]+)?"}
+  gitlab_token: {type: secret, required: true, label: GitLab access token, help: "Scope api; reads code, writes issues"}
+  admin_password: {type: secret, required: true, label: Dashboard password, pattern: ".{10,}"}
+  domain: {type: string, default: "", label: Base domain, placeholder: apps.example.com, pattern: "([a-z0-9-]+([.][a-z0-9-]+)+)?"}
+  email: {type: string, default: "", label: E-mail for Let's Encrypt, pattern: "([^ @]+@[^ @]+)?"}
+  cloudflare_token: {type: secret, label: Cloudflare API token}
+  ip: {type: string, default: "", label: Address for the wildcard DNS record, help: "Empty = do not create it",
+       pattern: "([0-9.]+)?"}
+  lan: {type: string, default: "", label: Networks with access to DEV and dashboard, help: "Empty = 10.x and 192.168.x",
+        pattern: "([0-9./,]+)?"}
+  bind: {type: string, default: "0.0.0.0", label: Address of the ports without HTTPS, pattern: "[0-9.]+"}
+steps:
+  - name: Git
+    package: {name: [git, python3]}
+  - name: Script
+    file: {src: proxer-deployz, dest: /usr/local/sbin/proxer-deployz, mode: "0755"}
+  - name: deployz installed and set up
+    command:
+      cmd: >-
+        printf '%s\n%s\n%s' {{ inputs.gitlab_token | quote }} {{ inputs.admin_password | quote }} {{ inputs.cloudflare_token | default('', true) | quote }}
+        | proxer-deployz apply {{ {"repo": inputs.repo, "ref": inputs.ref, "gitlab_url": inputs.gitlab_url, "domain": inputs.domain, "email": inputs.email, "ip": inputs.ip, "lan": inputs.lan, "bind": inputs.bind} | tojson | quote }}
+      unless: >-
+        printf '%s\n%s\n%s' {{ inputs.gitlab_token | quote }} {{ inputs.admin_password | quote }} {{ inputs.cloudflare_token | default('', true) | quote }}
+        | proxer-deployz check {{ {"repo": inputs.repo, "ref": inputs.ref, "gitlab_url": inputs.gitlab_url, "domain": inputs.domain, "email": inputs.email, "ip": inputs.ip, "lan": inputs.lan, "bind": inputs.bind} | tojson | quote }}
+checks:
+  - {name: deployz answers, command: "docker exec deployz-core python -c \"import urllib.request as u; u.urlopen('http://127.0.0.1:8080/health')\""}
+remove:
+  - name: Containers stopped (data stays)
+    command:
+      cmd: cd /opt/deployz && docker compose down
+      onlyif: test -f /opt/deployz/compose.yaml
+  - name: Files
+    loop: [/usr/local/sbin/proxer-deployz, /var/lib/proxer-deployz.json]
+    file: {dest: "{{ item }}", state: absent}

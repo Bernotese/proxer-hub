@@ -1,0 +1,84 @@
+#!/usr/bin/env python3
+# Managed by Proxer (module deployz)
+"""proxer-deployz check|apply SETTINGS_JSON, secrets on stdin: GitLab token, dashboard password, Cloudflare token."""
+import base64
+import hashlib
+import json
+import os
+import subprocess
+import sys
+from pathlib import Path
+
+DIR = Path("/opt/deployz")
+MARK = Path("/var/lib/proxer-deployz.json")
+
+
+def run(*cmd, env=None, capture=False):
+    done = subprocess.run(cmd, env=env, text=True, capture_output=capture, cwd=DIR if DIR.exists() else "/")
+    if done.returncode:
+        sys.exit(f"{cmd[0]} {cmd[1]} failed: {(done.stderr or '').strip()[-500:]}")
+    return done.stdout or ""
+
+
+def git_env(token):
+    basic = base64.b64encode(f"oauth2:{token}".encode()).decode()
+    # In the environment: neither on a command line nor in the clone
+    return dict(os.environ, GIT_TERMINAL_PROMPT="0", GIT_CONFIG_COUNT="1", GIT_CONFIG_KEY_0="http.extraHeader",
+                GIT_CONFIG_VALUE_0=f"Authorization: Basic {basic}")
+
+
+def wanted(cfg, secrets, env):
+    refs = run("git", "ls-remote", cfg["repo"], cfg["ref"], env=env, capture=True).split()
+    if not refs:
+        sys.exit(f"The repository has no branch or tag {cfg['ref']}")
+    digest = hashlib.sha256(json.dumps([cfg, secrets]).encode()).hexdigest()
+    return {"commit": refs[0], "settings": digest}
+
+
+def running():
+    done = subprocess.run(["docker", "inspect", "-f", "{{.State.Running}}", "deployz-core", "deployz-runner",
+                           "deployz-traefik"], capture_output=True, text=True)
+    return done.stdout.split() == ["true"] * 3
+
+
+def apply(cfg, secrets, env):
+    if not (DIR / ".git").is_dir():
+        subprocess.run(["git", "clone", "-q", cfg["repo"], str(DIR)], env=env, check=True)
+    run("git", "fetch", "-q", cfg["repo"], cfg["ref"], env=env)
+    run("git", "checkout", "-q", "-f", "--detach", "FETCH_HEAD")
+    if not (DIR / "compose.yaml").is_file():
+        sys.exit(f"{cfg['ref']} has no compose.yaml: choose the branch or tag that has the app")
+    (DIR / ".env").write_text(f"DEPLOYZ_BIND={cfg['bind']}\n")
+    run("docker", "compose", "up", "-d", "--build", "--wait")
+
+    gitlab, password, cloudflare = secrets
+    values = {"DEPLOYZ_GITLAB_TOKEN": gitlab, "DEPLOYZ_ADMIN_PASSWORD": password,
+              "DEPLOYZ_CLOUDFLARE_TOKEN": cloudflare}
+    values = {k: v for k, v in values.items() if v}
+    cmd = ["docker", "compose", "exec", "-T"]
+    for name in values:
+        cmd += ["-e", name]
+    cmd += ["core", "deployz", "setup", "--gitlab-url", cfg["gitlab_url"]]
+    for flag in ("domain", "email", "ip", "lan"):
+        if cfg[flag]:
+            cmd += [f"--{flag}", cfg[flag]]
+    out = run(*cmd, env=dict(os.environ, **values), capture=True)
+    # The first run prints the admin token: not into the log. A new one: "deployz token NAME --role admin"
+    print("\n".join(line for line in out.splitlines() if "dz_" not in line and "Admin-Token (" not in line))
+
+
+def main():
+    action, cfg = sys.argv[1], json.loads(sys.argv[2])
+    secrets = (sys.stdin.read().split("\n") + ["", "", ""])[:3]
+    env = git_env(secrets[0])
+    target = wanted(cfg, secrets, env)
+    if action == "check":
+        current = json.loads(MARK.read_text()) if MARK.exists() else {}
+        sys.exit(0 if current == target and running() else 1)
+    apply(cfg, secrets, env)
+    MARK.touch(mode=0o600)
+    MARK.write_text(json.dumps(target))
+
+
+if __name__ == "__main__":
+    main()
