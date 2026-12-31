@@ -1,0 +1,8 @@
+# Written by Proxer: every mail comes from the address of the token; the first line that fits counts
+{% set own = inputs.address | regex_escape %}
+/^From:[[:space:]]*<?{{ own }}>?[[:space:]]*$/ REPLACE From: {{ inputs.address }}
+/^From:[[:space:]]*<?([^][:space:]<>"\\()@,]+)@([^][:space:]<>"\\()@,]+)>?[[:space:]]*$/ REPLACE From: "$1 at $2" <{{ inputs.address }}>
+/^From:[[:space:]]*[^[:space:]<>"]+[[:space:]]+\(([^"\\()]+)\)[[:space:]]*$/ REPLACE From: "$1" <{{ inputs.address }}>
+/^From:(.*[^[:space:]].*)<[^<>]*>[[:space:]]*$/ REPLACE From:$1<{{ inputs.address }}>
+/^From:/ REPLACE From: {{ inputs.address }}
+/^(Sender|Received|X-Originating-IP):/ IGNORE
