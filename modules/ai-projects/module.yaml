@@ -71,7 +71,7 @@ notes: |
 category: AI
 icon: layers
 homepage: https://docs.docker.com/ai/sandboxes/
-version: 2.0.2
+version: 2.0.3
 min_proxer: 0.16.0
 os: [ubuntu]
 requires: [docker-sandboxes, hermes-agent]
@@ -130,6 +130,8 @@ steps:
     file: {src: proxer-ai-projects, dest: /usr/local/sbin/proxer-ai-projects, mode: "0755"}
   - name: GitLab script
     file: {src: proxer-ai-gitlab, dest: /usr/local/sbin/proxer-ai-gitlab, mode: "0755"}
+    # The gateway keeps the MCP servers running: without a restart it serves the old script
+    notify: gateway
   - name: List of projects
     file:
       dest: /etc/proxer-ai-projects.json
