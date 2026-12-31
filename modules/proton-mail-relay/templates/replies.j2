@@ -1,0 +1,5 @@
+# Written by Proxer: Bridge answers every trouble as final, also no internet. Only what no second try
+# can help stays so. A wrong sender waits too: it is the address in the settings, and can be put right
+/^(5[0-9][0-9][ -].*(do(es)? not exist|malformed message|unsupported message format|message too large).*)$/ $1
+/^5[0-9][0-9]([ -])5(\.[0-9]+\.[0-9]+) (.*)$/ 450${1}4$2 $3
+/^5[0-9][0-9]([ -].*)$/ 450$1
