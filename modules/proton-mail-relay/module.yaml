@@ -1,0 +1,212 @@
+id: proton-mail-relay
+name: Proton Mail relay
+description: Takes mail from the servers and services of your network and sends it through your Proton Mail account.
+notes: |
+  Your servers, the NAS, Proxmox and your apps hand their mail to this machine, and it goes out through Proton Mail with your
+  address. Only this machine knows the access to Proton. When Proton or the internet is away, mail waits here for up to five
+  days. It only sends; it does not receive mail for you.
+
+  You need a paid Proton Mail plan and an address with your own domain: Proton gives SMTP tokens for those only, not for
+  addresses at proton.me, protonmail.com or pm.me. Make the token on the web page of Proton Mail: Settings, All settings,
+  IMAP/SMTP, SMTP tokens, Generate token. Choose the address you enter here. The token is shown once; the password
+  of your account does not work. Mail sent this way is in your folder Sent, and it is not end-to-end encrypted.
+
+  In your services enter the address of this machine as the mail server (SMTP), with port 587 or 25. Without "Services have to
+  log in" they need no user name and no password, and every device in the allowed networks can send mail in your name. With it
+  they enter the user name and password from here and STARTTLS. The certificate is the machine's own, which many
+  services refuse until you tell them to accept it. To avoid that, put a real one on the machine with the module
+  TLS certificate, enter its two files here, let that module restart postfix, and use the name in the certificate as the mail server.
+
+  A token is good for one address, so all mail is sent from it, and a message that a mail could not be delivered comes
+  there too. The name a service gives itself stays, and one without a name gets one from its old address: "root at
+  web01.lab". Lines about the way through your network are taken out.
+  Mail to an account of a server, such as root@web01.lab, goes to "Mail for root and other local accounts".
+
+  Never open port 25 or 587 of this machine to the internet. With the firewall module, allow 25/tcp and 587/tcp.
+
+  To try it, run this on the machine: printf 'Subject: Test\n\nIt works\n' | sendmail you@example.org
+  "mailq" shows what waits and why, "journalctl -t postfix/smtp" what Proton answered. The check "Proton accepts the
+  login" can only speak after the first mail. "Mails per hour" keeps a service that runs wild from sending thousands of
+  mails in your name.
+
+  The module installs Postfix and writes its configuration, on a machine that already sends mail too. The old
+  main.cf is kept as /etc/postfix/main.cf.before-proxer. Do not use it on a mail server or on a Proxmox host; a small container of
+  its own is the best place.
+
+  Removing the module stops Postfix and deletes the token and the login. The package and mail that still waits stay.
+category: Network
+icon: mail
+homepage: https://proton.me/support/smtp-submission
+version: 1.0.0
+min_proxer: 0.16.0
+os: [debian, ubuntu]
+order: 45
+ports:
+  - {port: 25, label: Mail from your services}
+  - {port: 587, label: Mail from your services}
+inputs:
+  address: {type: string, required: true, label: Your address at Proton Mail, placeholder: homelab@example.org,
+            help: "With your own domain, the one the token was made for. All mail is sent from it",
+            pattern: "[A-Za-z0-9._+-]+@[A-Za-z0-9-]+(\\.[A-Za-z0-9-]+)+", max: 200}
+  token: {type: secret, required: true, label: SMTP token, help: "From the settings of Proton Mail, not the password of your account"}
+  networks: {type: list, default: [10.0.0.0/8, 172.16.0.0/12, 192.168.0.0/16, "fc00::/7", "fe80::/10"], label: Networks that may send,
+             required: true, help: "CIDR, e.g. 192.168.1.0/24. Everybody else is refused, also with a login",
+             pattern: "[0-9]{1,3}(\\.[0-9]{1,3}){3}(/([89]|[12][0-9]|3[0-2]))?|(?=[0-9A-Fa-f:]*:)[0-9A-Fa-f:]+(/([789]|[1-9][0-9]|1[01][0-9]|12[0-8]))?"}
+  login: {type: bool, default: false, label: Services have to log in,
+          help: "Off = every device in these networks can send"}
+  login_user: {type: string, default: homelab, label: User name, help: "Only with the login", pattern: "[A-Za-z0-9._-]+", max: 64}
+  login_password: {type: secret, label: Password, help: "Only with the login; not the token"}
+  login_exempt: {type: list, default: [], label: May send without the login,
+                 help: "Addresses or networks of devices that cannot log in, e.g. 192.168.1.20",
+                 pattern: "[0-9]{1,3}(\\.[0-9]{1,3}){3}(/([89]|[12][0-9]|3[0-2]))?|(?=[0-9A-Fa-f:]*:)[0-9A-Fa-f:]+(/([789]|[1-9][0-9]|1[01][0-9]|12[0-8]))?"}
+  login_unencrypted: {type: bool, default: false, label: Allow the login without encryption,
+                      help: "For devices without STARTTLS. The password can then be read in the network"}
+  cert_file: {type: string, default: "", label: Certificate file (optional), placeholder: /etc/ssl/proxer/fullchain.pem,
+              help: "With its chain. Empty = the machine's own certificate", pattern: "(/[A-Za-z0-9._@+-]+)*"}
+  key_file: {type: string, default: "", label: Private key file (optional), placeholder: /etc/ssl/proxer/privkey.pem,
+             pattern: "(/[A-Za-z0-9._@+-]+)*"}
+  local_mail_to: {type: string, default: "", label: Mail for root and other local accounts,
+                  help: "Empty = your address at Proton Mail", pattern: "([A-Za-z0-9._+-]+@[A-Za-z0-9-]+(\\.[A-Za-z0-9-]+)+)?"}
+  local_domains: {type: list, default: [lab, lan, local, home, internal, localdomain, home.arpa], label: Domains of your network,
+                  help: "Mail to an address that ends in one of them is mail for a local account. So is one without a dot, such as root@web01",
+                  pattern: "[A-Za-z0-9-]+(\\.[A-Za-z0-9-]+)*"}
+  hourly_limit: {type: int, default: 100, min: 0, max: 100000, label: Mails per hour,
+                 help: "For each device; more is refused for the time being. 0 = no limit"}
+  server: {type: string, default: smtp.protonmail.ch, label: Mail server of Proton,
+           help: "Leave it, unless Proton names another one", pattern: "[A-Za-z0-9]([A-Za-z0-9.-]*[A-Za-z0-9])?"}
+  server_port: {type: int, default: 587, min: 1, max: 65535, label: Port of the mail server}
+steps:
+  - name: The address has a domain of its own
+    when: inputs.address | lower | replace('@', ' ') | words | last in ['proton.me', 'protonmail.com', 'protonmail.ch', 'pm.me']
+    command:
+      cmd: |
+        echo "Proton gives SMTP tokens only for addresses with your own domain, not for proton.me, protonmail.com or pm.me" >&2
+        exit 1
+      unless: "false"
+  - name: The login has a password
+    when: inputs.login and not inputs.login_password
+    command:
+      cmd: |
+        echo "Enter a password for the login, or switch the login off" >&2
+        exit 1
+      unless: "false"
+  - name: Certificate and key are both there
+    when: inputs.cert_file or inputs.key_file
+    command:
+      cmd: |
+        echo "The certificate or its key is missing on this machine. Enter both files, or none" >&2
+        exit 1
+      unless: test -s {{ inputs.cert_file | quote }} && test -s {{ inputs.key_file | quote }}
+  - name: Postfix
+    package: {name: [postfix, sasl2-bin, libsasl2-modules, libsasl2-modules-db, ca-certificates, ssl-cert]}
+  - name: Old configuration kept
+    command:
+      cmd: cp -p /etc/postfix/main.cf /etc/postfix/main.cf.before-proxer
+      unless: test ! -e /etc/postfix/main.cf || test -e /etc/postfix/main.cf.before-proxer || grep -q '^# Written by Proxer' /etc/postfix/main.cf
+  - name: Folder for the settings
+    directory: {path: /etc/postfix/proxer, mode: "0755"}
+  - name: Access to Proton Mail
+    file:
+      dest: /etc/postfix/proxer/upstream
+      content: "[{{ inputs.server }}]:{{ inputs.server_port }} {{ inputs.address }}:{{ inputs.token }}\n"
+      mode: "0600"
+      sensitive: true
+    notify: restart
+  - name: Who may send
+    template: {src: networks.j2, dest: /etc/postfix/proxer/networks}
+    notify: restart
+  - name: Who may send without a login
+    template: {src: no-login.j2, dest: /etc/postfix/proxer/no-login}
+    notify: restart
+  - name: Sender of every mail
+    template: {src: sender.j2, dest: /etc/postfix/proxer/sender}
+    notify: restart
+  - name: Folder for helpers
+    directory: {path: /usr/local/lib/proxer, mode: "0755"}
+  - name: Sender of messages about failed mail
+    template: {src: notice.sh.j2, dest: /usr/local/lib/proxer/mail-notice, mode: "0755"}
+  - name: Headers of every mail
+    template: {src: headers.j2, dest: /etc/postfix/proxer/headers}
+    notify: restart
+  - name: Mail for local accounts
+    template: {src: local.j2, dest: /etc/postfix/proxer/local}
+    notify: restart
+  - name: How a login is checked
+    file:
+      dest: /etc/postfix/sasl/smtpd.conf
+      content: |
+        # Written by Proxer (module proton-mail-relay)
+        pwcheck_method: auxprop
+        auxprop_plugin: sasldb
+        mech_list: PLAIN LOGIN
+        sasldb_path: /etc/postfix/proxer/logins.db
+    notify: restart
+  - name: Login of your services
+    when: inputs.login
+    file:
+      dest: /etc/postfix/proxer/login
+      content: "{{ inputs.login_user }}\n{{ inputs.login_password }}\n"
+      mode: "0600"
+      sensitive: true
+  - name: Login stored for Postfix
+    when: inputs.login
+    command:
+      cmd: |
+        set -e
+        cd /etc/postfix/proxer
+        rm -f logins.new
+        sed -n 2p login | tr -d '\n' | saslpasswd2 -p -c -u relay -f logins.new "$(sed -n 1p login)"
+        chown root:postfix logins.new
+        chmod 0640 logins.new
+        mv logins.new logins.db
+      unless: test /etc/postfix/proxer/logins.db -nt /etc/postfix/proxer/login
+    notify: restart
+  - name: No login left behind
+    when: not inputs.login
+    loop: [login, logins.db]
+    file: {dest: "/etc/postfix/proxer/{{ item }}", state: absent}
+  - name: Configuration of Postfix
+    template: {src: main.cf.j2, dest: /etc/postfix/main.cf}
+    notify: restart
+  - name: Port 587 open too
+    command:
+      cmd: postconf -M submission/inet='submission inet n - n - - smtpd'
+      unless: postconf -M submission/inet | tr -s ' ' | grep -qx 'submission inet n - n - - smtpd'
+    notify: restart
+  - name: Messages about failed mail go through the helper
+    command:
+      cmd: postconf -M notice/unix='notice unix - n n - 1 pipe user=nobody argv=/usr/local/lib/proxer/mail-notice ${recipient}'
+      unless: postconf -M notice/unix | tr -s ' ' | grep -qxF 'notice unix - n n - 1 pipe user=nobody argv=/usr/local/lib/proxer/mail-notice ${recipient}'
+    notify: restart
+  # in their chroot the services would keep an old resolv.conf and could not read the logins
+  - name: Services of Postfix see the machine's own files
+    command:
+      cmd: postconf -F '*/*/chroot = n'
+      unless: "! postconf -F '*/*/chroot' | grep -qv '= n$'"
+    notify: restart
+  - name: Postfix running
+    service: {name: postfix, state: started, enabled: true}
+handlers:
+  restart:
+    # and what waits is tried again at once, it may have waited for this change
+    command: {cmd: "postfix check && systemctl restart postfix && { postqueue -f || true; }"}
+checks:
+  - {name: Takes mail on port 25, tcp: 25}
+  - {name: Takes mail on port 587, tcp: 587}
+  - name: Proton accepts the login
+    isolated: false
+    command: |
+      if postqueue -p | grep -q 'SASL authentication failed'; then
+        echo "Proton refuses the address or the token, mail is waiting. Make a new token and enter it here"; exit 1
+      fi
+  - name: Mail gets out
+    isolated: false
+    command: |
+      n=$(postqueue -j | grep -o '"arrival_time": *[0-9]*' | awk -v now="$(date +%s)" -F: 'now - $2 > 3600 {n++} END {print n + 0}')
+      [ "$n" -eq 0 ] || { echo "Mail has been waiting for over an hour ($n in the queue); mailq on the machine says why"; exit 1; }
+remove:
+  - name: Postfix stopped
+    service: {name: postfix, state: stopped, enabled: false}
+  - name: Token and login deleted
+    loop: [upstream, login, logins.db]
+    file: {dest: "/etc/postfix/proxer/{{ item }}", state: absent}

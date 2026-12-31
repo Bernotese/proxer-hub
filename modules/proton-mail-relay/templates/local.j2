@@ -1,0 +1,6 @@
+# Written by Proxer: mail for accounts of servers in your network
+{% set to = inputs.local_mail_to or inputs.address %}
+/^[^@]+@[^.@]+$/ {{ to }}
+{% for d in inputs.local_domains %}
+/^[^@]+@([^@]+\.)?{{ d | regex_escape }}$/ {{ to }}
+{% endfor %}

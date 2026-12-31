@@ -1,0 +1,59 @@
+# Written by Proxer (module proton-mail-relay). Changes here are overwritten.
+compatibility_level = 3.6
+{% set host = facts.hostname if '.' in facts.hostname else facts.hostname ~ '.localdomain' %}
+myhostname = {{ host }}
+myorigin = $myhostname
+smtpd_banner = $myhostname ESMTP
+biff = no
+append_dot_mydomain = no
+inet_interfaces = all
+inet_protocols = all
+
+# Nothing is delivered on this machine, everything goes to Proton Mail
+mydestination =
+local_recipient_maps =
+alias_maps =
+alias_database =
+relayhost = [{{ inputs.server }}]:{{ inputs.server_port }}
+virtual_alias_maps = regexp:/etc/postfix/proxer/local
+message_size_limit = 36480000
+mailbox_size_limit = 0
+maximal_queue_lifetime = 5d
+bounce_queue_lifetime = 1d
+
+# To Proton Mail: always encrypted, its certificate is checked
+smtp_helo_name = {{ inputs.address.split('@')[1] }}
+smtp_tls_security_level = secure
+smtp_tls_CAfile = /etc/ssl/certs/ca-certificates.crt
+smtp_tls_session_cache_database = btree:${data_directory}/smtp_scache
+smtp_sasl_auth_enable = yes
+smtp_sasl_password_maps = texthash:/etc/postfix/proxer/upstream
+smtp_sasl_security_options = noanonymous
+smtp_sasl_mechanism_filter = plain, login
+
+# A token is good for one sender address
+sender_canonical_maps = regexp:/etc/postfix/proxer/sender
+sender_canonical_classes = envelope_sender
+# Messages about failed mail have no sender
+sender_dependent_default_transport_maps = inline:{ {<> = notice:} }
+smtp_header_checks = regexp:/etc/postfix/proxer/headers
+always_add_missing_headers = yes
+
+# From your network
+mynetworks = cidr:/etc/postfix/proxer/no-login
+smtpd_client_restrictions = check_client_access cidr:/etc/postfix/proxer/networks, reject
+smtpd_relay_restrictions = permit_mynetworks, permit_sasl_authenticated, reject
+smtpd_recipient_restrictions =
+smtpd_client_message_rate_limit = {{ inputs.hourly_limit }}
+smtpd_client_event_limit_exceptions =
+anvil_rate_time_unit = 3600s
+disable_vrfy_command = yes
+smtpd_tls_security_level = may
+smtpd_tls_cert_file = {{ inputs.cert_file or '/etc/ssl/certs/ssl-cert-snakeoil.pem' }}
+smtpd_tls_key_file = {{ inputs.key_file or '/etc/ssl/private/ssl-cert-snakeoil.key' }}
+smtpd_tls_session_cache_database = btree:${data_directory}/smtpd_scache
+cyrus_sasl_config_path = /etc/postfix/sasl
+smtpd_sasl_auth_enable = {{ 'yes' if inputs.login else 'no' }}
+smtpd_sasl_local_domain = relay
+smtpd_sasl_security_options = noanonymous
+smtpd_tls_auth_only = {{ 'no' if inputs.login_unencrypted else 'yes' }}

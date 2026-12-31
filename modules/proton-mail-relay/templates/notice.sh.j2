@@ -1,0 +1,9 @@
+#!/bin/sh
+# Written by Proxer (module proton-mail-relay): sends Postfix's message about failed mail from the address of the token.
+# Such a message has no sender, which Proton Mail does not take. One about a message of this script ends here, not in a loop.
+set -eu
+mail=$(mktemp)
+trap 'rm -f "$mail"' EXIT
+cat > "$mail"
+if grep -q '^X-Proxer-Notice:' "$mail"; then exit 0; fi
+{ echo 'X-Proxer-Notice: yes'; cat "$mail"; } | /usr/sbin/sendmail -i -f {{ inputs.address | quote }} -- "$@"
