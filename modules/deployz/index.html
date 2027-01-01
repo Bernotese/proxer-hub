@@ -49,7 +49,7 @@
 <div class="head">
   <span class="tile c-teal"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 3 7.5v9L12 21l9-4.5v-9z"/><path d="M3 7.5 12 12l9-4.5"/><path d="M12 12v9"/></svg></span>
   <div>
-    <div class="title-row"><h1>deployz</h1><span>1.0.1</span><span><a href="../?group=Containers">Containers</a></span></div>
+    <div class="title-row"><h1>deployz</h1><span>1.0.2</span><span><a href="../?group=Containers">Containers</a></span></div>
     <p>deploys Docker apps with DEV and PROD, tests them with an agent and watches them. Installed from its Git repository.</p>
   </div>
 </div>
@@ -71,10 +71,10 @@
           <div class="line"><h3>Branch or tag</h3><code>ref</code><span>string</span></div>
 <p>Default: <code>main</code></p>        </div>
         <div class="input">
-          <div class="line"><h3>GitLab address</h3><code>gitlab_url</code><span>string, required</span></div>
-        </div>
+          <div class="line"><h3>GitLab address</h3><code>gitlab_url</code><span>string</span></div>
+<p>Empty = no GitLab</p>        </div>
         <div class="input">
-          <div class="line"><h3>GitLab access token</h3><code>gitlab_token</code><span>secret, required</span></div>
+          <div class="line"><h3>GitLab access token</h3><code>gitlab_token</code><span>secret</span></div>
 <p>Scope api; reads code, writes issues</p>        </div>
         <div class="input">
           <div class="line"><h3>Dashboard password</h3><code>admin_password</code><span>secret, required</span></div>
@@ -112,14 +112,14 @@
   dest: /usr/local/sbin/proxer-deployz
   mode: &#39;0755&#39;</pre></details></li>
 <li><details><summary>deployz installed and set up<span>command</span></summary><pre tabindex="0">command:
-  cmd: &#39;printf &#39;&#39;%s\n%s\n%s&#39;&#39; {{ inputs.gitlab_token | quote }} {{ inputs.admin_password | quote }} {{
-    inputs.cloudflare_token | default(&#39;&#39;&#39;&#39;, true) | quote }} | proxer-deployz apply {{ {&#34;repo&#34;: inputs.repo,
-    &#34;ref&#34;: inputs.ref, &#34;gitlab_url&#34;: inputs.gitlab_url, &#34;domain&#34;: inputs.domain, &#34;email&#34;: inputs.email,
-    &#34;ip&#34;: inputs.ip, &#34;lan&#34;: inputs.lan, &#34;bind&#34;: inputs.bind} | tojson | quote }}&#39;
-  unless: &#39;printf &#39;&#39;%s\n%s\n%s&#39;&#39; {{ inputs.gitlab_token | quote }} {{ inputs.admin_password | quote }}
-    {{ inputs.cloudflare_token | default(&#39;&#39;&#39;&#39;, true) | quote }} | proxer-deployz check {{ {&#34;repo&#34;: inputs.repo,
-    &#34;ref&#34;: inputs.ref, &#34;gitlab_url&#34;: inputs.gitlab_url, &#34;domain&#34;: inputs.domain, &#34;email&#34;: inputs.email,
-    &#34;ip&#34;: inputs.ip, &#34;lan&#34;: inputs.lan, &#34;bind&#34;: inputs.bind} | tojson | quote }}&#39;</pre></details></li>
+  cmd: &#39;printf &#39;&#39;%s\n%s\n%s&#39;&#39; {{ inputs.gitlab_token | default(&#39;&#39;&#39;&#39;, true) | quote }} {{ inputs.admin_password
+    | quote }} {{ inputs.cloudflare_token | default(&#39;&#39;&#39;&#39;, true) | quote }} | proxer-deployz apply {{ {&#34;repo&#34;:
+    inputs.repo, &#34;ref&#34;: inputs.ref, &#34;gitlab_url&#34;: inputs.gitlab_url, &#34;domain&#34;: inputs.domain, &#34;email&#34;:
+    inputs.email, &#34;ip&#34;: inputs.ip, &#34;lan&#34;: inputs.lan, &#34;bind&#34;: inputs.bind} | tojson | quote }}&#39;
+  unless: &#39;printf &#39;&#39;%s\n%s\n%s&#39;&#39; {{ inputs.gitlab_token | default(&#39;&#39;&#39;&#39;, true) | quote }} {{ inputs.admin_password
+    | quote }} {{ inputs.cloudflare_token | default(&#39;&#39;&#39;&#39;, true) | quote }} | proxer-deployz check {{ {&#34;repo&#34;:
+    inputs.repo, &#34;ref&#34;: inputs.ref, &#34;gitlab_url&#34;: inputs.gitlab_url, &#34;domain&#34;: inputs.domain, &#34;email&#34;:
+    inputs.email, &#34;ip&#34;: inputs.ip, &#34;lan&#34;: inputs.lan, &#34;bind&#34;: inputs.bind} | tojson | quote }}&#39;</pre></details></li>
       </ol>
     </section>
     <section>
@@ -153,7 +153,7 @@ file:
 <dt>Installs with it</dt><dd><a href="../../modules/docker/">Docker</a></dd>      <dt>Runs on</dt><dd>Ubuntu, Debian</dd>
       <dt>Needs</dt><dd>Proxer 0.16.0 or newer</dd>
       <dt>Versions</dt>
-      <dd><div><a href="../../modules/deployz/deployz-1.0.1.tar.gz">1.0.1</a><small>SHA-256 53ac8b980428b3245251532bd158c9a1c170018d9db8fbfb8182d007be25e234</small></div><div><a href="../../modules/deployz/deployz-1.0.0.tar.gz">1.0.0</a></div></dd>
+      <dd><div><a href="../../modules/deployz/deployz-1.0.2.tar.gz">1.0.2</a><small>SHA-256 9d8fea6bc2d966e1b8e171478f98ea90be810ca7e23a5130264c7e6e3283ea47</small></div><div><a href="../../modules/deployz/deployz-1.0.1.tar.gz">1.0.1</a></div><div><a href="../../modules/deployz/deployz-1.0.0.tar.gz">1.0.0</a></div></dd>
       <dt>More</dt>
       <dd><a href="https://github.com/Bernotese/proxer-hub/tree/main/modules/deployz">Source on GitHub</a></dd>
     </dl>
