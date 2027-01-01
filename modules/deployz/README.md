@@ -22,8 +22,8 @@ A new commit of the branch is installed by the next run. Removing the module sto
 |---|---|---|---|---|
 | Git repository | `repo` | string |  | Required. |
 | Branch or tag | `ref` | string | `"main"` |  |
-| GitLab address | `gitlab_url` | string |  | Required. |
-| GitLab access token | `gitlab_token` | secret |  | Scope api; reads code, writes issues Required. |
+| GitLab address | `gitlab_url` | string |  | Empty = no GitLab |
+| GitLab access token | `gitlab_token` | secret |  | Scope api; reads code, writes issues |
 | Dashboard password | `admin_password` | secret |  | Required. |
 | Base domain | `domain` | string |  |  |
 | E-mail for Let's Encrypt | `email` | string |  |  |

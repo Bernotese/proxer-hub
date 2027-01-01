@@ -23,6 +23,8 @@ def run(*cmd, env=None, capture=False):
 def git_env(token, gitlab_url):
     basic = base64.b64encode(f"oauth2:{token}".encode()).decode()
     # In the environment: neither on a command line nor in the clone. Only for GitLab, the repository may be elsewhere
+    if not (token and gitlab_url):
+        return dict(os.environ, GIT_TERMINAL_PROMPT="0")
     return dict(os.environ, GIT_TERMINAL_PROMPT="0", GIT_CONFIG_COUNT="1", GIT_CONFIG_KEY_0=f"http.{gitlab_url}/.extraHeader",
                 GIT_CONFIG_VALUE_0=f"Authorization: Basic {basic}")
 
@@ -55,14 +57,14 @@ def apply(cfg, secrets, env):
     gitlab, password, cloudflare = secrets
     values = {"DEPLOYZ_GITLAB_TOKEN": gitlab, "DEPLOYZ_ADMIN_PASSWORD": password,
               "DEPLOYZ_CLOUDFLARE_TOKEN": cloudflare}
-    values = {k: v for k, v in values.items() if v}
+    values = {k: v for k, v in values.items() if v and (k != "DEPLOYZ_GITLAB_TOKEN" or cfg["gitlab_url"])}
     cmd = ["docker", "compose", "exec", "-T"]
     for name in values:
         cmd += ["-e", name]
-    cmd += ["core", "deployz", "setup", "--gitlab-url", cfg["gitlab_url"]]
-    for flag in ("domain", "email", "ip", "lan"):
+    cmd += ["core", "deployz", "setup"]
+    for flag in ("gitlab_url", "domain", "email", "ip", "lan"):
         if cfg[flag]:
-            cmd += [f"--{flag}", cfg[flag]]
+            cmd += [f"--{flag.replace('_', '-')}", cfg[flag]]
     out = run(*cmd, env=dict(os.environ, **values), capture=True)
     # The first run prints the admin token: not into the log. A new one: "deployz token NAME --role admin"
     print("\n".join(line for line in out.splitlines() if "dz_" not in line and "Admin-Token (" not in line))
