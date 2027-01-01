@@ -20,10 +20,10 @@ def run(*cmd, env=None, capture=False):
     return done.stdout or ""
 
 
-def git_env(token):
+def git_env(token, gitlab_url):
     basic = base64.b64encode(f"oauth2:{token}".encode()).decode()
-    # In the environment: neither on a command line nor in the clone
-    return dict(os.environ, GIT_TERMINAL_PROMPT="0", GIT_CONFIG_COUNT="1", GIT_CONFIG_KEY_0="http.extraHeader",
+    # In the environment: neither on a command line nor in the clone. Only for GitLab, the repository may be elsewhere
+    return dict(os.environ, GIT_TERMINAL_PROMPT="0", GIT_CONFIG_COUNT="1", GIT_CONFIG_KEY_0=f"http.{gitlab_url}/.extraHeader",
                 GIT_CONFIG_VALUE_0=f"Authorization: Basic {basic}")
 
 
@@ -44,6 +44,7 @@ def running():
 def apply(cfg, secrets, env):
     if not (DIR / ".git").is_dir():
         subprocess.run(["git", "clone", "-q", cfg["repo"], str(DIR)], env=env, check=True)
+    run("git", "remote", "set-url", "origin", cfg["repo"])
     run("git", "fetch", "-q", cfg["repo"], cfg["ref"], env=env)
     run("git", "checkout", "-q", "-f", "--detach", "FETCH_HEAD")
     if not (DIR / "compose.yaml").is_file():
@@ -70,7 +71,7 @@ def apply(cfg, secrets, env):
 def main():
     action, cfg = sys.argv[1], json.loads(sys.argv[2])
     secrets = (sys.stdin.read().split("\n") + ["", "", ""])[:3]
-    env = git_env(secrets[0])
+    env = git_env(secrets[0], cfg["gitlab_url"])
     target = wanted(cfg, secrets, env)
     if action == "check":
         current = json.loads(MARK.read_text()) if MARK.exists() else {}

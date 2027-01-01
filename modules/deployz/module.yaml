@@ -13,7 +13,7 @@ notes: |
   A new commit of the branch is installed by the next run. Removing the module stops the containers; data stays.
 category: Containers
 icon: box
-version: 1.0.0
+version: 1.0.1
 min_proxer: 0.16.0
 os: [ubuntu, debian]
 requires: [docker]
